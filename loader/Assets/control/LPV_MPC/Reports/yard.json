@@ -1,0 +1,18 @@
+{
+    "route": "yard",
+    "fault": "",
+    "success": true,
+    "segments": 4,
+    "commands": 524,
+    "contacts": 0,
+    "seconds": 169.0,
+    "maxEndPosition": 0.03469120338559151,
+    "maxEndYawDeg": 0.7145962715148926,
+    "maxEndGammaDeg": 0.5362569689750671,
+    "mae": 0.022993236029465536,
+    "p95Ms": 1.3693,
+    "pickedKg": 15.567404541408026,
+    "depositedKg": 15.567404541408028,
+    "residualKg": 0.0,
+    "spillKg": 0.0
+}

@@ -1,0 +1,450 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8792929874738142951
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_DoosanDL300BucketMaterial_DoosanDL300FrontTireMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: 561600844036068987, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: -1001970208625312590, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -3818031752797362350, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &-7679792645250212917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_DoosanDL300BucketMaterial_DoosanDL300BucketMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: 561600844036068987, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: 561600844036068987, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -6346524325001337739, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &-7112455583723279276
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_WheelLoaderBucketMaterial_DoosanDL300FrontTireMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: -4254120567421379547, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: -1001970208625312590, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -2008573198547604936, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &-6510285732125148317
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_Unknown Material_DoosanDL300BucketMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: -2372129009919322160, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: 561600844036068987, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -865032618810397613, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &-6315803173977022182
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_Unknown Material_DoosanDL300FrontTireMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: -2372129009919322160, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: -1001970208625312590, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -8937371520478042802, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &-4222395257912505265
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_DoosanDL300FrontTireMaterial_DoosanDL300FrontTireMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: -1001970208625312590, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: -1001970208625312590, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -7341212168280647347, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &-4123787699303586711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_DoosanDL300FrontTireMaterial_DoosanDL300RearTireMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: -1001970208625312590, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: 7429154759440684212, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -7457144089100566495, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &-2346101120299771015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_Unknown Material_DoosanDL300RearTireMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: -2372129009919322160, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: 7429154759440684212, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -2323493764508792104, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &1253102880139772619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_DoosanDL300BucketMaterial_DoosanDL300RearTireMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: 561600844036068987, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: 7429154759440684212, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -5241633927144466616, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &2045607519735897964
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d2135dc92f817349a5e8f6ac3477155, type: 3}
+  m_Name: wheel_loader_DL300_ContactMaterial
+  m_EditorClassIdentifier: 
+  m_type: 1
+--- !u!114 &3100077965837399644
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_Unknown Material_Unknown Material
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: -2372129009919322160, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: -2372129009919322160, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: 7256919044938939975, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &3229303400955875755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_WheelLoaderBucketMaterial_DoosanDL300BucketMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: -4254120567421379547, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: 561600844036068987, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: 1792540239366981777, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &3278692641298153665
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_DoosanDL300RearTireMaterial_DoosanDL300RearTireMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: 7429154759440684212, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: 7429154759440684212, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -8037182246064026665, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &5008029609217099778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_WheelLoaderBucketMaterial_WheelLoaderBucketMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: -4254120567421379547, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: -4254120567421379547, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: 2081798648449341664, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &7149215568056226121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_WheelLoaderBucketMaterial_DoosanDL300RearTireMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: -4254120567421379547, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: 7429154759440684212, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -2077730942089157175, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}
+--- !u!114 &7155977580723803606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa76d302d537f3643a58c6cab77fb092, type: 3}
+  m_Name: ContactMaterial_Unknown Material_WheelLoaderBucketMaterial
+  m_EditorClassIdentifier: 
+  m_material1: {fileID: -2372129009919322160, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_material2: {fileID: -4254120567421379547, guid: 84545ae90444fb9419806977a413d61f,
+    type: 2}
+  m_frictionModel: {fileID: -8403276912129617428, guid: b8090e5887f3d054e9045d07a32815fe,
+    type: 2}
+  m_youngsModulus: 2e+11
+  m_surfaceViscosity: {x: 0.00000001, y: 0.00000001}
+  m_frictionCoefficients: {x: 0.15, y: 0.15}
+  m_restitution: 0.2
+  m_damping: 0.075
+  m_adhesiveForce: 0
+  m_adhesiveOverlap: 0
+  m_useContactArea: 1
+  m_contactReductionMode: 1
+  m_contactReductionLevel: 2
+  m_wireFrictionCoefficients: {x: 0.15, y: 0.15}

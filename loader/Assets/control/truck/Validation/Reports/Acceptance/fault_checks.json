@@ -1,0 +1,604 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "pause_resume_checkpoint_and_resources",
+      "passed": true,
+      "before": {
+        "status": {
+          "time": 701.7499843146652,
+          "paused": false,
+          "automatic_hold": false,
+          "manual_hold": false,
+          "finished": false,
+          "resources": {
+            "main_corridor": "truck_2",
+            "dump_corridor": "truck_2",
+            "dump_station": "truck_2"
+          },
+          "vehicles": {
+            "truck_1": {
+              "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+              "phase": "ReserveRouteAndDump",
+              "fault": "",
+              "completed": 2,
+              "motion": "idle",
+              "optimizer_reason": "",
+              "optimizer_seconds": 0.0
+            },
+            "truck_2": {
+              "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+              "phase": "DriveToDumpWaiting",
+              "fault": "",
+              "completed": 1,
+              "motion": "tracking",
+              "optimizer_reason": "valid",
+              "optimizer_seconds": 0.03751715202815831
+            }
+          }
+        },
+        "trucks": [
+          {
+            "id": "truck_1",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "interlock": "holding",
+            "x": -0.25872740149497986,
+            "y": 0.9821381568908691,
+            "yaw": -3.139487111103515,
+            "speed": -1.9619335944298655e-05,
+            "steering": 0.0,
+            "bed_angle": 0.00967602338641882,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": true,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 0,
+            "obstacle_contacts": 0
+          },
+          {
+            "id": "truck_2",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "interlock": "tracking",
+            "x": -0.3024391233921051,
+            "y": -0.9601670503616333,
+            "yaw": -3.1206166218874625,
+            "speed": 0.15728315711021423,
+            "steering": 0.3300270438194275,
+            "bed_angle": 0.009769759140908718,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": false,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 2,
+            "obstacle_contacts": 0
+          }
+        ],
+        "session": "4a90a15ecd1c4a409b5fec2d6a11e619"
+      },
+      "stopped": {
+        "status": {
+          "time": 701.84998431243,
+          "paused": true,
+          "automatic_hold": false,
+          "manual_hold": false,
+          "finished": false,
+          "resources": {
+            "main_corridor": "truck_2",
+            "dump_corridor": "truck_2",
+            "dump_station": "truck_2"
+          },
+          "vehicles": {
+            "truck_1": {
+              "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+              "phase": "ReserveRouteAndDump",
+              "fault": "",
+              "completed": 2,
+              "motion": "idle",
+              "optimizer_reason": "",
+              "optimizer_seconds": 0.0
+            },
+            "truck_2": {
+              "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+              "phase": "DriveToDumpWaiting",
+              "fault": "",
+              "completed": 1,
+              "motion": "idle",
+              "optimizer_reason": "",
+              "optimizer_seconds": 0.0
+            }
+          }
+        },
+        "trucks": [
+          {
+            "id": "truck_1",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "interlock": "holding",
+            "x": -0.2587272822856903,
+            "y": 0.9821380972862244,
+            "yaw": -3.139486694104737,
+            "speed": -1.9965666069765575e-05,
+            "steering": 0.0,
+            "bed_angle": 0.009676024317741394,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": true,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 0,
+            "obstacle_contacts": 0
+          },
+          {
+            "id": "truck_2",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "interlock": "holding",
+            "x": -0.3170161545276642,
+            "y": -0.9599973559379578,
+            "yaw": -3.1081072533646292,
+            "speed": 0.0033189840614795685,
+            "steering": 0.3705974817276001,
+            "bed_angle": 0.00975592341274023,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": true,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 2,
+            "obstacle_contacts": 0
+          }
+        ],
+        "session": "4a90a15ecd1c4a409b5fec2d6a11e619"
+      },
+      "after": {
+        "status": {
+          "time": 703.7999842688441,
+          "paused": false,
+          "automatic_hold": false,
+          "manual_hold": false,
+          "finished": false,
+          "resources": {
+            "main_corridor": "truck_2",
+            "dump_corridor": "truck_2",
+            "dump_station": "truck_2"
+          },
+          "vehicles": {
+            "truck_1": {
+              "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+              "phase": "ReserveRouteAndDump",
+              "fault": "",
+              "completed": 2,
+              "motion": "idle",
+              "optimizer_reason": "",
+              "optimizer_seconds": 0.0
+            },
+            "truck_2": {
+              "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+              "phase": "DriveToDumpWaiting",
+              "fault": "",
+              "completed": 1,
+              "motion": "tracking",
+              "optimizer_reason": "valid",
+              "optimizer_seconds": 0.027960690902546048
+            }
+          }
+        },
+        "trucks": [
+          {
+            "id": "truck_1",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "interlock": "holding",
+            "x": -0.2587272822856903,
+            "y": 0.9821395874023438,
+            "yaw": -3.1394808520568493,
+            "speed": -1.7685588318272494e-05,
+            "steering": 0.0,
+            "bed_angle": 0.009676024317741394,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": true,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 0,
+            "obstacle_contacts": 0
+          },
+          {
+            "id": "truck_2",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "interlock": "tracking",
+            "x": -0.5537514686584473,
+            "y": -0.9869359731674194,
+            "yaw": -2.9427606811052116,
+            "speed": 0.29609215259552,
+            "steering": 0.3161769211292267,
+            "bed_angle": 0.009769763797521591,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": false,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 2,
+            "obstacle_contacts": 0
+          }
+        ],
+        "session": "4a90a15ecd1c4a409b5fec2d6a11e619"
+      }
+    },
+    {
+      "name": "pose_stream_pause_and_revalidation",
+      "passed": true,
+      "before": {
+        "status": {
+          "time": 703.7999842688441,
+          "paused": false,
+          "automatic_hold": false,
+          "manual_hold": false,
+          "finished": false,
+          "resources": {
+            "main_corridor": "truck_2",
+            "dump_corridor": "truck_2",
+            "dump_station": "truck_2"
+          },
+          "vehicles": {
+            "truck_1": {
+              "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+              "phase": "ReserveRouteAndDump",
+              "fault": "",
+              "completed": 2,
+              "motion": "idle",
+              "optimizer_reason": "",
+              "optimizer_seconds": 0.0
+            },
+            "truck_2": {
+              "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+              "phase": "DriveToDumpWaiting",
+              "fault": "",
+              "completed": 1,
+              "motion": "tracking",
+              "optimizer_reason": "valid",
+              "optimizer_seconds": 0.027960690902546048
+            }
+          }
+        },
+        "trucks": [
+          {
+            "id": "truck_1",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "interlock": "holding",
+            "x": -0.2587272822856903,
+            "y": 0.9821397066116333,
+            "yaw": -3.139480792452339,
+            "speed": -2.1349364033085294e-05,
+            "steering": 0.0,
+            "bed_angle": 0.00967602338641882,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": true,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 0,
+            "obstacle_contacts": 0
+          },
+          {
+            "id": "truck_2",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "interlock": "tracking",
+            "x": -0.5691301822662354,
+            "y": -0.9900816679000854,
+            "yaw": -2.93255565784113,
+            "speed": 0.2898412346839905,
+            "steering": 0.31070220470428467,
+            "bed_angle": 0.009767170064151287,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": false,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 2,
+            "obstacle_contacts": 0
+          }
+        ],
+        "session": "4a90a15ecd1c4a409b5fec2d6a11e619"
+      },
+      "held": {
+        "wall_without_gateway": 0.817539124051109,
+        "last_state_sequence": 14078,
+        "last_simulation_time": 703.8499842677265
+      },
+      "after": {
+        "status": {
+          "time": 705.8499842230231,
+          "paused": false,
+          "automatic_hold": false,
+          "manual_hold": false,
+          "finished": false,
+          "resources": {
+            "main_corridor": "truck_2",
+            "dump_corridor": "truck_2",
+            "dump_station": "truck_2"
+          },
+          "vehicles": {
+            "truck_1": {
+              "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+              "phase": "ReserveRouteAndDump",
+              "fault": "",
+              "completed": 2,
+              "motion": "idle",
+              "optimizer_reason": "",
+              "optimizer_seconds": 0.0
+            },
+            "truck_2": {
+              "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+              "phase": "DriveToDumpWaiting",
+              "fault": "",
+              "completed": 1,
+              "motion": "tracking",
+              "optimizer_reason": "valid",
+              "optimizer_seconds": 0.026219969149678946
+            }
+          }
+        },
+        "trucks": [
+          {
+            "id": "truck_1",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "interlock": "holding",
+            "x": -0.2587272822856903,
+            "y": 0.9821404814720154,
+            "yaw": -3.1394773361959993,
+            "speed": -1.850812441261951e-05,
+            "steering": 0.0,
+            "bed_angle": 0.009676024317741394,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": true,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 0,
+            "obstacle_contacts": 0
+          },
+          {
+            "id": "truck_2",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "interlock": "tracking",
+            "x": -0.794217586517334,
+            "y": -1.0520336627960205,
+            "yaw": -2.817961644317177,
+            "speed": 0.296759694814682,
+            "steering": 0.19282983243465424,
+            "bed_angle": 0.009767440147697926,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": false,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 2,
+            "obstacle_contacts": 0
+          }
+        ],
+        "session": "4a90a15ecd1c4a409b5fec2d6a11e619"
+      }
+    },
+    {
+      "name": "gateway_process_restart",
+      "passed": true,
+      "old_pid": 3165922,
+      "before": {
+        "status": {
+          "time": 705.8499842230231,
+          "paused": false,
+          "automatic_hold": false,
+          "manual_hold": false,
+          "finished": false,
+          "resources": {
+            "main_corridor": "truck_2",
+            "dump_corridor": "truck_2",
+            "dump_station": "truck_2"
+          },
+          "vehicles": {
+            "truck_1": {
+              "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+              "phase": "ReserveRouteAndDump",
+              "fault": "",
+              "completed": 2,
+              "motion": "idle",
+              "optimizer_reason": "",
+              "optimizer_seconds": 0.0
+            },
+            "truck_2": {
+              "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+              "phase": "DriveToDumpWaiting",
+              "fault": "",
+              "completed": 1,
+              "motion": "tracking",
+              "optimizer_reason": "valid",
+              "optimizer_seconds": 0.026219969149678946
+            }
+          }
+        },
+        "trucks": [
+          {
+            "id": "truck_1",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "interlock": "holding",
+            "x": -0.2587272822856903,
+            "y": 0.9821404218673706,
+            "yaw": -3.139477335963169,
+            "speed": -1.9223429262638092e-05,
+            "steering": 0.0,
+            "bed_angle": 0.009676024317741394,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": true,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 0,
+            "obstacle_contacts": 0
+          },
+          {
+            "id": "truck_2",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "interlock": "tracking",
+            "x": -0.8089478015899658,
+            "y": -1.0569913387298584,
+            "yaw": -2.812292514414907,
+            "speed": 0.300526887178421,
+            "steering": 0.18344727158546448,
+            "bed_angle": 0.009769371710717678,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": false,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 2,
+            "obstacle_contacts": 0
+          }
+        ],
+        "session": "4a90a15ecd1c4a409b5fec2d6a11e619"
+      },
+      "after": {
+        "status": {
+          "time": 707.899984177202,
+          "paused": false,
+          "automatic_hold": false,
+          "manual_hold": false,
+          "finished": false,
+          "resources": {
+            "main_corridor": "truck_2",
+            "dump_corridor": "truck_2",
+            "dump_station": "truck_2"
+          },
+          "vehicles": {
+            "truck_1": {
+              "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+              "phase": "ReserveRouteAndDump",
+              "fault": "",
+              "completed": 2,
+              "motion": "idle",
+              "optimizer_reason": "",
+              "optimizer_seconds": 0.0
+            },
+            "truck_2": {
+              "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+              "phase": "DriveToDumpWaiting",
+              "fault": "",
+              "completed": 1,
+              "motion": "tracking",
+              "optimizer_reason": "valid",
+              "optimizer_seconds": 0.02635099901817739
+            }
+          }
+        },
+        "trucks": [
+          {
+            "id": "truck_1",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "interlock": "holding",
+            "x": -0.25872716307640076,
+            "y": 0.982140839099884,
+            "yaw": -3.139475726874152,
+            "speed": -1.8480262951925397e-05,
+            "steering": 0.0,
+            "bed_angle": 0.009676024317741394,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": true,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 0,
+            "obstacle_contacts": 0
+          },
+          {
+            "id": "truck_2",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "interlock": "tracking",
+            "x": -1.0326969623565674,
+            "y": -1.1427721977233887,
+            "yaw": -2.7413204557721746,
+            "speed": 0.3007267415523529,
+            "steering": 0.11062310636043549,
+            "bed_angle": 0.009768415242433548,
+            "payload_mass": 6.792191544548033,
+            "dynamic_mass": 0.0,
+            "payload_valid": true,
+            "brake": false,
+            "watchdog": false,
+            "contact_observed": true,
+            "automatic": true,
+            "particle_cohesion": 0.0,
+            "terrain_cohesion": 0.0,
+            "particle_size_scaling": 1.0,
+            "gear": 2,
+            "obstacle_contacts": 0
+          }
+        ],
+        "session": "4a90a15ecd1c4a409b5fec2d6a11e619"
+      }
+    }
+  ]
+}

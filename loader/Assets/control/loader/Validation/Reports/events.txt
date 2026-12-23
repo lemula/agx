@@ -1,0 +1,212 @@
+Loader 1 Settle at 0.00 s
+Loader 1 Reserve at 1.50 s
+Loader 1 Approach at 1.60 s
+Loader planned Approach: 25 samples from (0.000, 1.550) to (1.040, 1.550)
+Loader 1 Prepare at 8.70 s
+Loader 1 Cut at 11.30 s
+Loader 1 Curl at 15.30 s
+Loader 1 BackClear at 17.60 s
+Loader 1 VerifyLoad at 61.70 s
+Loader 1 Transit at 62.70 s
+Loader planned Transit: 149 samples from (-4.809, 1.547) to (1.100, -1.050)
+Loader 1 Raise at 100.20 s
+Loader 1 Inching at 102.80 s
+Loader 1 Dump at 119.10 s
+Loader 1 Close at 124.00 s
+Loader 1 BackFromBin at 127.70 s
+Loader 1 Lower at 143.00 s
+Loader 1 Retreat at 145.60 s
+Loader planned Retreat: 142 samples from (1.121, -1.039) to (-5.150, -1.050)
+Loader 1 Return at 190.10 s
+Loader planned Return: 156 samples from (-5.108, -1.052) to (1.090, 1.860)
+Loader 1 Complete at 226.10 s
+Loader round {"number":1,"attempt":1,"time":226.1999969482422,"duration":224.59999084472657,"maximumPositionError":0.04283638298511505,"maximumYawErrorDegrees":3.367406129837036,"minimumTransportClearance":0.13445580005645753,"pickedKg":13.410172070160624,"beforeDumpKg":13.410172070160627,"residualKg":0.0,"depositedKg":13.410172070160627,"spilledKg":0.0,"sourceLossKg":13.41016971830686,"massErrorKg":-0.000002351853765958367}
+Loader 2 Reserve at 226.20 s
+Loader 2 Approach at 226.30 s
+Loader 2 Prepare at 226.90 s
+Loader 2 Cut at 229.50 s
+Loader 2 Curl at 233.50 s
+Loader 2 BackClear at 235.80 s
+Loader 2 VerifyLoad at 280.20 s
+Loader 2 Transit at 281.20 s
+Loader planned Transit: 149 samples from (-4.809, 1.857) to (1.100, -1.050)
+Loader 2 Raise at 321.30 s
+Loader 2 Inching at 323.90 s
+Loader 2 Dump at 340.20 s
+Loader 2 Close at 345.00 s
+Loader 2 BackFromBin at 348.70 s
+Loader 2 Lower at 363.90 s
+Loader 2 Retreat at 366.50 s
+Loader planned Retreat: 142 samples from (1.122, -1.039) to (-5.150, -1.050)
+Loader 2 Return at 411.10 s
+Loader planned Return: 155 samples from (-5.111, -1.052) to (1.040, 1.240)
+Loader 2 Complete at 443.20 s
+Loader round {"number":2,"attempt":1,"time":443.29998779296877,"duration":217.0,"maximumPositionError":0.0435178205370903,"maximumYawErrorDegrees":3.254981279373169,"minimumTransportClearance":0.13269531726837159,"pickedKg":13.647125217138126,"beforeDumpKg":13.647125274465703,"residualKg":0.0,"depositedKg":13.647125274465618,"spilledKg":0.0,"sourceLossKg":13.647122909038444,"massErrorKg":-0.0000023654271750217505}
+Loader 3 Reserve at 443.30 s
+Loader 3 Approach at 443.40 s
+Loader 3 Prepare at 444.00 s
+Loader 3 Cut at 446.60 s
+Loader 3 Curl at 451.70 s
+Loader 3 BackClear at 453.20 s
+Loader 3 VerifyLoad at 498.00 s
+Loader 3 Transit at 499.00 s
+Loader planned Transit: 149 samples from (-4.809, 1.237) to (1.100, -1.050)
+Loader 3 Raise at 531.40 s
+Loader 3 Inching at 534.00 s
+Loader 3 Dump at 550.30 s
+Loader 3 Close at 556.40 s
+Loader 3 BackFromBin at 560.10 s
+Loader 3 Lower at 575.40 s
+Loader 3 Retreat at 578.00 s
+Loader planned Retreat: 142 samples from (1.121, -1.039) to (-5.150, -1.050)
+Loader 3 Return at 622.50 s
+Loader planned Return: 159 samples from (-5.108, -1.052) to (1.190, 2.100)
+Loader 3 Complete at 662.00 s
+Loader round {"number":3,"attempt":1,"time":662.0999755859375,"duration":218.69998168945313,"maximumPositionError":0.043985966593027118,"maximumYawErrorDegrees":3.4127039909362795,"minimumTransportClearance":0.13447272777557374,"pickedKg":11.576802640939445,"beforeDumpKg":11.576802648136539,"residualKg":0.0,"depositedKg":11.576802648136504,"spilledKg":0.0,"sourceLossKg":11.576800574424852,"massErrorKg":-0.0000020737116521729605}
+Loader 4 Reserve at 662.10 s
+Loader 4 Approach at 662.20 s
+Loader 4 Prepare at 662.80 s
+Loader 4 Cut at 665.40 s
+Loader 4 Curl at 669.50 s
+Loader 4 BackClear at 671.80 s
+Loader 4 VerifyLoad at 717.00 s
+Loader 4 Transit at 718.00 s
+Loader planned Transit: 149 samples from (-4.810, 2.097) to (1.100, -1.050)
+Loader 4 Raise at 759.70 s
+Loader 4 Inching at 762.30 s
+Loader 4 Dump at 778.70 s
+Loader 4 Close at 785.20 s
+Loader 4 BackFromBin at 788.90 s
+Loader 4 Lower at 804.20 s
+Loader 4 Retreat at 806.80 s
+Loader planned Retreat: 142 samples from (1.121, -1.041) to (-5.150, -1.050)
+Loader 4 Return at 851.30 s
+Loader planned Return: 156 samples from (-5.108, -1.052) to (1.090, 1.000)
+Loader 4 Complete at 883.00 s
+Loader round {"number":4,"attempt":1,"time":883.0999755859375,"duration":220.89996337890626,"maximumPositionError":0.04318808391690254,"maximumYawErrorDegrees":3.4700777530670168,"minimumTransportClearance":0.134391188621521,"pickedKg":12.389405300426274,"beforeDumpKg":12.389405311958815,"residualKg":0.0,"depositedKg":12.389405311958932,"spilledKg":0.0,"sourceLossKg":12.389402632128622,"massErrorKg":-0.0000026798303167652195}
+Loader 5 Reserve at 883.10 s
+Loader 5 Approach at 883.20 s
+Loader 5 Prepare at 883.80 s
+Loader 5 Cut at 886.40 s
+Loader 5 Curl at 891.20 s
+Loader 5 BackClear at 892.90 s
+Loader 5 VerifyLoad at 937.80 s
+Loader 5 Transit at 938.80 s
+Loader planned Transit: 149 samples from (-4.810, 0.997) to (1.100, -1.050)
+Loader 5 Raise at 970.70 s
+Loader 5 Inching at 973.30 s
+Loader 5 Dump at 989.50 s
+Loader 5 Close at 995.80 s
+Loader 5 BackFromBin at 999.50 s
+Loader 5 Lower at 1014.70 s
+Loader 5 Retreat at 1017.30 s
+Loader planned Retreat: 142 samples from (1.123, -1.030) to (-5.150, -1.050)
+Loader 5 Return at 1061.90 s
+Loader planned Return: 158 samples from (-5.110, -1.052) to (1.140, 1.550)
+Loader 5 Complete at 1095.20 s
+Loader round {"number":5,"attempt":1,"time":1095.2999267578125,"duration":212.0999755859375,"maximumPositionError":0.04522731155157089,"maximumYawErrorDegrees":2.454824686050415,"minimumTransportClearance":0.13237321376800538,"pickedKg":11.924163896530944,"beforeDumpKg":11.92416387479243,"residualKg":0.0,"depositedKg":11.924163874792527,"spilledKg":0.0,"sourceLossKg":11.924161824594194,"massErrorKg":-0.00000206528994084465}
+Loader 6 Reserve at 1095.30 s
+Loader 6 Approach at 1095.40 s
+Loader 6 Prepare at 1096.00 s
+Loader 6 Cut at 1098.60 s
+Loader 6 Curl at 1103.70 s
+Loader 6 BackClear at 1105.20 s
+Loader 6 VerifyLoad at 1150.60 s
+Loader 6 Transit at 1151.60 s
+Loader planned Transit: 149 samples from (-4.809, 1.547) to (1.100, -1.050)
+Loader 6 Raise at 1189.00 s
+Loader 6 Inching at 1191.60 s
+Loader 6 Dump at 1207.90 s
+Loader 6 Close at 1212.90 s
+Loader 6 BackFromBin at 1216.60 s
+Loader 6 Lower at 1231.80 s
+Loader 6 Retreat at 1234.40 s
+Loader planned Retreat: 142 samples from (1.122, -1.041) to (-5.150, -1.050)
+Loader 6 Return at 1279.00 s
+Loader planned Return: 160 samples from (-5.111, -1.052) to (1.240, 1.860)
+Loader 6 Complete at 1313.50 s
+Loader round {"number":6,"attempt":1,"time":1313.5999755859375,"duration":218.199951171875,"maximumPositionError":0.04350517690181732,"maximumYawErrorDegrees":3.429246664047241,"minimumTransportClearance":0.13274157047271729,"pickedKg":11.744774067220938,"beforeDumpKg":11.744774080234502,"residualKg":0.0,"depositedKg":11.74477409083137,"spilledKg":0.0,"sourceLossKg":11.744772297613963,"massErrorKg":-0.0000017932173932422302}
+Loader 7 Reserve at 1313.60 s
+Loader 7 Approach at 1313.70 s
+Loader 7 Prepare at 1314.30 s
+Loader 7 Cut at 1316.90 s
+Loader 7 Curl at 1321.50 s
+Loader 7 BackClear at 1323.40 s
+Loader 7 VerifyLoad at 1369.20 s
+Loader 7 Transit at 1370.20 s
+Loader planned Transit: 149 samples from (-4.810, 1.857) to (1.100, -1.050)
+Loader 7 Raise at 1410.10 s
+Loader 7 Inching at 1412.70 s
+Loader 7 Dump at 1429.10 s
+Loader 7 Close at 1434.30 s
+Loader 7 BackFromBin at 1438.00 s
+Loader 7 Lower at 1453.30 s
+Loader 7 Retreat at 1455.90 s
+Loader planned Retreat: 142 samples from (1.121, -1.042) to (-5.150, -1.050)
+Loader 7 Return at 1500.40 s
+Loader planned Return: 159 samples from (-5.109, -1.052) to (1.190, 1.240)
+Loader 7 Complete at 1533.10 s
+Loader round {"number":7,"attempt":1,"time":1533.199951171875,"duration":219.5,"maximumPositionError":0.04267334192991257,"maximumYawErrorDegrees":3.508777618408203,"minimumTransportClearance":0.13450181484222413,"pickedKg":12.177106398846807,"beforeDumpKg":12.177106398846803,"residualKg":0.0,"depositedKg":12.177106408052268,"spilledKg":0.0,"sourceLossKg":12.177103720590822,"massErrorKg":-0.000002688428168085011}
+Loader 8 Reserve at 1533.20 s
+Loader 8 Approach at 1533.30 s
+Loader 8 Prepare at 1533.90 s
+Loader 8 Cut at 1536.50 s
+Loader 8 Curl at 1541.30 s
+Loader 8 BackClear at 1543.00 s
+Loader 8 VerifyLoad at 1588.70 s
+Loader 8 Transit at 1589.70 s
+Loader planned Transit: 149 samples from (-4.812, 1.237) to (1.100, -1.050)
+Loader 8 Raise at 1622.10 s
+Loader 8 Inching at 1624.70 s
+Loader 8 Dump at 1640.90 s
+Loader 8 Close at 1646.70 s
+Loader 8 BackFromBin at 1650.40 s
+Loader 8 Lower at 1665.60 s
+Loader 8 Retreat at 1668.20 s
+Loader planned Retreat: 142 samples from (1.122, -1.034) to (-5.150, -1.050)
+Loader 8 Return at 1712.80 s
+Loader planned Return: 163 samples from (-5.111, -1.052) to (1.340, 2.100)
+Loader 8 Complete at 1749.50 s
+Loader round {"number":8,"attempt":1,"time":1749.5999755859375,"duration":216.300048828125,"maximumPositionError":0.04343642666935921,"maximumYawErrorDegrees":2.7556943893432619,"minimumTransportClearance":0.13287770748138429,"pickedKg":12.895821889221489,"beforeDumpKg":12.895821978964414,"residualKg":0.0,"depositedKg":12.895822020655516,"spilledKg":0.0,"sourceLossKg":12.895820184428886,"massErrorKg":-0.0000018636665970461764}
+Loader 9 Reserve at 1749.60 s
+Loader 9 Approach at 1749.70 s
+Loader 9 Prepare at 1750.30 s
+Loader 9 Cut at 1752.90 s
+Loader 9 Curl at 1758.70 s
+Loader 9 BackClear at 1759.70 s
+Loader 9 VerifyLoad at 1806.80 s
+Loader 9 Transit at 1807.80 s
+Loader planned Transit: 149 samples from (-4.811, 2.098) to (1.100, -1.050)
+Loader 9 Raise at 1850.30 s
+Loader 9 Inching at 1852.90 s
+Loader 9 Dump at 1869.30 s
+Loader 9 Close at 1876.10 s
+Loader 9 BackFromBin at 1879.80 s
+Loader 9 Lower at 1895.00 s
+Loader 9 Retreat at 1897.60 s
+Loader planned Retreat: 142 samples from (1.123, -1.048) to (-5.150, -1.050)
+Loader 9 Return at 1942.20 s
+Loader planned Return: 162 samples from (-5.112, -1.052) to (1.290, 1.000)
+Loader 9 Complete at 1974.70 s
+Loader round {"number":9,"attempt":1,"time":1974.7999267578125,"duration":225.0999755859375,"maximumPositionError":0.042083047330379489,"maximumYawErrorDegrees":4.113768577575684,"minimumTransportClearance":0.13274633884429933,"pickedKg":8.443105475811049,"beforeDumpKg":8.443105475811049,"residualKg":0.0,"depositedKg":8.44310548949224,"spilledKg":0.0,"sourceLossKg":8.443104299454717,"massErrorKg":-0.000001190037522746934}
+Loader 10 Reserve at 1974.80 s
+Loader 10 Approach at 1974.90 s
+Loader 10 Prepare at 1975.50 s
+Loader 10 Cut at 1978.10 s
+Loader 10 Curl at 1982.00 s
+Loader 10 BackClear at 1984.40 s
+Loader 10 VerifyLoad at 2030.20 s
+Loader 10 Transit at 2031.20 s
+Loader planned Transit: 149 samples from (-4.812, 0.997) to (1.100, -1.050)
+Loader 10 Raise at 2063.11 s
+Loader 10 Inching at 2065.71 s
+Loader 10 Dump at 2081.96 s
+Loader 10 Close at 2086.65 s
+Loader 10 BackFromBin at 2090.40 s
+Loader 10 Lower at 2105.71 s
+Loader 10 Retreat at 2108.31 s
+Loader planned Retreat: 142 samples from (1.120, -1.029) to (-5.150, -1.050)
+Loader 10 Return at 2152.90 s
+Loader planned Return: 161 samples from (-5.109, -1.052) to (1.290, 1.550)
+Loader 10 Complete at 2186.75 s
+Loader round {"number":10,"attempt":1,"time":2186.85986328125,"duration":211.9599609375,"maximumPositionError":0.04454523324966431,"maximumYawErrorDegrees":2.3991312980651857,"minimumTransportClearance":0.1346989870071411,"pickedKg":13.3478844257864,"beforeDumpKg":13.347884407270131,"residualKg":0.0,"depositedKg":13.347884403525669,"spilledKg":0.0,"sourceLossKg":13.347882194946579,"massErrorKg":-0.000002217251477532045}

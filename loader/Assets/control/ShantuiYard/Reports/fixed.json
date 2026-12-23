@@ -1,0 +1,33 @@
+{
+    "success": true,
+    "reason": "Passed",
+    "requested": 1,
+    "lpvSolves": 0,
+    "sensor": "ProfileScanner",
+    "planner": "StraightLane",
+    "tracker": "StraightTracker",
+    "law": "FixedFeed",
+    "duration": 17.740310668945314,
+    "scoops": [
+        {
+            "cycle": 1,
+            "startKg": 0.0,
+            "scanRangeM": 2.9355309009552,
+            "contactZ": 2.37675142288208,
+            "peakAdvanceM": 1.6384000778198243,
+            "reverseM": 1.765724778175354,
+            "estimateKg": 1081.3128662109375,
+            "stableMinKg": 1057.2529296875,
+            "stableMaxKg": 1060.200927734375,
+            "meanKg": 1058.13720703125,
+            "insideShellKg": 981.0735473632813,
+            "peakBoomKN": 183.4249267578125,
+            "peakSlip": 0.08274871110916138,
+            "minLipM": 0.04083293676376343,
+            "peakMismatchMm": 0.0011771917343139649,
+            "seconds": 17.730310440063478,
+            "samples": 100,
+            "accepted": true
+        }
+    ]
+}

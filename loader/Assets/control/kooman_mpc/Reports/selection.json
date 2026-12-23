@@ -1,0 +1,46 @@
+{
+  "forward": {
+    "selected": {
+      "val_score": 0.04171510672303839,
+      "frozen_weight": 0.65,
+      "best_epoch": 145,
+      "last_epoch": 150
+    },
+    "candidates": [
+      {
+        "val_score": 0.09800413000803927,
+        "frozen_weight": 0.0,
+        "best_epoch": 95,
+        "last_epoch": 150
+      },
+      {
+        "val_score": 0.04171510672303839,
+        "frozen_weight": 0.65,
+        "best_epoch": 145,
+        "last_epoch": 150
+      }
+    ]
+  },
+  "reverse": {
+    "selected": {
+      "val_score": 0.04992327512261198,
+      "frozen_weight": 0.65,
+      "best_epoch": 140,
+      "last_epoch": 150
+    },
+    "candidates": [
+      {
+        "val_score": 0.10814736048135273,
+        "frozen_weight": 0.0,
+        "best_epoch": 55,
+        "last_epoch": 115
+      },
+      {
+        "val_score": 0.04992327512261198,
+        "frozen_weight": 0.65,
+        "best_epoch": 140,
+        "last_epoch": 150
+      }
+    ]
+  }
+}

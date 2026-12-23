@@ -1,0 +1,18 @@
+{
+    "route": "recovered",
+    "fault": "",
+    "success": true,
+    "segments": 4,
+    "commands": 454,
+    "contacts": 0,
+    "seconds": 93.79999542236328,
+    "maxEndPosition": 0.033366911113262179,
+    "maxEndYawDeg": 1.0009765625,
+    "maxEndGammaDeg": 0.7591883540153503,
+    "mae": 0.018092224023342528,
+    "p95Ms": 1.339,
+    "pickedKg": 0.0,
+    "depositedKg": 0.0,
+    "residualKg": 0.0,
+    "spillKg": 0.0
+}

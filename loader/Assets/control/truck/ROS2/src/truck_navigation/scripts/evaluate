@@ -1,0 +1,3 @@
+#!/usr/bin/python3
+from truck_navigation.evaluate import main
+main()

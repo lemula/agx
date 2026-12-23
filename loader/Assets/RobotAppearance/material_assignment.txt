@@ -1,0 +1,47 @@
+Assets/import/truck/truck.prefab | 前轮/缩放比例1[1]_Trimesh/缩放比例1[1]_Trimesh_Visual | Truck Engineering Yellow=28794, Tire Rubber=35768
+Assets/import/truck/truck.prefab | 活塞杆/缩放比例1[1]_Trimesh (1)/缩放比例1[1]_Trimesh (1)_Visual | Hydraulic Chrome=3030
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh/NONE_Trimesh_Visual | Truck Engineering Yellow=118921, Graphite Frame=7991, Hydraulic Chrome=575
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (4)/NONE_Trimesh (4)_Visual | Truck Engineering Yellow=4978, Graphite Frame=272, Hydraulic Chrome=1018, Cab Glass=73
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (5)/NONE_Trimesh (5)_Visual | Truck Engineering Yellow=86, Graphite Frame=272, Hydraulic Chrome=2034
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (6)/NONE_Trimesh (6)_Visual | Graphite Frame=256, Hydraulic Chrome=2032, Cab Glass=2
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (7)/NONE_Trimesh (7)_Visual | Graphite Frame=402, Hydraulic Chrome=2036
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (8)/NONE_Trimesh (8)_Visual | Graphite Frame=242, Hydraulic Chrome=2036, Cab Glass=73
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (9)/NONE_Trimesh (9)_Visual | Hydraulic Chrome=2722
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (10)/NONE_Trimesh (10)_Visual | Hydraulic Chrome=2722
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (11)/NONE_Trimesh (11)_Visual | Hydraulic Chrome=2722
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (12)/NONE_Trimesh (12)_Visual | Hydraulic Chrome=2722
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (13)/NONE_Trimesh (13)_Visual | Hydraulic Chrome=2032, Cab Glass=2
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (14)/NONE_Trimesh (14)_Visual | Hydraulic Chrome=2034, Cab Glass=573
+Assets/import/truck/truck.prefab | 卡车架/NONE_Trimesh (15)/NONE_Trimesh (15)_Visual | Graphite Frame=552, Hydraulic Chrome=1016
+Assets/import/truck/truck.prefab | 翻斗/NONE_Trimesh (41)/NONE_Trimesh (41)_Visual | Truck Engineering Yellow=14613
+Assets/import/truck/truck.prefab | 翻斗/NONE_Trimesh (42)/NONE_Trimesh (42)_Visual | Truck Engineering Yellow=8
+Assets/import/truck/truck.prefab | 翻斗/NONE_Trimesh (43)/NONE_Trimesh (43)_Visual | Truck Engineering Yellow=6
+Assets/import/truck/truck.prefab | 翻斗/NONE_Trimesh (44)/NONE_Trimesh (44)_Visual | Truck Engineering Yellow=6
+Assets/import/truck/truck.prefab | 前轮 (1)/缩放比例1[1]_Trimesh (2)/缩放比例1[1]_Trimesh (2)_Visual | Truck Engineering Yellow=28794, Tire Rubber=35768
+Assets/import/truck/truck.prefab | 后轮/NONE_Trimesh (45)/NONE_Trimesh (45)_Visual | Truck Engineering Yellow=64246, Tire Rubber=64960
+Assets/import/truck/truck.prefab | 活塞杆 (1)/缩放比例1[1]_Trimesh (3)/缩放比例1[1]_Trimesh (3)_Visual | Hydraulic Chrome=3030
+Assets/import/truck/truck.prefab | 液压缸/缩放比例1_Trimesh/缩放比例1_Trimesh_Visual | Graphite Frame=646
+Assets/import/truck/truck.prefab | 液压缸 (1)/缩放比例1_Trimesh (1)/缩放比例1_Trimesh (1)_Visual | Graphite Frame=646
+Assets/import/truck/truck.prefab | 蓄能器/缩放比例1[1]_Trimesh (4)/缩放比例1[1]_Trimesh (4)_Visual | Graphite Frame=4170
+Assets/import/truck/truck.prefab | 蓄能器 (1)/缩放比例1[1]_Trimesh (5)/缩放比例1[1]_Trimesh (5)_Visual | Graphite Frame=4170
+Assets/import/truck/truck.prefab | 后轮 (1)/NONE_Trimesh (47)/NONE_Trimesh (47)_Visual | Truck Engineering Yellow=64246, Tire Rubber=64960
+Assets/import/excavator/卡特365_v3.prefab | 大活塞杆/切除-拉伸1_Trimesh/切除-拉伸1_Trimesh_Visual | Hydraulic Chrome=594
+Assets/import/excavator/卡特365_v3.prefab | 连杆/凸台-拉伸1_Trimesh/凸台-拉伸1_Trimesh_Visual | Excavator Safety Orange=852
+Assets/import/excavator/卡特365_v3.prefab | 活塞杆/切除-拉伸1_Trimesh (1)/切除-拉伸1_Trimesh (1)_Visual | Hydraulic Chrome=1372
+Assets/import/excavator/卡特365_v3.prefab | 大活塞杆 (1)/切除-拉伸1_Trimesh (2)/切除-拉伸1_Trimesh (2)_Visual | Hydraulic Chrome=594
+Assets/import/excavator/卡特365_v3.prefab | 大液压缸/切除-拉伸2_Trimesh/切除-拉伸2_Trimesh_Visual | Graphite Frame=708
+Assets/import/excavator/卡特365_v3.prefab | 液压缸/切除-拉伸2_Trimesh (1)/切除-拉伸2_Trimesh (1)_Visual | Graphite Frame=570
+Assets/import/excavator/卡特365_v3.prefab | 连杆 (1)/凸台-拉伸1_Trimesh (1)/凸台-拉伸1_Trimesh (1)_Visual | Excavator Safety Orange=852
+Assets/import/excavator/卡特365_v3.prefab | 活塞杆 (1)/切除-拉伸1_Trimesh (3)/切除-拉伸1_Trimesh (3)_Visual | Hydraulic Chrome=1372
+Assets/import/excavator/卡特365_v3.prefab | 底盘120/缩放比例1[1]_Trimesh/缩放比例1[1]_Trimesh_Visual | Graphite Frame=1491658, Track Steel=114493
+Assets/import/excavator/卡特365_v3.prefab | 活塞杆 (2)/切除-拉伸1_Trimesh (4)/切除-拉伸1_Trimesh (4)_Visual | Hydraulic Chrome=1372
+Assets/import/excavator/卡特365_v3.prefab | 连杆片/凸台-拉伸4_Trimesh/凸台-拉伸4_Trimesh_Visual | Excavator Safety Orange=828
+Assets/import/excavator/卡特365_v3.prefab | 铲斗/NONE_Trimesh (16)/NONE_Trimesh (16)_Visual | Excavator Safety Orange=35905
+Assets/import/excavator/卡特365_v3.prefab | 液压缸 (1)/切除-拉伸2_Trimesh (2)/切除-拉伸2_Trimesh (2)_Visual | Graphite Frame=570
+Assets/import/excavator/卡特365_v3.prefab | 小/切除-拉伸3_Trimesh/切除-拉伸3_Trimesh_Visual | Excavator Safety Orange=2316
+Assets/import/excavator/卡特365_v3.prefab | 液压缸 (2)/切除-拉伸2_Trimesh (3)/切除-拉伸2_Trimesh (3)_Visual | Graphite Frame=570
+Assets/import/excavator/卡特365_v3.prefab | 活塞杆 (3)/切除-拉伸1_Trimesh (5)/切除-拉伸1_Trimesh (5)_Visual | Hydraulic Chrome=1372
+Assets/import/excavator/卡特365_v3.prefab | 大液压缸 (1)/切除-拉伸2_Trimesh (4)/切除-拉伸2_Trimesh (4)_Visual | Graphite Frame=708
+Assets/import/excavator/卡特365_v3.prefab | 液压缸 (3)/切除-拉伸2_Trimesh (5)/切除-拉伸2_Trimesh (5)_Visual | Graphite Frame=570
+Assets/import/excavator/卡特365_v3.prefab | 回转平台/缩放比例1[1]_Trimesh (1)/缩放比例1[1]_Trimesh (1)_Visual | Excavator Safety Orange=24206, Graphite Frame=141084, Equipment Aluminium=18258
+Assets/import/excavator/卡特365_v3.prefab | 大臂/切除-拉伸5_Trimesh/切除-拉伸5_Trimesh_Visual | Excavator Safety Orange=2688

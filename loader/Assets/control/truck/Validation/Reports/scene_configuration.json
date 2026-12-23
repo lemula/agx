@@ -1,0 +1,84 @@
+{
+  "scene": "Assets/Scenes/Excavator.unity",
+  "Port": 15100,
+  "ManualStepping": false,
+  "ValidationFixtureEnabled": true,
+  "MaterialProfile": "dry_loose_zero_cohesion",
+  "operator_handshakes": false,
+  "stations": [
+    {
+      "id": "truck_1/load",
+      "x": -0.22000765800476074,
+      "y": 0.98243474960327148,
+      "yaw": -3.1407368499885835
+    },
+    {
+      "id": "truck_1/load_approach",
+      "x": -5.7200050354003906,
+      "y": 0.97772783041000366,
+      "yaw": -3.1407368499885835
+    },
+    {
+      "id": "truck_2/load",
+      "x": -0.22000765800476074,
+      "y": -0.95956516265869141,
+      "yaw": -3.1407367306629377
+    },
+    {
+      "id": "truck_2/load_approach",
+      "x": -5.7200040817260742,
+      "y": -0.96427273750305176,
+      "yaw": -3.1407367306629377
+    },
+    {
+      "id": "dump",
+      "x": -15.25,
+      "y": -1.4800000190734863,
+      "yaw": 0.0
+    },
+    {
+      "id": "dump_approach",
+      "x": -12.75,
+      "y": -1.4800000190734863,
+      "yaw": 0.0
+    },
+    {
+      "id": "dump_exit",
+      "x": -12.100000381469727,
+      "y": -1.4800000190734863,
+      "yaw": 0.0
+    },
+    {
+      "id": "dump_wait",
+      "x": -11.800000190734863,
+      "y": -3.7000000476837158,
+      "yaw": -3.1415926535897931
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "truck_1",
+      "x": -0.98243475,
+      "y": 0.149383754,
+      "z": -0.220007628,
+      "forward_x": 0.0008558034,
+      "forward_z": -0.9999995,
+      "material": "Assets/control/truck/Validation/Dry Loose Soil.asset",
+      "cohesion": 0.0,
+      "particle_cohesion": 0.0,
+      "terrain_cohesion": 0.0
+    },
+    {
+      "id": "truck_2",
+      "x": 0.9595653,
+      "y": 0.149383783,
+      "z": -0.220007628,
+      "forward_x": 0.0008559225,
+      "forward_z": -0.9999993,
+      "material": "Assets/control/truck/Validation/Dry Loose Soil.asset",
+      "cohesion": 0.0,
+      "particle_cohesion": 0.0,
+      "terrain_cohesion": 0.0
+    }
+  ]
+}

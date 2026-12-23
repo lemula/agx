@@ -1,0 +1,28 @@
+{
+  "time": 5195.099883880466,
+  "paused": false,
+  "automatic_hold": false,
+  "manual_hold": false,
+  "finished": true,
+  "resources": {},
+  "vehicles": {
+    "truck_1": {
+      "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:11",
+      "phase": "CompleteCycle",
+      "fault": "",
+      "completed": 10,
+      "motion": "idle",
+      "optimizer_reason": "",
+      "optimizer_seconds": 0.0
+    },
+    "truck_2": {
+      "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:11",
+      "phase": "CompleteCycle",
+      "fault": "",
+      "completed": 10,
+      "motion": "idle",
+      "optimizer_reason": "",
+      "optimizer_seconds": 0.0
+    }
+  }
+}

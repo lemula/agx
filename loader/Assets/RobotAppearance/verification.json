@@ -1,0 +1,26 @@
+[
+  {
+    "model": "truck",
+    "before_components": 661,
+    "after_components": 661,
+    "added": [],
+    "removed": [],
+    "changed_by_type": {
+      "23": 27,
+      "33": 27
+    },
+    "nonvisual_changed": []
+  },
+  {
+    "model": "excavator",
+    "before_components": 3318,
+    "after_components": 3318,
+    "added": [],
+    "removed": [],
+    "changed_by_type": {
+      "23": 20,
+      "33": 20
+    },
+    "nonvisual_changed": []
+  }
+]

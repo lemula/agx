@@ -1,0 +1,4 @@
+# AGX 原始模型和 Unity 导入的大型网格通过 Git LFS 传输。
+Assets/import/**/*.agx filter=lfs diff=lfs merge=lfs -text
+Assets/import/**/*_Mesh.asset filter=lfs diff=lfs merge=lfs -text
+Assets/RobotAppearance/RenderMeshes/Excavator_08.asset filter=lfs diff=lfs merge=lfs -text

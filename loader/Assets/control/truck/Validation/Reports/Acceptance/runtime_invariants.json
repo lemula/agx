@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "checks": {
+    "transport_resource_intervals_exclusive": true,
+    "recorded_unloads_match_cycles": true,
+    "unloading_mass_threshold": true,
+    "raised_bed_stationary": true,
+    "no_fault_events": true
+  }
+}

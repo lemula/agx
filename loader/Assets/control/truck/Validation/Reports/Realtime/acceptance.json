@@ -1,0 +1,333 @@
+{
+  "passed": true,
+  "checks": {
+    "mission_finished": true,
+    "clearance": true,
+    "truck_1/cycles": true,
+    "truck_1/no_fault": true,
+    "truck_1/contact_observed": true,
+    "truck_1/no_collision": true,
+    "truck_1/tracking_rmse": true,
+    "truck_1/optimizer_p95": true,
+    "truck_1/docking": true,
+    "truck_1/all_station_stops": true,
+    "truck_1/material_verified": true,
+    "truck_2/cycles": true,
+    "truck_2/no_fault": true,
+    "truck_2/contact_observed": true,
+    "truck_2/no_collision": true,
+    "truck_2/tracking_rmse": true,
+    "truck_2/optimizer_p95": true,
+    "truck_2/docking": true,
+    "truck_2/all_station_stops": true,
+    "truck_2/material_verified": true,
+    "two_vehicles": true,
+    "material_mass_balance": true
+  },
+  "evidence": {
+    "finished": true,
+    "simulation_time": 664.9299851376563,
+    "fixture": true,
+    "minimum_clearance": 0.09978264409926953,
+    "vehicles": {
+      "truck_1": {
+        "completed": 1,
+        "fault": "",
+        "phase": "CompleteCycle",
+        "contact_observed": true,
+        "obstacle_contacts": 0,
+        "tracking_rmse": 0.024958151818050393,
+        "optimization_p95": 0.04095609504729509,
+        "material": {
+          "particle_cohesion": 0.0,
+          "terrain_cohesion": 0.0,
+          "particle_size_scaling": 1.0
+        },
+        "cycles": [
+          {
+            "task": "truck_1:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 329.92999262548983,
+            "position_error": 0.038029727738624196,
+            "yaw_error": 0.00023114005222391043
+          }
+        ],
+        "stops": [
+          {
+            "station": "dump_wait",
+            "task": "truck_1:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 159.24999644048512,
+            "position_error": 0.03802239239067229,
+            "yaw_error": 0.014669852967665875,
+            "speed": -0.00010161494719795883
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_1:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 186.94999582134187,
+            "position_error": 0.03889640676152284,
+            "yaw_error": 0.014558295982046943,
+            "speed": -4.577439904096536e-05
+          },
+          {
+            "station": "dump",
+            "task": "truck_1:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 207.50999536179006,
+            "position_error": 0.03356123152169302,
+            "yaw_error": 0.0020700128233501758,
+            "speed": -3.529021705617197e-05
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_1:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 225.94999494962394,
+            "position_error": 0.03752651300977674,
+            "yaw_error": 0.0016778650568487485,
+            "speed": 0.0003707103605847806
+          },
+          {
+            "station": "truck_1/load_approach",
+            "task": "truck_1:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 288.24999355711043,
+            "position_error": 0.038671810434643454,
+            "yaw_error": 0.021238657461025934,
+            "speed": -0.000582930981181562
+          },
+          {
+            "station": "truck_1/load",
+            "task": "truck_1:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 329.92999262548983,
+            "position_error": 0.038029727738624196,
+            "yaw_error": 0.00023114005222391043,
+            "speed": -0.0007767690112814307
+          }
+        ]
+      },
+      "truck_2": {
+        "completed": 1,
+        "fault": "",
+        "phase": "CompleteCycle",
+        "contact_observed": true,
+        "obstacle_contacts": 0,
+        "tracking_rmse": 0.03384700515527867,
+        "optimization_p95": 0.04125038278289139,
+        "material": {
+          "particle_cohesion": 0.0,
+          "terrain_cohesion": 0.0,
+          "particle_size_scaling": 1.0
+        },
+        "cycles": [
+          {
+            "task": "truck_2:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 550.5099876951426,
+            "position_error": 0.03673094774733051,
+            "yaw_error": 0.0010565488329778994
+          }
+        ],
+        "stops": [
+          {
+            "station": "dump_wait",
+            "task": "truck_2:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 372.9499916639179,
+            "position_error": 0.038084525472386256,
+            "yaw_error": 0.005496637023014728,
+            "speed": -0.0008544909069314599
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_2:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 416.14999069832265,
+            "position_error": 0.03691798279534866,
+            "yaw_error": 0.03529072200638339,
+            "speed": -0.0010316529078409076
+          },
+          {
+            "station": "dump",
+            "task": "truck_2:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 436.9499902334064,
+            "position_error": 0.034369640640467554,
+            "yaw_error": 0.0010479422674660732,
+            "speed": 0.0006601802306249738
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_2:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 455.46998981945217,
+            "position_error": 0.03634080958080431,
+            "yaw_error": 0.002012605510314014,
+            "speed": 0.0008235019631683826
+          },
+          {
+            "station": "truck_2/load_approach",
+            "task": "truck_2:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 509.7099886070937,
+            "position_error": 0.03753306929773196,
+            "yaw_error": 0.011916022064642817,
+            "speed": -5.38174863322638e-05
+          },
+          {
+            "station": "truck_2/load",
+            "task": "truck_2:3eb706e36c7d49ef83cfb32a8ad82fc3:1",
+            "time": 550.5099876951426,
+            "position_error": 0.03673094774733051,
+            "yaw_error": 0.0010565488329778994,
+            "speed": 0.0006403799634426832
+          }
+        ]
+      }
+    },
+    "stations": [
+      {
+        "id": "truck_1/load",
+        "x": -0.22000765800476074,
+        "y": 0.9824347496032715,
+        "yaw": -3.1407368499885835
+      },
+      {
+        "id": "truck_1/load_approach",
+        "x": -5.720005035400391,
+        "y": 0.9777278304100037,
+        "yaw": -3.1407368499885835
+      },
+      {
+        "id": "truck_2/load",
+        "x": -0.22000765800476074,
+        "y": -0.9595651626586914,
+        "yaw": -3.1407367306629377
+      },
+      {
+        "id": "truck_2/load_approach",
+        "x": -5.720004081726074,
+        "y": -0.9642727375030518,
+        "yaw": -3.1407367306629377
+      },
+      {
+        "id": "dump",
+        "x": -15.25,
+        "y": -1.4800000190734863,
+        "yaw": 0.0
+      },
+      {
+        "id": "dump_approach",
+        "x": -12.75,
+        "y": -1.4800000190734863,
+        "yaw": 0.0
+      },
+      {
+        "id": "dump_exit",
+        "x": -12.100000381469727,
+        "y": -1.4800000190734863,
+        "yaw": 0.0
+      },
+      {
+        "id": "dump_wait",
+        "x": -11.800000190734863,
+        "y": -3.700000047683716,
+        "yaw": -3.141592653589793
+      }
+    ],
+    "bounds": [
+      -16.15,
+      -4.68,
+      2.35,
+      1.72
+    ],
+    "obstacles": [
+      {
+        "id": "static/UpperWall",
+        "xmin": -16.149999618530273,
+        "ymin": 1.7200000286102295,
+        "xmax": 2.3500003814697266,
+        "ymax": 1.8199999332427979
+      },
+      {
+        "id": "static/LowerWall",
+        "xmin": -16.149999618530273,
+        "ymin": -4.78000020980835,
+        "xmax": 2.3500003814697266,
+        "ymax": -4.679999828338623
+      },
+      {
+        "id": "static/ExcavatorPlatform",
+        "xmin": -0.6200000047683716,
+        "ymin": -0.41999998688697815,
+        "xmax": 0.3999999761581421,
+        "ymax": 0.41999998688697815
+      },
+      {
+        "id": "static/Left",
+        "xmin": 0.44499993324279785,
+        "ymin": 1.1549999713897705,
+        "xmax": 1.5550000667572021,
+        "ymax": 1.2000000476837158
+      },
+      {
+        "id": "static/Back",
+        "xmin": 1.5550000667572021,
+        "ymin": -1.2000000476837158,
+        "xmax": 1.5999999046325684,
+        "ymax": 1.2000000476837158
+      },
+      {
+        "id": "static/Front",
+        "xmin": 0.40000003576278687,
+        "ymin": -1.2000000476837158,
+        "xmax": 0.4449999928474426,
+        "ymax": 1.2000000476837158
+      },
+      {
+        "id": "static/Right",
+        "xmin": 0.44499993324279785,
+        "ymin": -1.2000000476837158,
+        "xmax": 1.5550000667572021,
+        "ymax": -1.1549999713897705
+      },
+      {
+        "id": "static/RightWall",
+        "xmin": 2.3499999046325684,
+        "ymin": -4.779999732971191,
+        "xmax": 2.450000286102295,
+        "ymax": 1.8199999332427979
+      },
+      {
+        "id": "static/LeftWall",
+        "xmin": -16.25,
+        "ymin": -4.779999732971191,
+        "xmax": -16.150001525878906,
+        "ymax": 1.8199999332427979
+      },
+      {
+        "id": "static/Bottom",
+        "xmin": 0.3999999761581421,
+        "ymin": -1.2000000476837158,
+        "xmax": 1.600000023841858,
+        "ymax": 1.2000000476837158
+      },
+      {
+        "id": "static/AccessRamp",
+        "xmin": -2.4200000762939453,
+        "ymin": -0.41999998688697815,
+        "xmax": -0.6199999451637268,
+        "ymax": 0.41999998688697815
+      },
+      {
+        "id": "loader",
+        "xmin": -10.46497631072998,
+        "ymin": -1.2397396564483643,
+        "xmax": -8.441512107849121,
+        "ymax": -0.4958479404449463
+      },
+      {
+        "id": "\u5361\u7279365_v3",
+        "xmin": -0.5984452962875366,
+        "ymin": -0.32300007343292236,
+        "xmax": 0.657258152961731,
+        "ymax": 0.1770002245903015
+      }
+    ],
+    "material_profile": "dry_loose_zero_cohesion",
+    "fixture_added_mass": 13.584383089096066,
+    "fixture_cleared_mass": 13.58438379382462,
+    "dynamic_soil_mass": 0.0,
+    "solid_cargo_mass": 0.0
+  }
+}

@@ -1,0 +1,3 @@
+#!/usr/bin/python3
+from truck_navigation.fleet import main
+main()

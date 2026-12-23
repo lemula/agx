@@ -1,0 +1,10 @@
+{
+    "passed": true,
+    "fullBinWait": true,
+    "pauseWhileDriving": true,
+    "resumedDriving": true,
+    "startOfHold": 17.670000076293947,
+    "stoppedSpeed": 0.00011155698302900419,
+    "holdDisplacement": 0.0003623084048740566,
+    "fault": ""
+}

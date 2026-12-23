@@ -1,0 +1,9 @@
+std_msgs/Header header
+string truck_id
+string task_id
+string equipment_id
+bool load_complete
+bool arm_clear
+bool departure_permit
+bool zone_clear
+bool capacity_available

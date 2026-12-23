@@ -1,0 +1,3 @@
+#!/usr/bin/python3
+from truck_unity_bridge.gateway import main
+main()

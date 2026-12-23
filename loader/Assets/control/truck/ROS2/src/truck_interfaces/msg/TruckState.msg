@@ -1,0 +1,16 @@
+std_msgs/Header header
+string id
+string task
+geometry_msgs/Pose2D pose
+float64 speed
+float64 steering
+int32 gear
+float64 bed_angle
+float64 payload_mass
+bool payload_valid
+bool brake
+bool watchdog
+string interlock
+int32 obstacle_contacts
+bool contact_observed
+bool automatic

@@ -1,0 +1,119 @@
+{
+  "LPV": {
+    "mean_m": 0.054377252055,
+    "rms_m": 0.10533677706049234,
+    "max_m": 0.4996156,
+    "station_errors_m": [
+      0.024243307191058345,
+      0.05175014970567694,
+      0.029277266580232508,
+      0.08533702228343555
+    ],
+    "mean_ms": 0.6931795,
+    "max_ms": 1.5063,
+    "peak_articulation_rad": 0.4014947,
+    "contacts": 0,
+    "in_bed": 8,
+    "tracking_pass": true,
+    "max_lift_mismatch_mm": 0.08702278,
+    "max_articulation_100hz_rad": 0.4046874,
+    "steer": {
+      "min_m": -0.0791617,
+      "max_m": 0.07742768,
+      "max_abs_kN_5hz": 43.260510000000004
+    },
+    "left": {
+      "min_m": 0.1049939,
+      "max_m": 0.4940069,
+      "max_abs_kN_5hz": 33.12354
+    },
+    "right": {
+      "min_m": 0.1049942,
+      "max_m": 0.4940064,
+      "max_abs_kN_5hz": 25.80463
+    },
+    "tilt": {
+      "min_m": -0.05399546,
+      "max_m": 0.06402791,
+      "max_abs_kN_5hz": 32.00163
+    }
+  },
+  "LTI": {
+    "mean_m": 0.12425638796699999,
+    "rms_m": 0.17030303951965267,
+    "max_m": 0.4999923,
+    "station_errors_m": [
+      0.17337938134911024,
+      0.3294871822323441,
+      0.009704801492045131,
+      0.07728474175918584
+    ],
+    "mean_ms": 0.6638634999999999,
+    "max_ms": 4.1452,
+    "peak_articulation_rad": 0.4018717,
+    "contacts": 0,
+    "in_bed": 8,
+    "tracking_pass": false,
+    "max_lift_mismatch_mm": 0.08702278,
+    "max_articulation_100hz_rad": 0.4042617,
+    "steer": {
+      "min_m": -0.07917408,
+      "max_m": 0.07734168,
+      "max_abs_kN_5hz": 42.84104
+    },
+    "left": {
+      "min_m": 0.1049939,
+      "max_m": 0.4940067,
+      "max_abs_kN_5hz": 33.09629
+    },
+    "right": {
+      "min_m": 0.1049939,
+      "max_m": 0.494007,
+      "max_abs_kN_5hz": 25.77961
+    },
+    "tilt": {
+      "min_m": -0.05399549,
+      "max_m": 0.06402855,
+      "max_abs_kN_5hz": 32.38837
+    }
+  },
+  "NL": {
+    "mean_m": 0.053498645166999995,
+    "rms_m": 0.10367318187519894,
+    "max_m": 0.4996692,
+    "station_errors_m": [
+      0.02913241706484435,
+      0.05383916557451416,
+      0.02880344121802115,
+      0.08452560637328542
+    ],
+    "mean_ms": 5.6181015,
+    "max_ms": 8.3763,
+    "peak_articulation_rad": 0.4021252,
+    "contacts": 0,
+    "in_bed": 8,
+    "tracking_pass": true,
+    "max_lift_mismatch_mm": 0.08702278,
+    "max_articulation_100hz_rad": 0.4048778,
+    "steer": {
+      "min_m": -0.07916007,
+      "max_m": 0.07739684,
+      "max_abs_kN_5hz": 86.56909
+    },
+    "left": {
+      "min_m": 0.1049939,
+      "max_m": 0.4940068,
+      "max_abs_kN_5hz": 33.13029
+    },
+    "right": {
+      "min_m": 0.1049942,
+      "max_m": 0.494007,
+      "max_abs_kN_5hz": 25.80197
+    },
+    "tilt": {
+      "min_m": -0.05399544,
+      "max_m": 0.06402778,
+      "max_abs_kN_5hz": 32.37439
+    }
+  }
+}

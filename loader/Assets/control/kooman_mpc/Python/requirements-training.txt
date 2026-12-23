@@ -1,0 +1,4 @@
+# Separate from worker requirements. The worker loads NumPy checkpoints without PyTorch.
+numpy>=1.26
+torch>=2.5
+matplotlib>=3.8

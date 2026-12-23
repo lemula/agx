@@ -1,0 +1,20 @@
+{
+  "name": "com.algoryx.agxunity.machines.dl300",
+  "version": "1.1.1",
+  "license": "Apache-2.0",
+  "displayName": "Wheel Loader DL300",
+  "description": "This is a machine package containing a Wheel Loader modelled in AGXUnity",
+  "unity": "2021.2",
+  "unityRelease": "0b5",
+  "documentationUrl": "https://us.download.algoryx.se/AGXUnity/documentation/current/examples.html#wheel-loader-on-terrain",
+  "changelogUrl": "https://us.download.algoryx.se/AGXUnity/documentation/current/changelog.html",
+  "licensesUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "dependencies": {
+    "com.unity.inputsystem": "1.4.2"
+  },
+  "author": {
+    "name": "Algoryx Simulation",
+    "email": "support@algoryx.com",
+    "url": "https://www.algoryx.com"
+  }
+}

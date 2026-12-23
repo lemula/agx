@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "target": 10,
+  "checks": {
+    "completed": true,
+    "no_forbidden_contact": true,
+    "loaded": true,
+    "bin_capture_at_least_90_percent": true,
+    "residual_at_most_5_percent": true,
+    "mass_balance_within_5_percent": true,
+    "parking_5cm_5deg": true,
+    "tracking_rmse_8cm": true,
+    "clearance_10cm": true,
+    "mpc_p95_100ms": true,
+    "local_p95_500ms": true
+  },
+  "metrics": {
+    "cycles": 10,
+    "received_kg": 121.55636159207127,
+    "min_capture_ratio": 0.9999999997194715,
+    "max_residual_ratio": 0.0,
+    "max_balance_ratio": 2.20777307130843e-07,
+    "max_position_m": 0.04522731155157089,
+    "max_yaw_deg": 4.113768577575684
+  }
+}

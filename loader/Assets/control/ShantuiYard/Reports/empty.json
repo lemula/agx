@@ -1,0 +1,33 @@
+{
+    "success": false,
+    "reason": "No traversable sand face in range",
+    "requested": 3,
+    "lpvSolves": 0,
+    "sensor": "ProfileScanner",
+    "planner": "StraightLane",
+    "tracker": "StraightTracker",
+    "law": "Admittance",
+    "duration": 1.199999213218689,
+    "scoops": [
+        {
+            "cycle": 1,
+            "startKg": 0.0,
+            "scanRangeM": 0.0,
+            "contactZ": 0.0,
+            "peakAdvanceM": 0.0,
+            "reverseM": 0.0,
+            "estimateKg": 0.0,
+            "stableMinKg": 1000000.0,
+            "stableMaxKg": 0.0,
+            "meanKg": 0.0,
+            "insideShellKg": 0.0,
+            "peakBoomKN": 78.13855743408203,
+            "peakSlip": 0.0,
+            "minLipM": 0.04666955769062042,
+            "peakMismatchMm": 0.00045821070671081543,
+            "seconds": 0.0,
+            "samples": 0,
+            "accepted": false
+        }
+    ]
+}

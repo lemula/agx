@@ -1,0 +1,113 @@
+{
+    "passed": true,
+    "checks": [
+        {
+            "name": "forward_speed_feedback",
+            "detail": "Measured speed=0.2148687",
+            "passed": true
+        },
+        {
+            "name": "no_shift_while_moving",
+            "detail": "Gear=2, brake=True",
+            "passed": true
+        },
+        {
+            "name": "stopped_before_reverse",
+            "detail": "Speed=0.001693263, stopped dwell=0.31",
+            "passed": true
+        },
+        {
+            "name": "wall_clock_watchdog",
+            "detail": "Simulation advanced only 0.00999999977648258 s during the watchdog probe.",
+            "passed": true
+        },
+        {
+            "name": "watchdog_stops_vehicle",
+            "detail": "Measured speed=0.001446744",
+            "passed": true
+        },
+        {
+            "name": "expired_command_rejected",
+            "detail": "command_timeout",
+            "passed": true
+        },
+        {
+            "name": "tipping_requires_brake_and_grant",
+            "detail": "tipping_not_authorized",
+            "passed": true
+        },
+        {
+            "name": "bed_position_feedback",
+            "detail": "Bed degrees=4.519782",
+            "passed": true
+        },
+        {
+            "name": "raised_bed_blocks_driving",
+            "detail": "bed_not_down",
+            "passed": true
+        },
+        {
+            "name": "bed_returns_down",
+            "detail": "Bed degrees=0.5609458",
+            "passed": true
+        },
+        {
+            "name": "steering_rate_limit",
+            "detail": "Maximum rate=0.6 rad/s",
+            "passed": true
+        },
+        {
+            "name": "steering_angle_limit",
+            "detail": "Measured steering=0.43626868724823",
+            "passed": true
+        },
+        {
+            "name": "disabled_controller_forces_brake",
+            "detail": "Disabled controller must not invoke the autonomous command hook.",
+            "passed": true
+        },
+        {
+            "name": "disabled_adapter_stops",
+            "detail": "Adapter disabled.",
+            "passed": true
+        },
+        {
+            "name": "reenabled_adapter_resubscribes",
+            "detail": "Measured speed=0.1056854",
+            "passed": true
+        },
+        {
+            "name": "empty_truck_cannot_confirm_loaded",
+            "detail": "Mass=0",
+            "passed": true
+        },
+        {
+            "name": "no_obstacle_contact",
+            "detail": "Contacts=0",
+            "passed": true
+        }
+    ],
+    "final_state": {
+        "id": "truck_1",
+        "task": "adapter_validation",
+        "interlock": "holding",
+        "x": -0.8462297916412354,
+        "y": 0.9824198484420776,
+        "yaw": -3.1402640138096218,
+        "speed": -0.00003581326745916158,
+        "steering": 0.0,
+        "bed_angle": 0.009790361858904362,
+        "payload_mass": 0.0,
+        "dynamic_mass": 0.0,
+        "payload_valid": true,
+        "brake": true,
+        "watchdog": false,
+        "contact_observed": true,
+        "automatic": true,
+        "particle_cohesion": 0.0,
+        "terrain_cohesion": 0.0,
+        "particle_size_scaling": 1.0,
+        "gear": 2,
+        "obstacle_contacts": 0
+    }
+}

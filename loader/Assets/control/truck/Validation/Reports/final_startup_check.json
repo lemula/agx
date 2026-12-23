@@ -1,0 +1,65 @@
+{
+  "success": true,
+  "message": "Code executed successfully.",
+  "data": {
+    "result": {
+      "scene": "Assets/Scenes/Excavator.unity",
+      "playing": true,
+      "compiling": false,
+      "background": true,
+      "Port": 15100,
+      "MaterialProfile": "dry_loose_zero_cohesion",
+      "ValidationFixtureEnabled": true,
+      "ManualStepping": false,
+      "states": [
+        {
+          "id": "truck_1",
+          "task": "",
+          "interlock": "command_timeout",
+          "x": -0.21978935599327087,
+          "y": 0.9826911687850952,
+          "yaw": -3.1406901208540057,
+          "speed": 0.000008672465810377616,
+          "steering": 0,
+          "bed_angle": -0.0000014792879028391326,
+          "payload_mass": 0,
+          "dynamic_mass": 0,
+          "payload_valid": true,
+          "brake": true,
+          "watchdog": true,
+          "contact_observed": true,
+          "automatic": true,
+          "particle_cohesion": 0,
+          "terrain_cohesion": 0,
+          "particle_size_scaling": 1,
+          "gear": 2,
+          "obstacle_contacts": 0
+        },
+        {
+          "id": "truck_2",
+          "task": "",
+          "interlock": "command_timeout",
+          "x": -0.21978935599327087,
+          "y": -0.9593087434768677,
+          "yaw": -3.140690001474553,
+          "speed": 0.000008669422641105484,
+          "steering": 0,
+          "bed_angle": -0.000001478619196859654,
+          "payload_mass": 0,
+          "dynamic_mass": 0,
+          "payload_valid": true,
+          "brake": true,
+          "watchdog": true,
+          "contact_observed": true,
+          "automatic": true,
+          "particle_cohesion": 0,
+          "terrain_cohesion": 0,
+          "particle_size_scaling": 1,
+          "gear": 2,
+          "obstacle_contacts": 0
+        }
+      ]
+    },
+    "compiler": "codedom"
+  }
+}

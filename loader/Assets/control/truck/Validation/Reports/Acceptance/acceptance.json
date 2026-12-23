@@ -1,0 +1,1305 @@
+{
+  "passed": false,
+  "checks": {
+    "mission_finished": true,
+    "clearance": false,
+    "truck_1/cycles": true,
+    "truck_1/no_fault": true,
+    "truck_1/contact_observed": true,
+    "truck_1/no_collision": true,
+    "truck_1/tracking_rmse": true,
+    "truck_1/optimizer_p95": true,
+    "truck_1/docking": true,
+    "truck_1/all_station_stops": true,
+    "truck_1/material_verified": true,
+    "truck_2/cycles": true,
+    "truck_2/no_fault": true,
+    "truck_2/contact_observed": true,
+    "truck_2/no_collision": true,
+    "truck_2/tracking_rmse": true,
+    "truck_2/optimizer_p95": true,
+    "truck_2/docking": true,
+    "truck_2/all_station_stops": true,
+    "truck_2/material_verified": true,
+    "two_vehicles": true,
+    "material_mass_balance": true
+  },
+  "evidence": {
+    "finished": true,
+    "simulation_time": 5195.049883881584,
+    "fixture": true,
+    "minimum_clearance": 0.09170331828577905,
+    "vehicles": {
+      "truck_1": {
+        "completed": 10,
+        "fault": "",
+        "phase": "CompleteCycle",
+        "contact_observed": true,
+        "obstacle_contacts": 0,
+        "tracking_rmse": 0.0340413037712642,
+        "optimization_p95": 0.04212466790340841,
+        "material": {
+          "particle_cohesion": 0.0,
+          "terrain_cohesion": 0.0,
+          "particle_size_scaling": 1.0
+        },
+        "cycles": [
+          {
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 226.9499949272722,
+            "position_error": 0.037584563972436695,
+            "yaw_error": 0.0017767645160517986
+          },
+          {
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 700.6999843381345,
+            "position_error": 0.03870563115082835,
+            "yaw_error": 0.0012452085837848514
+          },
+          {
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1196.149973263964,
+            "position_error": 0.03899714074420206,
+            "yaw_error": 0.0007489270397043057
+          },
+          {
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1718.2499615941197,
+            "position_error": 0.03878036169424001,
+            "yaw_error": 0.0010436174854433489
+          },
+          {
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2215.5499504785985,
+            "position_error": 0.03790765816410576,
+            "yaw_error": 0.0003396934474388935
+          },
+          {
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2691.249939845875,
+            "position_error": 0.038534936547467244,
+            "yaw_error": 0.0010492740555991809
+          },
+          {
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3198.4499285090715,
+            "position_error": 0.03839726353010789,
+            "yaw_error": 5.07160414620067e-05
+          },
+          {
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3673.9499178808182,
+            "position_error": 0.03935965009447825,
+            "yaw_error": 0.0012125955770372343
+          },
+          {
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4143.349907388911,
+            "position_error": 0.03815882444590751,
+            "yaw_error": 0.0008851251459094378
+          },
+          {
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4632.549896454439,
+            "position_error": 0.039458785919792363,
+            "yaw_error": 0.0006591700482379004
+          }
+        ],
+        "stops": [
+          {
+            "station": "dump_wait",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 46.59999895840883,
+            "position_error": 0.039203613269342706,
+            "yaw_error": 0.014483585031717539,
+            "speed": -0.00032931490568444133
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 75.1499983202666,
+            "position_error": 0.03930150604151048,
+            "yaw_error": 0.01596772185860207,
+            "speed": -0.00033937260741367936
+          },
+          {
+            "station": "dump",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 96.99999783188105,
+            "position_error": 0.039048808710191084,
+            "yaw_error": 0.0016497413826934704,
+            "speed": 0.001283661462366581
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 115.59999741613865,
+            "position_error": 0.03851510550944029,
+            "yaw_error": 0.0018036593837789106,
+            "speed": -0.0006579521577805281
+          },
+          {
+            "station": "truck_1/load_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 185.04999586381018,
+            "position_error": 0.03959372116210608,
+            "yaw_error": 0.0014399591583522664,
+            "speed": -0.0002092930517392233
+          },
+          {
+            "station": "truck_1/load",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 226.9499949272722,
+            "position_error": 0.037584563972436695,
+            "yaw_error": 0.0017767645160517986,
+            "speed": 0.00013586177374236286
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 525.4999882541597,
+            "position_error": 0.037860921330771985,
+            "yaw_error": 0.0060907735016964,
+            "speed": -0.0003429932985454798
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 569.3999872729182,
+            "position_error": 0.037716125061296284,
+            "yaw_error": 0.046947762661826875,
+            "speed": -0.0006232696468941867
+          },
+          {
+            "station": "dump",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 590.9999867901206,
+            "position_error": 0.03898336826164174,
+            "yaw_error": 0.0018416564581875683,
+            "speed": 0.0005276580341160297
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 609.699986372143,
+            "position_error": 0.03765869158757111,
+            "yaw_error": 0.0019330388167064783,
+            "speed": -0.00033561603049747646
+          },
+          {
+            "station": "truck_1/load_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 658.2999852858484,
+            "position_error": 0.03819261608332703,
+            "yaw_error": 0.013553519817200765,
+            "speed": -0.0009308798471465707
+          },
+          {
+            "station": "truck_1/load",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 700.6999843381345,
+            "position_error": 0.03870563115082835,
+            "yaw_error": 0.0012452085837848514,
+            "speed": 0.001061039394699037
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1000.4499776381999,
+            "position_error": 0.03893325352814341,
+            "yaw_error": 0.008029833171914191,
+            "speed": -0.00018075281695928425
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1064.0499762166291,
+            "position_error": 0.03820164238742357,
+            "yaw_error": 0.003286449411641801,
+            "speed": -0.0008456771611236036
+          },
+          {
+            "station": "dump",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1085.949975727126,
+            "position_error": 0.03920174451975364,
+            "yaw_error": 2.235346982715214e-05,
+            "speed": 0.0011584755266085267
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1104.5499753113836,
+            "position_error": 0.039220155235248154,
+            "yaw_error": 0.0021816302263912846,
+            "speed": -0.0007537010824307799
+          },
+          {
+            "station": "truck_1/load_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1154.1499742027372,
+            "position_error": 0.038559362422175884,
+            "yaw_error": 0.010189863612581007,
+            "speed": -0.0008667014772072434
+          },
+          {
+            "station": "truck_1/load",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1196.149973263964,
+            "position_error": 0.03899714074420206,
+            "yaw_error": 0.0007489270397043057,
+            "speed": 0.0006648116395808756
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1508.9499662723392,
+            "position_error": 0.039436829718557866,
+            "yaw_error": 0.01541278094252263,
+            "speed": -0.0003586410894058645
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1572.5499648507684,
+            "position_error": 0.037904682738669496,
+            "yaw_error": 0.0030252286221852387,
+            "speed": -0.0009712466853670776
+          },
+          {
+            "station": "dump",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1594.3499643635005,
+            "position_error": 0.039469906595227006,
+            "yaw_error": 0.0003890765400793583,
+            "speed": 0.0010518424678593874
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1612.949963947758,
+            "position_error": 0.038985882466500706,
+            "yaw_error": 0.0017446553124429443,
+            "speed": -0.0007587792933918536
+          },
+          {
+            "station": "truck_1/load_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1675.9499625395983,
+            "position_error": 0.038288842212284284,
+            "yaw_error": 0.03266718329795504,
+            "speed": -0.0006948655936866999
+          },
+          {
+            "station": "truck_1/load",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1718.2499615941197,
+            "position_error": 0.03878036169424001,
+            "yaw_error": 0.0010436174854433489,
+            "speed": 0.0008595015970058739
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2011.0499550495297,
+            "position_error": 0.03915205436057167,
+            "yaw_error": 0.005611130571836043,
+            "speed": -0.0007831875118426979
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2074.549953630194,
+            "position_error": 0.038031106622701746,
+            "yaw_error": 0.0033012284893962907,
+            "speed": -0.0009505391935817897
+          },
+          {
+            "station": "dump",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2096.5499531384557,
+            "position_error": 0.03893186961939071,
+            "yaw_error": 0.00019486839054305705,
+            "speed": 0.00046722922706976533
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2115.1499527227134,
+            "position_error": 0.039330394047972624,
+            "yaw_error": 0.001672174700489304,
+            "speed": -0.0007397964945994318
+          },
+          {
+            "station": "truck_1/load_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2173.7499514129013,
+            "position_error": 0.03881258907444297,
+            "yaw_error": 0.024538715830036306,
+            "speed": -0.0009326674626208842
+          },
+          {
+            "station": "truck_1/load",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2215.5499504785985,
+            "position_error": 0.03790765816410576,
+            "yaw_error": 0.0003396934474388935,
+            "speed": 0.0006591134588234127
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2495.549944220111,
+            "position_error": 0.03833655018224979,
+            "yaw_error": 0.013166400889094376,
+            "speed": -0.0008312290883623064
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2559.3499427940696,
+            "position_error": 0.038078484944200464,
+            "yaw_error": 0.0032351697808166158,
+            "speed": -0.0009638483752496541
+          },
+          {
+            "station": "dump",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2581.1499423068017,
+            "position_error": 0.03909704307940084,
+            "yaw_error": 0.00019218901925199816,
+            "speed": 0.0009489274816587567
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2599.7499418910593,
+            "position_error": 0.039068751466935364,
+            "yaw_error": 0.001959327208391759,
+            "speed": -0.0007326554623432457
+          },
+          {
+            "station": "truck_1/load_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2649.1499407868832,
+            "position_error": 0.03882160666727598,
+            "yaw_error": 0.010620783849248028,
+            "speed": -0.0007887565880082548
+          },
+          {
+            "station": "truck_1/load",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2691.249939845875,
+            "position_error": 0.038534936547467244,
+            "yaw_error": 0.0010492740555991809,
+            "speed": 0.0005109606427140534
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 2990.1499331649393,
+            "position_error": 0.03820391844559893,
+            "yaw_error": 0.009330791586538822,
+            "speed": -0.0001753782999003306
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3054.049931736663,
+            "position_error": 0.03865625952641388,
+            "yaw_error": 0.0033063923761322833,
+            "speed": -0.0007357032736763358
+          },
+          {
+            "station": "dump",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3075.94993124716,
+            "position_error": 0.03946133779917973,
+            "yaw_error": 9.414651112304995e-05,
+            "speed": 0.0010335644474253058
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3094.5499308314174,
+            "position_error": 0.03905878942753382,
+            "yaw_error": 0.0023769963002933103,
+            "speed": -0.0007373734842985868
+          },
+          {
+            "station": "truck_1/load_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3156.5499294456095,
+            "position_error": 0.03944358504563514,
+            "yaw_error": 0.024853997057312505,
+            "speed": -0.00034333282383158803
+          },
+          {
+            "station": "truck_1/load",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3198.4499285090715,
+            "position_error": 0.03839726353010789,
+            "yaw_error": 5.07160414620067e-05,
+            "speed": 0.00040103617357090116
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3487.2499220538884,
+            "position_error": 0.038835930791281094,
+            "yaw_error": 0.015237328121008531,
+            "speed": -0.00036364863626658916
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3532.349921045825,
+            "position_error": 0.011156353551015406,
+            "yaw_error": 0.050316825310745994,
+            "speed": -0.0005702922353520989
+          },
+          {
+            "station": "dump",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3554.2499205563217,
+            "position_error": 0.03837110380144857,
+            "yaw_error": 0.00211227627355548,
+            "speed": 0.0004078491765540093
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3572.7499201428145,
+            "position_error": 0.03903961196947295,
+            "yaw_error": 0.0020249515627281944,
+            "speed": -0.0006633218727074564
+          },
+          {
+            "station": "truck_1/load_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3631.8499188218266,
+            "position_error": 0.037909773722679736,
+            "yaw_error": 0.028609256182335674,
+            "speed": -0.0008601779118180275
+          },
+          {
+            "station": "truck_1/load",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3673.9499178808182,
+            "position_error": 0.03935965009447825,
+            "yaw_error": 0.0012125955770372343,
+            "speed": 0.0011043971171602607
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 3968.64991129376,
+            "position_error": 0.03949191703840262,
+            "yaw_error": 0.011334810217441316,
+            "speed": -0.00019826393690891564
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4012.749910308048,
+            "position_error": 0.01918698409531682,
+            "yaw_error": 0.05024980685408842,
+            "speed": -0.0004208145837765187
+          },
+          {
+            "station": "dump",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4034.54990982078,
+            "position_error": 0.03863336622394476,
+            "yaw_error": 0.00220662932337623,
+            "speed": 0.0005631954409182072
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4053.1499094050378,
+            "position_error": 0.03898143954251515,
+            "yaw_error": 0.001785781744450432,
+            "speed": -0.0006610446143895388
+          },
+          {
+            "station": "truck_1/load_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4101.349908327684,
+            "position_error": 0.039244251756136696,
+            "yaw_error": 0.01339759917510186,
+            "speed": -0.0003066115896217525
+          },
+          {
+            "station": "truck_1/load",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4143.349907388911,
+            "position_error": 0.03815882444590751,
+            "yaw_error": 0.0008851251459094378,
+            "speed": 0.0007899885531514883
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4435.049900868908,
+            "position_error": 0.03854496456508659,
+            "yaw_error": 0.008246720868175572,
+            "speed": -0.0008769509149715304
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4498.649899447337,
+            "position_error": 0.03955268166740418,
+            "yaw_error": 0.0028663638317376616,
+            "speed": -0.0002524545998312533
+          },
+          {
+            "station": "dump",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4520.349898962304,
+            "position_error": 0.03863811495145074,
+            "yaw_error": 0.0014590298003933633,
+            "speed": 0.00026840102509595454
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4538.849898548797,
+            "position_error": 0.038778335704935184,
+            "yaw_error": 0.0020494982690246744,
+            "speed": -0.0006230283761397004
+          },
+          {
+            "station": "truck_1/load_approach",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4590.449897395447,
+            "position_error": 0.03795729872060092,
+            "yaw_error": 0.004042526545690706,
+            "speed": -0.0007277693948708475
+          },
+          {
+            "station": "truck_1/load",
+            "task": "truck_1:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4632.549896454439,
+            "position_error": 0.039458785919792363,
+            "yaw_error": 0.0006591700482379004,
+            "speed": -1.243140286533162e-05
+          }
+        ]
+      },
+      "truck_2": {
+        "completed": 10,
+        "fault": "",
+        "phase": "CompleteCycle",
+        "contact_observed": true,
+        "obstacle_contacts": 0,
+        "tracking_rmse": 0.0387219310071704,
+        "optimization_p95": 0.04181422502733767,
+        "material": {
+          "particle_cohesion": 0.0,
+          "terrain_cohesion": 0.0,
+          "particle_size_scaling": 1.0
+        },
+        "cycles": [
+          {
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 473.7499894108623,
+            "position_error": 0.03943788491541922,
+            "yaw_error": 0.0010868972023305723
+          },
+          {
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 951.3499787356704,
+            "position_error": 0.03905886544698535,
+            "yaw_error": 0.0011941825632031389
+          },
+          {
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1463.149967296049,
+            "position_error": 0.03923745912337062,
+            "yaw_error": 0.0008330984274569353
+          },
+          {
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1962.5499561335891,
+            "position_error": 0.038609434699531826,
+            "yaw_error": 0.0011573468479393334
+          },
+          {
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2449.7499452438205,
+            "position_error": 0.03978883107134439,
+            "yaw_error": 0.00029629023533628285
+          },
+          {
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2944.2499341908842,
+            "position_error": 0.038113009356859066,
+            "yaw_error": 7.884978928851538e-05
+          },
+          {
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3441.649923073128,
+            "position_error": 0.03948177541833181,
+            "yaw_error": 0.0020937995628784734
+          },
+          {
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3922.749912319705,
+            "position_error": 0.03865813214200733,
+            "yaw_error": 0.0019940830516635977
+          },
+          {
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4389.249901892617,
+            "position_error": 0.03860179264832783,
+            "yaw_error": 0.0012235646862528426
+          },
+          {
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4879.949890924618,
+            "position_error": 0.03825336904570265,
+            "yaw_error": 0.0008620593736985427
+          }
+        ],
+        "stops": [
+          {
+            "station": "dump_wait",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 269.4499939773232,
+            "position_error": 0.03813745471187056,
+            "yaw_error": 0.005449132318929628,
+            "speed": -0.00090851477580145
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 319.5999928563833,
+            "position_error": 0.03785717102926528,
+            "yaw_error": 0.0024375537098002553,
+            "speed": -0.000757102039642632
+          },
+          {
+            "station": "dump",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 341.4999923668802,
+            "position_error": 0.03922261664421918,
+            "yaw_error": 0.0010848004486083695,
+            "speed": -0.0006649866700172424
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 360.0999919511378,
+            "position_error": 0.03822422171539626,
+            "yaw_error": 0.001997851408431117,
+            "speed": -0.0006448903004638851
+          },
+          {
+            "station": "truck_2/load_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 431.8499903474003,
+            "position_error": 0.03809857636974918,
+            "yaw_error": 0.0020773444842028255,
+            "speed": -0.00023744878126308322
+          },
+          {
+            "station": "truck_2/load",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:1",
+            "time": 473.7499894108623,
+            "position_error": 0.03943788491541922,
+            "yaw_error": 0.0010868972023305723,
+            "speed": 0.00033411532058380544
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 746.649983311072,
+            "position_error": 0.0392438180100057,
+            "yaw_error": 0.005425791815959258,
+            "speed": -0.0003256634227000177
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 791.0499823186547,
+            "position_error": 0.03456130455366737,
+            "yaw_error": 0.05044135521942472,
+            "speed": -0.0005720314220525324
+          },
+          {
+            "station": "dump",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 812.649981835857,
+            "position_error": 0.03795147923960123,
+            "yaw_error": 0.0021335242435331914,
+            "speed": 0.0005832808092236519
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 831.2499814201146,
+            "position_error": 0.039080652497900034,
+            "yaw_error": 0.0017982417727999689,
+            "speed": -0.0006299346568994224
+          },
+          {
+            "station": "truck_2/load_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 909.0499796811491,
+            "position_error": 0.039253925579062945,
+            "yaw_error": 0.002036144666094586,
+            "speed": -0.0009224291425198317
+          },
+          {
+            "station": "truck_2/load",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:2",
+            "time": 951.3499787356704,
+            "position_error": 0.03905886544698535,
+            "yaw_error": 0.0011941825632031389,
+            "speed": 0.0008493222994729877
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1240.2499722782522,
+            "position_error": 0.03858977394670825,
+            "yaw_error": 0.0029631165989840724,
+            "speed": -0.0008977524703368545
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1303.8499708566815,
+            "position_error": 0.0378123939217301,
+            "yaw_error": 0.003304211696189885,
+            "speed": -0.0003130106197204441
+          },
+          {
+            "station": "dump",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1325.4499703738838,
+            "position_error": 0.03937914703665771,
+            "yaw_error": 0.001173673032527578,
+            "speed": 0.0001561504468554631
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1344.0499699581414,
+            "position_error": 0.038969370630783255,
+            "yaw_error": 0.0021389841095769135,
+            "speed": -0.0007560949889011681
+          },
+          {
+            "station": "truck_2/load_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1421.0499682370573,
+            "position_error": 0.03834408692333862,
+            "yaw_error": 0.001928084636801941,
+            "speed": -0.0002259163884446025
+          },
+          {
+            "station": "truck_2/load",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:3",
+            "time": 1463.149967296049,
+            "position_error": 0.03923745912337062,
+            "yaw_error": 0.0008330984274569353,
+            "speed": 0.00021269789431244135
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1760.7499606441706,
+            "position_error": 0.037723225768662674,
+            "yaw_error": 0.004240626643754908,
+            "speed": -0.000894184282515198
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1824.1499592270702,
+            "position_error": 0.03801305515602217,
+            "yaw_error": 0.003254114140024189,
+            "speed": -0.0009616995812393725
+          },
+          {
+            "station": "dump",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1846.049958737567,
+            "position_error": 0.038508542335184685,
+            "yaw_error": 0.0001786628253372946,
+            "speed": 0.0009398989495821297
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1864.6499583218247,
+            "position_error": 0.039121269474859256,
+            "yaw_error": 0.0015379285128980236,
+            "speed": -0.0007442415808327496
+          },
+          {
+            "station": "truck_2/load_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1920.0499570835382,
+            "position_error": 0.03906156728094751,
+            "yaw_error": 0.026182149297003576,
+            "speed": -0.0006702251266688108
+          },
+          {
+            "station": "truck_2/load",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:4",
+            "time": 1962.5499561335891,
+            "position_error": 0.038609434699531826,
+            "yaw_error": 0.0011573468479393334,
+            "speed": 0.0012518562143668532
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2258.0499495286494,
+            "position_error": 0.038826454600782656,
+            "yaw_error": 0.005200487450013114,
+            "speed": -0.0003164044173900038
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2321.949948100373,
+            "position_error": 0.03785836816348674,
+            "yaw_error": 0.002913545711993759,
+            "speed": -0.0009700371301732957
+          },
+          {
+            "station": "dump",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2343.84994761087,
+            "position_error": 0.03767304033912838,
+            "yaw_error": 0.00048094550426514004,
+            "speed": 0.0011924777645617723
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2362.4499471951276,
+            "position_error": 0.03909173504592856,
+            "yaw_error": 0.0017092462605936554,
+            "speed": -0.0007424141513183713
+          },
+          {
+            "station": "truck_2/load_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2407.3499461915344,
+            "position_error": 0.03910818641960097,
+            "yaw_error": 0.007071281625269155,
+            "speed": -0.0008818977512419224
+          },
+          {
+            "station": "truck_2/load",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:5",
+            "time": 2449.7499452438205,
+            "position_error": 0.03978883107134439,
+            "yaw_error": 0.00029629023533628285,
+            "speed": 0.001288792584091425
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2733.749938895926,
+            "position_error": 0.039343410413841595,
+            "yaw_error": 0.004464925139199494,
+            "speed": -0.0003197275218553841
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2783.3499377872795,
+            "position_error": 0.039245391339290586,
+            "yaw_error": 0.01732325922999678,
+            "speed": -0.00039616908179596066
+          },
+          {
+            "station": "dump",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2804.949937304482,
+            "position_error": 0.038577253074858625,
+            "yaw_error": 0.00031108217931796744,
+            "speed": 0.0005046130390837789
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2823.5499368887395,
+            "position_error": 0.039245422522279014,
+            "yaw_error": 0.0021903848704605267,
+            "speed": -0.0007302503217943013
+          },
+          {
+            "station": "truck_2/load_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2902.2499351296574,
+            "position_error": 0.03928149467551831,
+            "yaw_error": 0.002039734213679978,
+            "speed": -0.00034177102497778833
+          },
+          {
+            "station": "truck_2/load",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:6",
+            "time": 2944.2499341908842,
+            "position_error": 0.038113009356859066,
+            "yaw_error": 7.884978928851538e-05,
+            "speed": 0.0005411541787907481
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3240.9499275591224,
+            "position_error": 0.03846728492646185,
+            "yaw_error": 0.004990644703607217,
+            "speed": -0.00031074887374415994
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3304.449926139787,
+            "position_error": 0.038193648547664445,
+            "yaw_error": 0.003331181450552556,
+            "speed": -0.0003264879633206874
+          },
+          {
+            "station": "dump",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3326.049925656989,
+            "position_error": 0.03794869295209753,
+            "yaw_error": 0.0012134397797587404,
+            "speed": 0.00024866589228622615
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3344.649925241247,
+            "position_error": 0.039039284312728184,
+            "yaw_error": 0.0022831514194794345,
+            "speed": -0.0007402247283607721
+          },
+          {
+            "station": "truck_2/load_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3399.2499240208417,
+            "position_error": 0.0380175223215613,
+            "yaw_error": 0.03586239113644751,
+            "speed": -0.0007349113002419472
+          },
+          {
+            "station": "truck_2/load",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:7",
+            "time": 3441.649923073128,
+            "position_error": 0.03948177541833181,
+            "yaw_error": 0.0020937995628784734,
+            "speed": -0.0005773926386609674
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3716.449916930869,
+            "position_error": 0.037796848238100235,
+            "yaw_error": 0.004464356572441375,
+            "speed": -0.0009065341437235475
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3780.1499155070633,
+            "position_error": 0.0380674304058953,
+            "yaw_error": 0.0032672908491893082,
+            "speed": -0.0008325177477672696
+          },
+          {
+            "station": "dump",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3802.149915015325,
+            "position_error": 0.03825784878892108,
+            "yaw_error": 0.0004405323947209716,
+            "speed": 0.000268247356871143
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3820.7499145995826,
+            "position_error": 0.03938509502228214,
+            "yaw_error": 0.0014705742298133373,
+            "speed": -0.0007423909264616668
+          },
+          {
+            "station": "truck_2/load_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3880.3499132674187,
+            "position_error": 0.0386303342118234,
+            "yaw_error": 0.03572906178932911,
+            "speed": -0.0009493731195107102
+          },
+          {
+            "station": "truck_2/load",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:8",
+            "time": 3922.749912319705,
+            "position_error": 0.03865813214200733,
+            "yaw_error": 0.0019940830516635977,
+            "speed": 0.00047509573050774634
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4185.849906438962,
+            "position_error": 0.03789999935577989,
+            "yaw_error": 0.005187042593233215,
+            "speed": -0.00028803577879443765
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4230.949905430898,
+            "position_error": 0.010490957964173566,
+            "yaw_error": 0.05016702255512362,
+            "speed": -0.0006599902990274131
+          },
+          {
+            "station": "dump",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4252.849904941395,
+            "position_error": 0.03936006064106039,
+            "yaw_error": 0.0020108888534471347,
+            "speed": 0.00038763080374337733
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4271.4499045256525,
+            "position_error": 0.038984321033366735,
+            "yaw_error": 0.0018779055544162482,
+            "speed": -0.0006606591632589698
+          },
+          {
+            "station": "truck_2/load_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4347.44990282692,
+            "position_error": 0.03887345951577452,
+            "yaw_error": 0.0020455037530311415,
+            "speed": -0.00033015190274454653
+          },
+          {
+            "station": "truck_2/load",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:9",
+            "time": 4389.249901892617,
+            "position_error": 0.03860179264832783,
+            "yaw_error": 0.0012235646862528426,
+            "speed": 0.0004938400234095752
+          },
+          {
+            "station": "dump_wait",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4676.749895466492,
+            "position_error": 0.0380004368629946,
+            "yaw_error": 0.002185783915169992,
+            "speed": -0.0001744979526847601
+          },
+          {
+            "station": "dump_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4721.249894471839,
+            "position_error": 0.026095520617391486,
+            "yaw_error": 0.050265204361564564,
+            "speed": 0.00010722180013544858
+          },
+          {
+            "station": "dump",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4743.049893984571,
+            "position_error": 0.03748705682620605,
+            "yaw_error": 0.0022405663010158783,
+            "speed": 0.0011961039854213595
+          },
+          {
+            "station": "dump_exit",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4761.549893571064,
+            "position_error": 0.03869631474657595,
+            "yaw_error": 0.0017626376105259745,
+            "speed": -0.000639117497485131
+          },
+          {
+            "station": "truck_2/load_approach",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4838.1498918589205,
+            "position_error": 0.03893071350729644,
+            "yaw_error": 0.0021365520222325074,
+            "speed": -0.00038429273990914226
+          },
+          {
+            "station": "truck_2/load",
+            "task": "truck_2:4a90a15ecd1c4a409b5fec2d6a11e619:10",
+            "time": 4879.949890924618,
+            "position_error": 0.03825336904570265,
+            "yaw_error": 0.0008620593736985427,
+            "speed": 0.0007951226434670389
+          }
+        ]
+      }
+    },
+    "stations": [
+      {
+        "id": "truck_1/load",
+        "x": -0.22000765800476074,
+        "y": 0.9824347496032715,
+        "yaw": -3.1407368499885835
+      },
+      {
+        "id": "truck_1/load_approach",
+        "x": -5.720005035400391,
+        "y": 0.9777278304100037,
+        "yaw": -3.1407368499885835
+      },
+      {
+        "id": "truck_2/load",
+        "x": -0.22000765800476074,
+        "y": -0.9595651626586914,
+        "yaw": -3.1407367306629377
+      },
+      {
+        "id": "truck_2/load_approach",
+        "x": -5.720004081726074,
+        "y": -0.9642727375030518,
+        "yaw": -3.1407367306629377
+      },
+      {
+        "id": "dump",
+        "x": -15.25,
+        "y": -1.4800000190734863,
+        "yaw": 0.0
+      },
+      {
+        "id": "dump_approach",
+        "x": -12.75,
+        "y": -1.4800000190734863,
+        "yaw": 0.0
+      },
+      {
+        "id": "dump_exit",
+        "x": -12.100000381469727,
+        "y": -1.4800000190734863,
+        "yaw": 0.0
+      },
+      {
+        "id": "dump_wait",
+        "x": -11.800000190734863,
+        "y": -3.700000047683716,
+        "yaw": -3.141592653589793
+      }
+    ],
+    "bounds": [
+      -16.15,
+      -4.68,
+      2.35,
+      1.72
+    ],
+    "obstacles": [
+      {
+        "id": "static/UpperWall",
+        "xmin": -16.149999618530273,
+        "ymin": 1.7200000286102295,
+        "xmax": 2.3500003814697266,
+        "ymax": 1.8199999332427979
+      },
+      {
+        "id": "static/LowerWall",
+        "xmin": -16.149999618530273,
+        "ymin": -4.78000020980835,
+        "xmax": 2.3500003814697266,
+        "ymax": -4.679999828338623
+      },
+      {
+        "id": "static/ExcavatorPlatform",
+        "xmin": -0.6200000047683716,
+        "ymin": -0.41999998688697815,
+        "xmax": 0.3999999761581421,
+        "ymax": 0.41999998688697815
+      },
+      {
+        "id": "static/Left",
+        "xmin": 0.44499993324279785,
+        "ymin": 1.1549999713897705,
+        "xmax": 1.5550000667572021,
+        "ymax": 1.2000000476837158
+      },
+      {
+        "id": "static/Back",
+        "xmin": 1.5550000667572021,
+        "ymin": -1.2000000476837158,
+        "xmax": 1.5999999046325684,
+        "ymax": 1.2000000476837158
+      },
+      {
+        "id": "static/Front",
+        "xmin": 0.40000003576278687,
+        "ymin": -1.2000000476837158,
+        "xmax": 0.4449999928474426,
+        "ymax": 1.2000000476837158
+      },
+      {
+        "id": "static/Right",
+        "xmin": 0.44499993324279785,
+        "ymin": -1.2000000476837158,
+        "xmax": 1.5550000667572021,
+        "ymax": -1.1549999713897705
+      },
+      {
+        "id": "static/RightWall",
+        "xmin": 2.3499999046325684,
+        "ymin": -4.779999732971191,
+        "xmax": 2.450000286102295,
+        "ymax": 1.8199999332427979
+      },
+      {
+        "id": "static/LeftWall",
+        "xmin": -16.25,
+        "ymin": -4.779999732971191,
+        "xmax": -16.150001525878906,
+        "ymax": 1.8199999332427979
+      },
+      {
+        "id": "static/Bottom",
+        "xmin": 0.3999999761581421,
+        "ymin": -1.2000000476837158,
+        "xmax": 1.600000023841858,
+        "ymax": 1.2000000476837158
+      },
+      {
+        "id": "static/AccessRamp",
+        "xmin": -2.4200000762939453,
+        "ymin": -0.41999998688697815,
+        "xmax": -0.6199999451637268,
+        "ymax": 0.41999998688697815
+      },
+      {
+        "id": "loader",
+        "xmin": -10.464138984680176,
+        "ymin": -1.239441156387329,
+        "xmax": -8.440653800964355,
+        "ymax": -0.49590444564819336
+      },
+      {
+        "id": "\u5361\u7279365_v3",
+        "xmin": -0.5982968211174011,
+        "ymin": -0.32300007343292236,
+        "xmax": 0.64903324842453,
+        "ymax": 0.1770002245903015
+      }
+    ],
+    "material_profile": "dry_loose_zero_cohesion",
+    "fixture_added_mass": 135.84383089096067,
+    "fixture_cleared_mass": 135.8438383744441,
+    "dynamic_soil_mass": 0.0,
+    "solid_cargo_mass": 0.0
+  }
+}

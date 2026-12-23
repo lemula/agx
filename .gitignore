@@ -1,0 +1,7 @@
+# 公开仓库只包含 Unity 工程和仓库说明，工作区里的论文、设计笔记不随工程发布。
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/AGENTS.md
+!/loader/

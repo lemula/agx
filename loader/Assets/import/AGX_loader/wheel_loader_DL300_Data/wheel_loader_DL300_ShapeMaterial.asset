@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-4254120567421379547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bd8393dfcda7614ba44f4d1ad3f0f29, type: 3}
+  m_Name: WheelLoaderBucketMaterial
+  m_EditorClassIdentifier: 
+  m_density: 1000
+  m_youngsWireStretch: 6e+10
+  m_youngsWireBend: 6e+10
+--- !u!114 &-2372129009919322160
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bd8393dfcda7614ba44f4d1ad3f0f29, type: 3}
+  m_Name: Unknown Material
+  m_EditorClassIdentifier: 
+  m_density: 1000
+  m_youngsWireStretch: 6e+10
+  m_youngsWireBend: 6e+10
+--- !u!114 &-1001970208625312590
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bd8393dfcda7614ba44f4d1ad3f0f29, type: 3}
+  m_Name: DoosanDL300FrontTireMaterial
+  m_EditorClassIdentifier: 
+  m_density: 1000
+  m_youngsWireStretch: 6e+10
+  m_youngsWireBend: 6e+10
+--- !u!114 &561600844036068987
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bd8393dfcda7614ba44f4d1ad3f0f29, type: 3}
+  m_Name: DoosanDL300BucketMaterial
+  m_EditorClassIdentifier: 
+  m_density: 1000
+  m_youngsWireStretch: 6e+10
+  m_youngsWireBend: 6e+10
+--- !u!114 &5701370899731617001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d2135dc92f817349a5e8f6ac3477155, type: 3}
+  m_Name: wheel_loader_DL300_ShapeMaterial
+  m_EditorClassIdentifier: 
+  m_type: 0
+--- !u!114 &7429154759440684212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bd8393dfcda7614ba44f4d1ad3f0f29, type: 3}
+  m_Name: DoosanDL300RearTireMaterial
+  m_EditorClassIdentifier: 
+  m_density: 1000
+  m_youngsWireStretch: 6e+10
+  m_youngsWireBend: 6e+10

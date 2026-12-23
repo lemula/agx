@@ -1,0 +1,41 @@
+// Execute this method body via Unity MCP in the running lockstep acceptance scene.
+var bridge=UnityEngine.Object.FindObjectOfType<TruckControl.TruckUnityBridge>();
+if(!UnityEngine.Application.isPlaying || !bridge.ManualStepping)throw new System.InvalidOperationException("Lockstep validation only.");
+agx.agxSWIG.setNumThreads(4);
+var sim=AGXUnity.Simulation.Instance;
+double installed=sim.Native.getTimeStamp(), began=-1, removed=-1, stoppedAt=-1, minGap=1000;
+UnityEngine.GameObject obstacle=null;
+TruckControl.TruckVehicleAdapter vehicle=null;
+TruckControl.VehicleState initial=null;
+UnityEngine.Vector3 center=UnityEngine.Vector3.zero, startPoint=UnityEngine.Vector3.zero, axis=UnityEngine.Vector3.zero;
+bool stopped=false;
+AGXUnity.StepCallbackFunctions.StepCallbackDef probe=null;
+probe=()=>{
+    double now=sim.Native.getTimeStamp();
+    if(began<0){
+        if(now-installed<5)return;
+        vehicle=bridge.Vehicles.FirstOrDefault(v=>v.MissionPhase=="DriveToDumpWaiting" && v.Speed>.18f && v.RearAxle.position.z < -4.5f && v.RearAxle.position.z > -8f);
+        if(vehicle==null)return;
+        began=now; initial=vehicle.ReadState(); startPoint=vehicle.RearAxle.position; axis=vehicle.Forward;
+        center=startPoint+axis*1.35f; center.y=.4f;
+        obstacle=new UnityEngine.GameObject("Validation Temporary Obstacle");
+        obstacle.transform.SetPositionAndRotation(center,UnityEngine.Quaternion.LookRotation(axis,UnityEngine.Vector3.up));
+        var shape=obstacle.AddComponent<AGXUnity.Collide.Box>();
+        shape.HalfExtents=new UnityEngine.Vector3(.6f,.4f,.1f);
+        shape.GetInitialized<AGXUnity.Collide.Box>();
+    }
+    if(removed<0){
+        minGap=System.Math.Min(minGap,UnityEngine.Vector3.Dot(center-vehicle.RearAxle.position,axis)-.1-.76);
+        if(vehicle.Physics.Brake && System.Math.Abs(vehicle.Speed)<.02){stopped=true;if(stoppedAt<0)stoppedAt=now;}
+        if(now-began>2.5){obstacle.SetActive(false);UnityEngine.Object.Destroy(obstacle);removed=now;}
+    }
+    else if(now-removed>5){
+        var final=vehicle.ReadState();
+        bool resumed=UnityEngine.Vector3.Dot(vehicle.RearAxle.position-startPoint,axis)>.1f && vehicle.Speed>.1f;
+        var report=new {passed=stopped && resumed && vehicle.ObstacleContacts==0 && string.IsNullOrEmpty(vehicle.MissionFault),test="temporary_physical_obstacle",initial=initial,final=final,started=began,stopped_at=stoppedAt,removed_at=removed,stopped=stopped,resumed=resumed,minimum_longitudinal_gap=minGap};
+        System.IO.File.WriteAllText("/tmp/truck_control_acceptance_20261115/obstacle_check.json",Newtonsoft.Json.JsonConvert.SerializeObject(report,Newtonsoft.Json.Formatting.Indented));
+        sim.StepCallbacks.PostStepForward-=probe;
+    }
+};
+sim.StepCallbacks.PostStepForward+=probe;
+return "Obstacle probe scheduled after localization recovers, on a straight forward transit.";

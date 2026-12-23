@@ -1,0 +1,8 @@
+ROS2/.deps/
+ROS2/.downloads/
+ROS2/.build/
+ROS2/.build_logs/
+ROS2/.install/
+ROS2/.logs/
+__pycache__/
+*.pyc

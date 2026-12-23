@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6694e8454f4d09744963561a6fe023b3, type: 3}
+  m_Name: BedTruck Tire Properties
+  m_EditorClassIdentifier: 
+  m_radialStiffness: 3500000
+  m_radialDampingCoefficient: 70000
+  m_lateralStiffness: 3000000
+  m_lateralDampingCoefficient: 50000
+  m_bendingStiffness: 3000000
+  m_bendingDampingCoefficient: 50000
+  m_torsionalStiffness: 3000000
+  m_torsionalDampingCoefficient: 50000

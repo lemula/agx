@@ -1,0 +1,58 @@
+{
+  "vehicle": "AGX Wheel Loader DL300",
+  "unity": "2022.3.62f3",
+  "seconds_per_transition": 0.05,
+  "physics_step_s": 0.01,
+  "terrain": "Flat AGX hardstand",
+  "payload": "Empty bucket",
+  "records": {
+    "forward": {
+      "file": "dl300_forward.jsonl.gz",
+      "episodes": 2000,
+      "transitions": 547233,
+      "max_signed_speed_m_s": 2.7304458618164062,
+      "shards": {
+        "part-0": 195,
+        "recovery-0": 55,
+        "part-1": 4,
+        "recovery-1": 246,
+        "part-2": 84,
+        "recovery-2": 166,
+        "part-3": 99,
+        "recovery-3": 151,
+        "part-4": 6,
+        "recovery-4": 244,
+        "part-5": 250,
+        "part-6": 206,
+        "recovery-6": 44,
+        "part-7": 55,
+        "recovery-7": 195
+      },
+      "sha256": "0250e23cdeb3acee6ae9765bccd39c053aa03095696762e06cc07f4d4225800a"
+    },
+    "reverse": {
+      "file": "dl300_reverse.jsonl.gz",
+      "episodes": 2000,
+      "transitions": 546236,
+      "max_signed_speed_m_s": 2.7088632583618164,
+      "shards": {
+        "part-0": 195,
+        "recovery-0": 55,
+        "part-1": 4,
+        "recovery-1": 246,
+        "part-2": 84,
+        "recovery-2": 166,
+        "part-3": 99,
+        "recovery-3": 151,
+        "part-4": 6,
+        "recovery-4": 244,
+        "part-5": 250,
+        "part-6": 206,
+        "recovery-6": 44,
+        "part-7": 55,
+        "recovery-7": 195
+      },
+      "sha256": "71b1f947761e2e8835bf605ded609d5b08055b8d80f8c45d605cdbd7915b036a"
+    }
+  }
+}

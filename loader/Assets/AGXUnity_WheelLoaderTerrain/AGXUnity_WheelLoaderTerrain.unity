@@ -1,0 +1,1744 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!29 &1
+OcclusionCullingSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_OcclusionBakeSettings:
+    smallestOccluder: 5
+    smallestHole: 0.25
+    backfaceThreshold: 100
+  m_SceneGUID: 00000000000000000000000000000000
+  m_OcclusionCullingData: {fileID: 0}
+--- !u!104 &2
+RenderSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 9
+  m_Fog: 0
+  m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  m_FogMode: 3
+  m_FogDensity: 0.01
+  m_LinearFogStart: 0
+  m_LinearFogEnd: 300
+  m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
+  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
+  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientIntensity: 1
+  m_AmbientMode: 0
+  m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
+  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_HaloStrength: 0.5
+  m_FlareStrength: 1
+  m_FlareFadeSpeed: 3
+  m_HaloTexture: {fileID: 0}
+  m_SpotCookie: {fileID: 10001, guid: 0000000000000000e000000000000000, type: 0}
+  m_DefaultReflectionMode: 0
+  m_DefaultReflectionResolution: 128
+  m_ReflectionBounces: 1
+  m_ReflectionIntensity: 1
+  m_CustomReflection: {fileID: 0}
+  m_Sun: {fileID: 0}
+  m_UseRadianceAmbientProbe: 0
+--- !u!157 &3
+LightmapSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 12
+  m_GIWorkflowMode: 1
+  m_GISettings:
+    serializedVersion: 2
+    m_BounceScale: 1
+    m_IndirectOutputScale: 1
+    m_AlbedoBoost: 1
+    m_EnvironmentLightingMode: 0
+    m_EnableBakedLightmaps: 1
+    m_EnableRealtimeLightmaps: 1
+  m_LightmapEditorSettings:
+    serializedVersion: 12
+    m_Resolution: 2
+    m_BakeResolution: 40
+    m_AtlasSize: 1024
+    m_AO: 0
+    m_AOMaxDistance: 1
+    m_CompAOExponent: 1
+    m_CompAOExponentDirect: 0
+    m_ExtractAmbientOcclusion: 0
+    m_Padding: 2
+    m_LightmapParameters: {fileID: 0}
+    m_LightmapsBakeMode: 1
+    m_TextureCompression: 1
+    m_FinalGather: 0
+    m_FinalGatherFiltering: 1
+    m_FinalGatherRayCount: 256
+    m_ReflectionCompression: 2
+    m_MixedBakeMode: 2
+    m_BakeBackend: 1
+    m_PVRSampling: 1
+    m_PVRDirectSampleCount: 32
+    m_PVRSampleCount: 512
+    m_PVRBounces: 2
+    m_PVREnvironmentSampleCount: 256
+    m_PVREnvironmentReferencePointCount: 2048
+    m_PVRFilteringMode: 1
+    m_PVRDenoiserTypeDirect: 1
+    m_PVRDenoiserTypeIndirect: 1
+    m_PVRDenoiserTypeAO: 1
+    m_PVRFilterTypeDirect: 0
+    m_PVRFilterTypeIndirect: 0
+    m_PVRFilterTypeAO: 0
+    m_PVREnvironmentMIS: 1
+    m_PVRCulling: 1
+    m_PVRFilteringGaussRadiusDirect: 1
+    m_PVRFilteringGaussRadiusIndirect: 5
+    m_PVRFilteringGaussRadiusAO: 2
+    m_PVRFilteringAtrousPositionSigmaDirect: 0.5
+    m_PVRFilteringAtrousPositionSigmaIndirect: 2
+    m_PVRFilteringAtrousPositionSigmaAO: 1
+    m_ExportTrainingData: 0
+    m_TrainingDataDestination: TrainingData
+    m_LightProbeSampleCountMultiplier: 4
+  m_LightingDataAsset: {fileID: 0}
+  m_LightingSettings: {fileID: 4890085278179872738, guid: 25b2ea7fba35ff64ab2829d1ac538f75, type: 2}
+--- !u!196 &4
+NavMeshSettings:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_BuildSettings:
+    serializedVersion: 3
+    agentTypeID: 0
+    agentRadius: 0.5
+    agentHeight: 2
+    agentSlope: 45
+    agentClimb: 0.4
+    ledgeDropHeight: 0
+    maxJumpAcrossDistance: 0
+    minRegionArea: 2
+    manualCellSize: 0
+    cellSize: 0.16666667
+    manualTileSize: 0
+    tileSize: 256
+    buildHeightMesh: 0
+    maxJobWorkers: 0
+    preserveTilesOutsideBounds: 0
+    debug:
+      m_Flags: 0
+  m_NavMeshData: {fileID: 0}
+--- !u!1 &183123018
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 183123021}
+  - component: {fileID: 183123020}
+  m_Layer: 0
+  m_Name: Main Camera
+  m_TagString: MainCamera
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!20 &183123020
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183123018}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 0.1
+  far clip plane: 1000
+  field of view: 60
+  orthographic: 0
+  orthographic size: 5
+  m_Depth: -1
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 39
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 1
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!4 &183123021
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183123018}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.06501374, y: 0.69293636, z: -0.062934816, w: -0.7152983}
+  m_LocalPosition: {x: 4.30904, y: 3.0844965, z: -4.0081296}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &607288144
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 607288146}
+  - component: {fileID: 607288145}
+  m_Layer: 0
+  m_Name: AGXUnity.ContactMaterialManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &607288145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 607288144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c061fdc43e36bb40ad5a8efc08ce6a9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_serializationVersion: 1
+  m_contactMaterials:
+  - ContactMaterial: {fileID: -175047082117406263, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 6082329392032060471, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 4550869968457557192, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 4738028307398852721, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -6639880145743180641, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 3631243868731245816, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 5114359554713289638, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 6395212404526735855, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 6594873795621068999, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -1165452605419327552, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -4848490180724711633, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -2034351977476897499, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -313856457731923101, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -2357778292152778259, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 11400000, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 11400000, guid: 2e402ad790e9b7c43a4d8d48bb4e210e, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 11400000, guid: e60b4a26533d6b047bb525105bb0232a, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 3278692641298153665, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -4123787699303586711, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -4222395257912505265, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 1253102880139772619, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -8792929874738142951, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -7679792645250212917, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 7149215568056226121, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -7112455583723279276, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 3229303400955875755, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 5008029609217099778, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -2346101120299771015, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -6315803173977022182, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -6510285732125148317, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 7155977580723803606, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 3100077965837399644, guid: 3e20145699d2afc4d909c63bfe1447a6, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 5470418546928618892, guid: 04a37af1746d8e9359e55462e7bac4af, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 11400000, guid: 55845fdca0f300dc4b2a35b75cebf28f, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 11400000, guid: 36f7afa16f43b6dac85ee2d02db22e7b, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 11400000, guid: bc89131e404df947896a0e9b8e49a6ed, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 11400000, guid: e0d0c2519b38bf888b624cf5eb42be02, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 11400000, guid: 010dc066ae85e40b09d0ba7d2ccaa162, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 11400000, guid: f6ea7ae5fa98398e48bb0583bc722254, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -4837666063434830631, guid: f116b364df4d5f74d9577344179bf1b2, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: -2895192462893831160, guid: f116b364df4d5f74d9577344179bf1b2, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+  - ContactMaterial: {fileID: 496460190924676676, guid: f116b364df4d5f74d9577344179bf1b2, type: 2}
+    m_isOriented: 0
+    m_referenceObject: {fileID: 0}
+    m_primaryDirection: 0
+--- !u!4 &607288146
+Transform:
+  m_ObjectHideFlags: 8
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 607288144}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &623670366
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 623670368}
+  - component: {fileID: 623670367}
+  m_Layer: 0
+  m_Name: Directional Light (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!108 &623670367
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 623670366}
+  m_Enabled: 1
+  serializedVersion: 10
+  m_Type: 1
+  m_Shape: 0
+  m_Color: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
+  m_Intensity: 1
+  m_Range: 10
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.80208
+  m_CookieSize: 10
+  m_Shadows:
+    m_Type: 0
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 55
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ShadowRadius: 0
+  m_ShadowAngle: 0
+--- !u!4 &623670368
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 623670366}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.8053338, y: -0.14290763, z: 0.21578851, w: 0.53333867}
+  m_LocalPosition: {x: 0, y: 3, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 112.97, y: -30, z: 0}
+--- !u!1 &800779652
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 800779654}
+  - component: {fileID: 800779653}
+  m_Layer: 0
+  m_Name: AGXUnity.CollisionGroupsManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &800779653
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 800779652}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a5998c969dd9204aa1368c51f6ffad8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_serializationVersion: 1
+  m_disabledPairs:
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_3 Id:5676
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearBody Id:6596
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_2 Id:5616
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:6446
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL8P Id:5591
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL2 Id:6271
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_2 Id:5646
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_2 Id:5661
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_2 Id:5631
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLPIN_1 Id:6381
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:6446
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightFrontRim Id:7051
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_2 Id:5646
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:6446
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_3 Id:5691
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:6446
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_2 Id:5616
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_2 Id:5631
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL8 Id:5576
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL8P Id:5591
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightRearTire Id:6361
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightRearRim Id:7201
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL2 Id:6271
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL3 Id:6296
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearBody Id:6596
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightRearRim Id:7201
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearBody Id:6596
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftRearRim Id:7351
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftRearTire Id:6876
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftRearRim Id:7351
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:6446
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearBody Id:6596
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:6446
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftFrontRim Id:6901
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_3 Id:5676
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_3 Id:5691
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL8 Id:5576
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:6446
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_2 Id:5661
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLPIN_1 Id:6381
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Bucket Id:5736
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLPIN_1 Id:6381
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Bucket Id:5736
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL3 Id:6296
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_3 Id:5721
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:6446
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: TireGroup
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WheelLoaderRear
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_3 Id:5706
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearBody Id:6596
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftFrontTire Id:6321
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftFrontRim Id:6901
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_3 Id:5706
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_3 Id:5721
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLPIN_1 Id:6381
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:6446
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL2 Id:6271
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLPIN_1 Id:6381
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: TireGroup
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WheelLoaderFront
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightFrontTire Id:6341
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightFrontRim Id:7051
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightFrontRim Id:43181
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightFrontTire Id:42719
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLPIN_1 Id:42751
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Bucket Id:42205
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL2 Id:42669
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLPIN_1 Id:42751
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL8 Id:42089
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:42792
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearBody Id:42894
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightRearRim Id:43275
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftFrontRim Id:43087
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftFrontTire Id:42703
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearBody Id:42894
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_3 Id:42183
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_2 Id:42150
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_2 Id:42139
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:42792
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftFrontRim Id:43087
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_2 Id:42128
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_2 Id:42117
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLPIN_1 Id:42751
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_2 Id:42150
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL2 Id:42669
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL3 Id:42686
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:42792
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_3 Id:42194
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:42792
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightFrontRim Id:43181
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:42792
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearBody Id:42894
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_3 Id:42161
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_3 Id:42172
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL3 Id:42686
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Bucket Id:42205
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightRearRim Id:43275
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RightRearTire Id:42735
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftRearRim Id:43369
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftRearTire Id:43066
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:42792
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_3 Id:42172
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:42792
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_2 Id:42117
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL8P Id:42100
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL8 Id:42089
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_3 Id:42194
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_3 Id:42183
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLPIN_1 Id:42751
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLP_2 Id:42128
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_3 Id:42161
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearBody Id:42894
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:42792
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLC_2 Id:42139
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearBody Id:42894
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: LeftRearRim Id:43369
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WLPIN_1 Id:42751
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontBody Id:42792
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL8P Id:42100
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: WL2 Id:42669
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u524D\u8F66\uFFFD? Id:315"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u52A8\u81C2\u6DB2\u538B\uFFFD? Id:405"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u524D\u8F66\uFFFD? Id:315"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u5DE6\u524D\uFFFD? Id:535"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u524D\u8F66\uFFFD? Id:315"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u53F3\u524D\uFFFD? Id:560"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8FDE\u6746\u6DB2\u538B\uFFFD? Id:330"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8FDE\u6746\u6D3B\u585E\uFFFD? Id:270"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u540E\u8F66\uFFFD? Id:420"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8F6C\u5411\u6DB2\u538B\uFFFD? Id:300"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u5DE6\u540E\uFFFD? Id:510"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u540E\u8F66\uFFFD? Id:420"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u52A8\u81C2\u6D3B\u585E\uFFFD? Id:375"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u5927\u8FDE\uFFFD? Id:285"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8FDE\u6746\u6DB2\u538B\uFFFD? Id:360"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8FDE\u6746\u6D3B\u585E\uFFFD? Id:390"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u524D\u8F66\uFFFD? Id:315"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8F6C\u5411\u6D3B\u585E\uFFFD? Id:240"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u52A8\u81C2\u6DB2\u538B\uFFFD? Id:405"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u52A8\u81C2\u6D3B\u585E\uFFFD? Id:375"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u5C0F\u8FDE\uFFFD? Id:345"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u94F2\u6597 Id:70"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u52A8\u81C2 Id:185"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u94F2\u6597 Id:70"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u5927\u8FDE\uFFFD? Id:285"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u5C0F\u8FDE\uFFFD? Id:345"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u540E\u8F66\uFFFD? Id:420"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8F6C\u5411\u6DB2\u538B\uFFFD? Id:55"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u540E\u8F66\uFFFD? Id:420"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u53F3\u540E\uFFFD? Id:585"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u524D\u8F66\uFFFD? Id:315"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8F6C\u5411\u6D3B\u585E\uFFFD? Id:255"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u52A8\u81C2 Id:185"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8FDE\u6746\u6D3B\u585E\uFFFD? Id:390"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u540E\u8F66\uFFFD? Id:420"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u524D\u8F66\uFFFD? Id:315"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8F6C\u5411\u6DB2\u538B\uFFFD? Id:300"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8F6C\u5411\u6D3B\u585E\uFFFD? Id:255"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u5927\u8FDE\uFFFD? Id:285"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u52A8\u81C2 Id:185"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u52A8\u81C2 Id:185"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8FDE\u6746\u6D3B\u585E\uFFFD? Id:270"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u524D\u8F66\uFFFD? Id:315"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8FDE\u6746\u6DB2\u538B\uFFFD? Id:330"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8F6C\u5411\u6DB2\u538B\uFFFD? Id:55"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8F6C\u5411\u6D3B\u585E\uFFFD? Id:240"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u524D\u8F66\uFFFD? Id:315"
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: "\u8FDE\u6746\u6DB2\u538B\uFFFD? Id:360"
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Truck_Body Id:133191
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontLeftRim Id:134219
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontRightRim Id:134133
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontRightTire Id:134203
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontLeftRim Id:134219
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontLeftTire Id:134289
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Truck_Body Id:133191
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: FrontRightTire Id:134203
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Rear2LeftTire Id:133765
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearLeftRim Id:133787
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Rear1RightTire Id:133949
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearRightRim Id:133971
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Truck_Body Id:133191
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Bed Id:134443
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Truck_Body Id:133191
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearRightRim Id:133879
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Bed Id:134443
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: DIN2448 - 48.3 x 8 - 800-01 Id:134877
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Truck_Body Id:133191
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearRightRim Id:133971
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Truck_Body Id:133191
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearLeftRim Id:133787
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Rear2RightTire Id:133857
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: RearRightRim Id:133879
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: BedDoor Id:134310
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Bed Id:134443
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Rear1LeftTire Id:134041
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Rear1LeftRim Id:134063
+  - First:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Truck_Body Id:133191
+    Second:
+      <PropagateToChildren>k__BackingField: 0
+      <ForceContactUpdate>k__BackingField: 0
+      <Tag>k__BackingField: Rear1LeftRim Id:134063
+--- !u!4 &800779654
+Transform:
+  m_ObjectHideFlags: 8
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 800779652}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1049398565
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1049398566}
+  m_Layer: 0
+  m_Name: Rocks
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1049398566
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049398565}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 9.535651, y: 0.5011137, z: -4.46}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1598408578
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1598408582}
+  - component: {fileID: 1598408581}
+  - component: {fileID: 1598408580}
+  - component: {fileID: 1598408579}
+  - component: {fileID: 1598408583}
+  m_Layer: 8
+  m_Name: AGXUnity.Model.DeformableTerrain
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 4294967295
+  m_IsActive: 1
+--- !u!114 &1598408579
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598408578}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3038d02bd858d564b9d69ee70340f3da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_serializationVersion: 1
+  m_material: {fileID: 11400000, guid: 6a2a3004c89e5424da7aa76252149897, type: 2}
+  m_particleMaterial: {fileID: 0}
+  m_defaultTerrainMaterial: {fileID: 11400000, guid: b8bacdc8dde7a26438a90fc93859612c, type: 2}
+  m_terrainProperties: {fileID: 11400000, guid: 375666a2b6daedf48ac2a7f2c010fb37, type: 2}
+  m_maximumDepth: 10
+  <InitialCompaction>k__BackingField: 1
+--- !u!154 &1598408580
+TerrainCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598408578}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_TerrainData: {fileID: 15600000, guid: ff48f7fb291be42439e27bb7db90512e, type: 2}
+  m_EnableTreeColliders: 1
+--- !u!218 &1598408581
+Terrain:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598408578}
+  m_Enabled: 1
+  serializedVersion: 6
+  m_TerrainData: {fileID: 15600000, guid: ff48f7fb291be42439e27bb7db90512e, type: 2}
+  m_TreeDistance: 5000
+  m_TreeBillboardDistance: 50
+  m_TreeCrossFadeLength: 5
+  m_TreeMaximumFullLODCount: 50
+  m_DetailObjectDistance: 80
+  m_DetailObjectDensity: 1
+  m_HeightmapPixelError: 5
+  m_SplatMapDistance: 1000
+  m_HeightmapMinimumLODSimplification: 0
+  m_HeightmapMaximumLOD: 0
+  m_ShadowCastingMode: 2
+  m_DrawHeightmap: 1
+  m_DrawInstanced: 0
+  m_DrawTreesAndFoliage: 1
+  m_StaticShadowCaster: 0
+  m_IgnoreQualitySettings: 0
+  m_ReflectionProbeUsage: 1
+  m_MaterialTemplate: {fileID: 10652, guid: 0000000000000000f000000000000000, type: 0}
+  m_BakeLightProbesForTrees: 1
+  m_PreserveTreePrototypeLayers: 0
+  m_DeringLightProbesForTrees: 1
+  m_ReceiveGI: 1
+  m_ScaleInLightmap: 0.42666668
+  m_LightmapParameters: {fileID: 15203, guid: 0000000000000000f000000000000000, type: 0}
+  m_GroupingID: 0
+  m_RenderingLayerMask: 1
+  m_AllowAutoConnect: 1
+  m_EnableHeightmapRayTracing: 1
+  m_EnableTreesAndDetailsRayTracing: 0
+  m_TreeMotionVectorModeOverride: 3
+--- !u!4 &1598408582
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598408578}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -30, y: 0, z: -30}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1598408583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598408578}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5af01e76dbdc5af4d9cd5b8c0bd272c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_serializationVersion: 1
+  m_renderMode: 1
+  m_syncMode: 0
+  m_granuleInstance: {fileID: 1736686180194994590, guid: 00d75c9f08be91242be558d184e01f9e, type: 3}
+  <FilterParticles>k__BackingField: 0
+--- !u!1001 &1653038621
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2417898392990336900, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+      propertyPath: m_Name
+      value: loader
+      objectReference: {fileID: 0}
+    - target: {fileID: 6116503209250903734, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 9.89
+      objectReference: {fileID: 0}
+    - target: {fileID: 6116503209250903734, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.47654068
+      objectReference: {fileID: 0}
+    - target: {fileID: 6116503209250903734, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 4.4558115
+      objectReference: {fileID: 0}
+    - target: {fileID: 6116503209250903734, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 6116503209250903734, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 6116503209250903734, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6116503209250903734, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6116503209250903734, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -90
+      objectReference: {fileID: 0}
+    - target: {fileID: 6116503209250903734, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6116503209250903734, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 30607cd305565642d9877925b81dcdde, type: 3}
+--- !u!1 &1728890681
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1728890683}
+  - component: {fileID: 1728890682}
+  m_Layer: 0
+  m_Name: AGXUnity.Simulation
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1728890682
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1728890681}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: feb891306a5f40346bef21f52668170e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_serializationVersion: 1
+  m_autoSteppingMode: 0
+  m_fixedUpdateRealTimeFactor: 0
+  m_updateRealTimeCorrectionFactor: 0.9
+  m_gravity: {x: 0, y: -9.82, z: 0}
+  m_timeStep: 0.02
+  m_solverSettings: {fileID: 0}
+  m_preIntegratePositions: 1
+  m_displayStatistics: 0
+  m_statisticsMovingAverage: 50
+  m_displayMemoryAllocations: 0
+  m_enableMergeSplitHandler: 0
+  m_savePreFirstStep: 0
+  m_savePreFirstStepPath: 
+  m_logEnabled: 0
+  m_logPath: 
+  m_logToUnityConsole: 0
+  m_agxUnityLogLevel: 2
+  m_disableMeshCreationWarnings: 0
+  m_enableWebDebugging: 0
+  m_webDebuggingPort: 9001
+--- !u!4 &1728890683
+Transform:
+  m_ObjectHideFlags: 8
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1728890681}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1772402737
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1772402739}
+  - component: {fileID: 1772402738}
+  m_Layer: 0
+  m_Name: Directional Light
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!108 &1772402738
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1772402737}
+  m_Enabled: 1
+  serializedVersion: 10
+  m_Type: 1
+  m_Shape: 0
+  m_Color: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
+  m_Intensity: 1
+  m_Range: 10
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.80208
+  m_CookieSize: 10
+  m_Shadows:
+    m_Type: 2
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ShadowRadius: 0
+  m_ShadowAngle: 0
+--- !u!4 &1772402739
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1772402737}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.40821788, y: -0.23456968, z: 0.10938163, w: 0.8754261}
+  m_LocalPosition: {x: 0, y: 3, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_ObjectHideFlags: 0
+  m_Roots:
+  - {fileID: 183123021}
+  - {fileID: 1772402739}
+  - {fileID: 623670368}
+  - {fileID: 1598408582}
+  - {fileID: 607288146}
+  - {fileID: 800779654}
+  - {fileID: 1728890683}
+  - {fileID: 1049398566}
+  - {fileID: 1653038621}
