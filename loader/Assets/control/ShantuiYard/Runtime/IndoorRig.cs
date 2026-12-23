@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using AGXUnity.Utils;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -20,7 +21,8 @@ namespace ShantuiYard
         public bool ReturnTraffic=true;
         public Renderer Destination;
         public Material WrongMaterial;
-        readonly System.Random noise = new System.Random(1173);
+        System.Random noise;
+        public int SensorSeed {get;private set;}
         readonly float[] ring = new float[720];
         readonly float[] returns = new float[3*(360*15+161*105)];
         readonly float[] slopes = {8,12,16,19,22,25,28,31,35,39,43,48,53,59,65};
@@ -29,6 +31,21 @@ namespace ShantuiYard
         Texture2D color, depth;
         RenderTexture view, distance;
         AGXUnity.RigidBody body;
+        AGXUnity.RigidBody pallet, probe;
+        AGXUnity.Collide.Box palletBox;
+        AGXUnity.Simulation sim;
+        YardDriver driver;
+        // Ground truth for the trial log only. No traffic data is added to Packet.
+        public bool TrafficReady => pallet && pallet.Native!=null && pallet.Native.getEnable() &&
+            pallet.Native.getMotionControl()==agx.RigidBody.MotionControl.KINEMATICS &&
+            palletBox && palletBox.NativeGeometry!=null && palletBox.NativeGeometry.getEnable() &&
+            palletBox.NativeGeometry.getEnableCollisions() && !palletBox.NativeGeometry.isSensor();
+        public Vector3 TrafficPosition => pallet && pallet.Native!=null ?
+            pallet.Native.getPosition().ToHandedVector3() : Vector3.zero;
+        public int TrafficHits {get;private set;}
+        public int ProbeContacts {get;private set;}
+        public float ProbePeakN {get;private set;}
+        public float ProbeVelocity => probe ? probe.LinearVelocity.x : 0;
         int scans, lifts;
         string previous;
         bool save;
@@ -36,6 +53,10 @@ namespace ShantuiYard
         public Transform Hall;
         public void Begin(YardDriver job)
         {
+            SensorSeed=int.Parse(Environment.GetEnvironmentVariable("YARD_SENSOR_SEED")??"1173",
+                                 System.Globalization.CultureInfo.InvariantCulture);
+            noise=new System.Random(SensorSeed);
+            Debug.Log($"Yard lidar noise seed={SensorSeed}");
             if(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)
                 throw new InvalidOperationException("Indoor rig needs a GPU. Remove -nographics.");
             if(!RangeShader || !RangeShader.isSupported) throw new InvalidOperationException("Missing depth pass");
@@ -49,41 +70,89 @@ namespace ShantuiYard
             if(traffic!=null) ReturnTraffic=traffic=="return";
             CrossTraffic=!WrongTag && !BlockRoute && (traffic==null ? CrossTraffic : traffic!="0");
             TestCrate.gameObject.SetActive(BlockRoute || CrossTraffic);
-            if(CrossTraffic) {
-                TestCrate.localScale=new Vector3(1.1f,1.6f,1.1f);
-                MoveTraffic(0);
-            }
+            if(CrossTraffic || BlockRoute) BeginTraffic(job);
             if(WrongTag)
                 Destination.sharedMaterial=WrongMaterial;
             color=new Texture2D(480,320,TextureFormat.RGB24,false);
             depth=new Texture2D(62,82,TextureFormat.RFloat,false,true);
             Front.targetTexture=view=new RenderTexture(480,320,24);
             Overhead.targetTexture=distance=new RenderTexture(62,82,24,RenderTextureFormat.RFloat,RenderTextureReadWrite.Linear);
-            if(BlockRoute) MovePallet(0);
             Physics.SyncTransforms();
         }
 
-        // Negative test only: a laterally crossing pallet enters the approach lane.
-        public void MovePallet(int tick)
+        void BeginTraffic(YardDriver job)
         {
-            TestCrate.position=new Vector3(Mathf.Clamp(6.3f-.025f*tick,0,4.5f),.7f,.75f);
-            Physics.SyncTransforms();
+            driver=job;
+            sim=AGXUnity.Simulation.Instance;
+            if(CrossTraffic) TestCrate.localScale=new Vector3(1.1f,1.6f,1.1f);
+            TestCrate.position=TrafficTarget(0);
+            // The native rigid body moves the very same transform as the renderer
+            // and Unity raycast collider. AGX uses explicit world half extents.
+            var sensorBox=TestCrate.GetComponent<BoxCollider>();
+            if(!sensorBox || !sensorBox.enabled || sensorBox.isTrigger || sensorBox.center!=Vector3.zero)
+                throw new InvalidOperationException("Missing centered pallet lidar collider");
+            pallet=TestCrate.gameObject.AddComponent<AGXUnity.RigidBody>();
+            pallet.MotionControl=agx.RigidBody.MotionControl.KINEMATICS;
+            palletBox=TestCrate.gameObject.AddComponent<AGXUnity.Collide.Box>();
+            palletBox.HalfExtents=.5f*Vector3.Scale(sensorBox.size,TestCrate.lossyScale);
+            pallet.GetInitialized<AGXUnity.RigidBody>();
+            if(!TrafficReady || palletBox.NativeGeometry.getRigidBody()==null)
+                throw new InvalidOperationException("AGX pallet collision not active");
+            sim.ContactCallbacks.OnContactAndForce(PalletContact,palletBox);
+            sim.StepCallbacks.PostStepForward+=AfterTraffic;
+
+            // Independent batch test. A free AGX sphere hits the right face.
+            if(Application.isBatchMode && Environment.GetEnvironmentVariable("YARD_PROBE")=="1") {
+                var ball=new GameObject("AGX | Pallet impact probe");
+                ball.transform.position=TestCrate.position+Vector3.right*(palletBox.HalfExtents.x+.30f);
+                probe=ball.AddComponent<AGXUnity.RigidBody>();
+                ball.AddComponent<AGXUnity.Collide.Sphere>().Radius=.1f;
+                probe.GetInitialized<AGXUnity.RigidBody>();
+                probe.LinearVelocity=Vector3.left*2;
+            }
         }
 
-        // Independent scripted traffic. Its position never enters the sensor packet.
-        void MoveTraffic(int tick)
+        bool PalletContact(ref AGXUnity.ContactData c)
         {
+            if(!c.Enabled || !c.Component1 || !c.Component2) return false;
+            var other=c.Component1.transform==TestCrate ? c.Component2.transform : c.Component1.transform;
+            if(!c.HasContactPointForceData && other.IsChildOf(driver.Drive.transform))
+                TrafficHits++;
+            if(probe && other==probe.transform && c.HasContactPointForceData) {
+                ProbeContacts++;
+                ProbePeakN=Mathf.Max(ProbePeakN,c.TotalNormalForce.magnitude);
+            }
+            return false;  // Never suppress or alter the physical response.
+        }
+
+        Vector3 TrafficTarget(int tick)
+        {
+            if(BlockRoute) return new Vector3(Mathf.Clamp(6.3f-.025f*tick,0,4.5f),.7f,.75f);
             float x=9.5f-.0046f*tick;
             if(ReturnTraffic)
                 x=tick<8280 ? 1.8f-.0046f*Mathf.Max(0,tick-1766) : -16.5f+.0046f*(tick-8280);
-            TestCrate.position=new Vector3(Mathf.Clamp(x,-16.5f,9.5f),.8f,-15.27f);
+            return new Vector3(Mathf.Clamp(x,-16.5f,9.5f),.8f,-15.27f);
+        }
+
+        // At pre-step t the lidar sees the integrated pose at t. Only command
+        // the velocity for [t, t+dt], including the last step before a reversal.
+        public void MovePallet(int tick)
+        {
+            if(!TrafficReady) throw new InvalidOperationException("AGX pallet collision lost");
+            pallet.LinearVelocity=(TrafficTarget(tick+1)-TrafficPosition)/sim.TimeStep;
             Physics.SyncTransforms();
+        }
+
+        void AfterTraffic()
+        {
+            if(driver.Done) pallet.LinearVelocity=Vector3.zero;
         }
 
         public string AuditTraffic()
         {
             var pos=TestCrate.position;
-            return FormattableString.Invariant($",{pos.x:F4},{pos.z:F4},{(CrossTraffic ? 1 : 0)}");
+            var native=TrafficPosition;
+            return FormattableString.Invariant($",{pos.x:F4},{pos.z:F4},{(CrossTraffic ? 1 : 0)},{(TrafficReady ? 1 : 0)},{native.x:F5},{native.z:F5},{TrafficHits},{ProbeContacts},{ProbePeakN:F3},{ProbeVelocity:F5},{SensorSeed}");
         }
 
         float Jitter() => (float)((noise.NextDouble()+noise.NextDouble()+noise.NextDouble()-1.5)*.008);
@@ -148,8 +217,7 @@ namespace ShantuiYard
         public string Observe(YardDriver job,ScoopSample m,string stage)
         {
             int tick=job.Tick;
-            if(BlockRoute) MovePallet(tick);
-            if(CrossTraffic) MoveTraffic(tick);
+            if(BlockRoute || CrossTraffic) MovePallet(tick);
             var rear=job.Drive.Rear;
             var f=Vector3.ProjectOnPlane(rear.forward,Vector3.up).normalized;
             bool source=stage=="Scan", target=stage=="Raise" && previous!="Raise";
@@ -189,6 +257,10 @@ namespace ShantuiYard
 
         void OnDestroy()
         {
+            if(sim) {
+                sim.StepCallbacks.PostStepForward-=AfterTraffic;
+                sim.ContactCallbacks.Remove(PalletContact);
+            }
             if(Front) Front.targetTexture=null;
             if(Overhead) Overhead.targetTexture=null;
             if(view) Destroy(view);

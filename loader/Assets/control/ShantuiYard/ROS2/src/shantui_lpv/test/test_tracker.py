@@ -3,7 +3,7 @@ from math import cos, sin, pi
 import numpy as np
 import pytest
 
-from shantui_lpv import Tracker
+from shantui_lpv import Standstill, Tracker
 from shantui_planning import plan
 
 
@@ -46,3 +46,70 @@ def test_failure_and_switch():
     assert tracker.solves == 1
     v, _ = tracker.straight(-.6, .42, 1., .15, 0., 0., 0., True)
     assert -.42 <= v < 0.
+
+
+@pytest.mark.parametrize('axis,delta', [(0, -.006), (1, .012), (2, -.006)])
+def test_no_lift_with_stopped_wheels_and_body_drift(axis, delta):
+    # Like the old H03 failure, both wheel speed and hinge feedback look settled.
+    leg = plan()[1]
+    tracker = Tracker()
+    from shantui_planning.local import tail
+    tracker.start(tail(leg, len(leg.s)-40))
+    pose = leg.states[-1].copy()
+    for i in range(28):
+        pose[axis] += delta/28
+        v, _, done = tracker.step(pose, 0.)
+        assert v == 0. and not done
+    for _ in range(26):
+        _, _, done = tracker.step(pose, 0.)
+    assert done
+
+
+def test_rollback_resets_dwell_and_recovers_at_creep_speed():
+    from shantui_planning.local import tail
+    leg = plan()[1]
+    tracker = Tracker()
+    tracker.start(tail(leg, len(leg.s)-40))
+    pose = leg.states[-1].copy()
+    for _ in range(20):
+        assert not tracker.step(pose, 0.)[2]
+    pose[0] -= .055
+    cmds = [tracker.step(pose, 0.) for _ in range(6)]
+    assert not any(c[2] for c in cmds)
+    assert 0. < cmds[-1][0] <= .11
+    assert tracker.solves == 6
+
+
+def test_precision_mode_uses_fast_feedback_and_separate_heading_cost():
+    tracker = Tracker()
+    for i in range(20):
+        v, w = tracker.straight(1., .49, 1.6, .105, .025, -.012, 0., i == 0, precision=True)
+        assert 0 < v <= .49 and abs(w) <= .08
+    assert tracker.solves == 4
+    assert tracker.docking.q[2,2] > tracker.line.q[2,2]
+    assert tracker.approach.qf[2,2] > tracker.turn.qf[2,2]
+
+
+def test_one_grid_step_does_not_restart_after_braking():
+    from shantui_planning.local import tail
+    leg = plan()[1]
+    tracker = Tracker()
+    tracker.start(tail(leg, len(leg.s)-40))
+    for j in range(35):
+        x = leg.states[-3-j%2]
+        speed, _, done = tracker.step(x, 0.)
+        assert speed == 0. and not done
+
+
+def test_slide_recorded_at_h03_rejects_zero_wheel_speed():
+    # Logged estimator snapshots at 35.60 .. 35.78 s of avoidance_guard.csv.
+    # Hold XY between wall scans and interpolate the gyro heading. Even if
+    # the wheel stays locked for another 70 ms this is not a settled body.
+    stop = Standstill()
+    for i in range(26):
+        xy = (6.98744, -7.77705) if i < 10 else (6.98326, -7.77059)
+        yaw = np.interp(i, [0, 5, 10, 15, 18], [-.010293, -.012328, -.013981, -.015253, -.015936])
+        assert not stop.update((*xy, yaw), 0.)
+    for _ in range(26):
+        ready = stop.update((*xy, yaw), 0.)
+    assert ready

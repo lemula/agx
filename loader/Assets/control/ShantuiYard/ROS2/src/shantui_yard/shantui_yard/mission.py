@@ -1,8 +1,9 @@
 """100 Hz S02 -> H03 cycle. All inputs are driver measurements in SI."""
 from collections import deque
-from math import pi, isfinite
+from functools import partial
+from math import pi, isfinite, sin
 from statistics import fmean
-from shantui_lpv import Tracker
+from shantui_lpv import Standstill, Tracker
 from shantui_planning import plan
 from shantui_planning.local import LocalPlanner
 from shantui_scoop import Scoop, CARRY, move
@@ -10,11 +11,13 @@ from shantui_perception import estimate_kg
 
 
 class Mission:
-    def __init__(self, tracker=None, route=plan, scoop=Scoop, indoor=False, local=None):
+    def __init__(self, tracker=None, route=plan, scoop=None, indoor=False, local=None):
         self.indoor = indoor
         self.local = (local or LocalPlanner()) if indoor else None
         self.tracker = tracker or Tracker()
-        self.route, self.scoop_factory = route, scoop
+        self.route = route
+        # Leave some freeboard in the dry-sand bucket during the two tight turns.
+        self.scoop_factory = scoop or (partial(Scoop, max_advance=1.31) if indoor else Scoop)
         self.cycle, self.delivered = 1, 0
         # Spread three passes across the face. Rescan each lane before contact.
         # Keep the returning wheels off the central spill strip, with a clear bucket width.
@@ -25,11 +28,13 @@ class Mission:
         self.lift = self.curl = 0.
         self.fill = None
         self.window = deque(maxlen=100)
+        self.dock_rest = Standstill(30)
 
     def _change(self, stage):
         self.stage = stage
         self.ticks = self.dwell = 0
         self.window.clear()
+        self.dock_rest.reset()
 
     def _check(self, m):
         awaiting_id = self.indoor and self.stage in ('Start', 'Scoop', 'Seal', 'ExitBay', 'EnterDock')
@@ -85,26 +90,32 @@ class Mission:
                 self.tracker.start(decision.replace)
         return self.tracker.step(pose, m.speed)
 
+    @staticmethod
+    def _aligned(m):
+        # Test the rear-axle line at the lift point AND its projection at
+        # discharge. A small heading can already point back towards the line.
+        lateral = m.y + 7.8
+        predicted = lateral + (8.70-m.x)*sin(m.yaw)
+        return (abs(m.x-7.) <= .08 and abs(lateral) <= .09 and abs(predicted) <= .065
+                and abs(m.yaw) <= .03 and abs(m.gamma) <= .01)
+
     def _dock(self, m, forward):
         dist = (8.70 if forward else 7.)-m.x
         v = w = 0.
         if abs(m.y+7.8) > .18 or abs(m.yaw) > .09 or abs(m.gamma) > .07:
             raise RuntimeError('H03 corridor error')
         if dist * (1 if forward else -1) > .025:
-            v, w = self.tracker.straight(dist, .49, 1.6, .105, m.y+7.8, m.yaw, m.gamma, self.ticks == 1)
-            self.dwell = 0
-        elif abs(m.speed) < .025:
-            self.dwell += 1
-            if self.dwell >= 30:
-                if forward:
-                    if abs(m.y+7.8) > .10 or abs(m.yaw) > pi/60 or not self._room(m):
-                        raise RuntimeError('H03 alignment or remaining capacity')
-                    self.base = m.hopper_kg
-                    self._change('Tip')
-                else:
-                    self._change('LowerClear')
-        else:
-            self.dwell = 0
+            v, w = self.tracker.straight(dist, .49, 1.6, .105, m.y+7.8, m.yaw, m.gamma,
+                                         self.ticks == 1, precision=True)
+            self.dock_rest.reset()
+        elif self.dock_rest.update((m.x,m.y,m.yaw), m.speed):
+            if forward:
+                if abs(m.y+7.8) > .10 or abs(m.yaw) > pi/60 or not self._room(m):
+                    raise RuntimeError('H03 alignment or remaining capacity')
+                self.base = m.hopper_kg
+                self._change('Tip')
+            else:
+                self._change('LowerClear')
         return move(self.v, v, .85), w
 
     def update(self, m, c):
@@ -145,6 +156,8 @@ class Mission:
                     self.tracker.start(self.legs[1])
                     self._change('EnterDock' if self.stage == 'ExitBay' else 'EnterBay')
                 elif self.stage == 'EnterDock':
+                    if not self._aligned(m):
+                        raise RuntimeError('H03 unstable pre-lift alignment')
                     self._change('Raise')
                 else:
                     self.cycle += 1
@@ -152,6 +165,8 @@ class Mission:
         elif self.stage == 'Raise':
             if not self._room(m):
                 raise RuntimeError('Insufficient headroom')
+            if not self._aligned(m):
+                raise RuntimeError('H03 alignment lost during lift')
             if self._axes(m, .40, .095):
                 self._change('Dock')
         elif self.stage in ('Dock', 'BackClear'):

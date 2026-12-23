@@ -1,7 +1,8 @@
-"""Stateful LPV-MPC adapter. Call once per 10 ms feedback frame, solve at 5 Hz."""
-from math import atan2, cos, sin, sqrt
+"""100 Hz feedback, 5 Hz LPV-MPC cruise and 20 Hz precision approach."""
+from collections import deque
+from math import atan2, cos, sin
 import numpy as np
-from shantui_planning import lane
+from shantui_planning import ACCEL, CRUISE, braking_speed, lane
 
 try:
     from .model import DT, N, Vehicle
@@ -14,25 +15,48 @@ except ModuleNotFoundError as exc:
     from tracking import LinearMPC
 
 
+class Standstill:
+    """Independent pose check for the 100 Hz feedback stream."""
+    def __init__(self, samples=26):
+        self.samples = deque(maxlen=samples)
+
+    def reset(self):
+        self.samples.clear()
+
+    def update(self, pose, speed):
+        if abs(speed) >= .025:
+            self.reset()
+            return False
+        self.samples.append(tuple(pose[:3]))
+        if len(self.samples) < self.samples.maxlen:
+            return False
+        span = np.ptp(self.samples, axis=0)
+        return bool(np.hypot(*span[:2]) < .005 and span[2] < .002)
+
+
 class Tracker:
     def __init__(self):
         self.turn = LinearMPC(Vehicle(1.17, 1.48, 1.46, 1.46, .28, .39, -.39))
+        self.approach = LinearMPC(self.turn.car, yaw_weight=3.)
         self.line = LinearMPC(Vehicle(1.17, 1.48, 2., 2., .08, .025, -.025))
+        self.docking = LinearMPC(Vehicle(1.17, 1.48, .49, .49, .08, .040, -.040),
+                                 yaw_weight=4.)
         self.solves = 0
         self.error = 0.
         self.reference = np.zeros(4)
         self._hold = 0
         self._leg = None
 
-    def _solve(self, solver, actual, segment):
+    def _solve(self, solver, actual, segment, period=20):
         v, w = solver.solve(actual, segment, 0)
         if not np.isfinite([v, w]).all():
             raise RuntimeError("Invalid LPV result")
         self._cmd = float(v), float(w)
-        self._hold = 20
+        self._hold = period
         self.solves += 1
 
-    def straight(self, remaining, limit, taper, minimum, offset, yaw_error, gamma, new_leg=False):
+    def straight(self, remaining, limit, taper, minimum, offset, yaw_error, gamma, new_leg=False,
+                 *, precision=False):
         """Along-lane speed and steering rate. Offset is positive to the left."""
         if not np.isfinite([remaining, offset, yaw_error, gamma]).all():
             raise ValueError("Invalid lane state")
@@ -42,8 +66,9 @@ class Tracker:
             x = np.zeros((N+1, 4))
             x[1:, 0] = DT * speeds.cumsum()
             u = np.column_stack((speeds, np.zeros(N)))
-            self._solve(self.line, np.array([0., offset, yaw_error, gamma]),
-                        (x, u, remaining >= 0))
+            self._solve(self.docking if precision else self.line,
+                        np.array([0., offset, yaw_error, gamma]),
+                        (x, u, remaining >= 0), 5 if precision else 20)
         self._hold -= 1
         self.error = float(offset)
         cap = min(limit, max(minimum, abs(remaining)*taper))
@@ -53,7 +78,9 @@ class Tracker:
     def start(self, leg):
         self._leg = leg
         self._index = 0
-        self._hold = self._dwell = self._ticks = 0
+        self._hold = self._ticks = 0
+        self._rest = Standstill()
+        self._stopping = False
         self.reference = leg.states[0]
 
     def _project(self, actual):
@@ -78,7 +105,7 @@ class Tracker:
         v = abs(speed)
         for _ in range(N):
             left = max(0., length-steps[-1])
-            v = min(1.32, v+.85*DT, sqrt(2*.78*left), left/DT)
+            v = min(CRUISE, v+ACCEL*DT, braking_speed(left, leg.forward), left/DT)
             steps.append(steps[-1]+v*DT)
         x = leg.at(steps)
         u = np.column_stack((np.diff(steps)*(1 if leg.forward else -1),
@@ -97,18 +124,27 @@ class Tracker:
             raise RuntimeError("Travel timeout or excessive articulation")
         s = self._project(actual)
         left = self._leg.s[-1]-s
-        if not self._hold:
-            self._solve(self.turn, actual, self._window(s, speed))
+        precision = self._leg.forward and left <= 2.4
+        if not self._hold or (precision and self._hold > 5):
+            self._solve(self.approach if precision else self.turn, actual, self._window(s, speed),
+                        5 if precision else 20)
         self._hold -= 1
         v, rate = self._cmd
-        if left < .025:
+        if precision:
+            v = min(v, braking_speed(left, True))
+        # Don't alternate between re-steering and centering on adjacent samples.
+        # Resume only on real rollback, never on a single 1 cm projection step.
+        self._stopping = left < (.045 if self._stopping else .025)
+        done = False
+        if self._stopping:
             v = 0.
             rate = max(-.20, min(.20, -5.*actual[3]))
-            stable = abs(speed) < .025 and abs(actual[3]) < .009
-            self._dwell = self._dwell + 1 if stable else 0
+            if abs(actual[3]) < .009:
+                done = self._rest.update(actual, speed)
+            else:
+                self._rest.reset()
         else:
-            self._dwell = 0
-        done = self._dwell >= 20
+            self._rest.reset()
         if done:
             end = self._leg.states[-1]
             yaw = actual[2]-end[2]

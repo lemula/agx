@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from shantui_planning import plan
-from shantui_planning.local import LocalPlanner, arrival, lattice, margin, predict
+from shantui_planning.local import LocalPlanner, arrival, lattice, margin, predict, straight_run
 
 
 CROSSING = (1.4, -15.27, -.46, 0., .87)
@@ -108,3 +108,23 @@ def test_check_swept_front_and_rear():
 def test_prediction_times_near_stop(length):
     t = arrival(np.linspace(0., length, 50), length, -1.32)
     assert t[0] == pytest.approx(0.) and np.all(np.diff(t) >= 0.)
+
+
+@pytest.mark.parametrize('axis,offset', [(1, .12), (2, .05), (3, .08)])
+def test_geometric_overlap_alone_is_not_a_merge(axis, offset):
+    local, route = start()
+    local.update(0, 0, route[0].states[0], 0., 0, [CROSSING])
+    assert local.detour and straight_run(local.active[1]) >= 1.10
+    p = local.active[1].states[-140].copy()
+    p[axis] += offset
+    assert local.update(10, 10, p, 1., 1, []).replace is None
+    assert local.detour
+    assert local.update(20, 20, local.active[1].states[-130], .95, 1, []).replace.forward
+    assert not local.detour
+
+
+def test_braking_preview_accounts_for_approach_speed():
+    x = np.linspace(0., 3., 31)
+    a = arrival(x, 3., 1.32, True)
+    b = arrival(x, 3., -1.32, False)
+    assert a[-1] > b[-1] and (np.diff(a) >= 0.).all()

@@ -30,10 +30,15 @@ def bounds(car, front):
 
 
 class LinearMPC:
-    def __init__(self, car, adaptive_lti=False, n=N):
+    def __init__(self, car, adaptive_lti=False, n=N, *, yaw_weight=1.):
         self.car = car
         self.lti = adaptive_lti
         self.n = n
+        if not np.isfinite(yaw_weight) or yaw_weight <= 0.:
+            raise ValueError('Invalid heading weight')
+        self.q, self.qf = Q.copy(), QF.copy()
+        self.q[2, 2] *= yaw_weight
+        self.qf[2, 2] *= yaw_weight
         self.inputs = np.eye(2*n)
         self.gamma = np.tril(np.ones((n,n))).repeat(2, axis=1)*DT
         self.gamma[:,::2] = 0
@@ -59,7 +64,7 @@ class LinearMPC:
             error = a @ error
             sensitivity = a @ sensitivity
             sensitivity[:,2*i:2*i+2] += b
-            weight = transform.T @ (QF if i == n-1 else Q) @ transform
+            weight = transform.T @ (self.qf if i == n-1 else self.q) @ transform
             weighted = sensitivity.T @ weight
             h += weighted @ sensitivity
             g += weighted @ error

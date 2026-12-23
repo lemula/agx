@@ -115,6 +115,41 @@ namespace ShantuiYard.Editor
             if(capture) Capture(job,"braked");
         }
 
+        // Separate fixture test after the negative braking trial has ended.
+        // The ROS controller stays latched off. Only the test pallet moves.
+        static bool CheckPalletContact(YardDriver job, Simulation sim)
+        {
+            var rig=job.Rig;
+            if(job.Stage!="Fault" || !rig.TrafficReady || rig.TrafficHits!=0 ||
+               Mathf.Abs(job.Drive.Speed)>=.025f || Mathf.Abs(rig.TrafficPosition.x)>.01f)
+                return false;
+            float peak=0;
+            bool Measure(ref ContactData c) {
+                if(c.Component1 && c.Component2 &&
+                   (c.Component1.transform.IsChildOf(job.Drive.transform) ||
+                    c.Component2.transform.IsChildOf(job.Drive.transform)))
+                    peak=Mathf.Max(peak,c.TotalNormalForce.magnitude);
+                return false;
+            }
+            var pallet=rig.TestCrate.GetComponent<RigidBody>();
+            sim.ContactCallbacks.OnForce(Measure,rig.TestCrate.GetComponent<AGXUnity.Collide.Box>());
+            try {
+                using(var log=new StreamWriter(job.Output+"_contact.csv")) {
+                    log.WriteLine("step,pallet_z,lip_z,speed_mps,traffic_hits,peak_normal_n");
+                    for(int i=0;i<400 && rig.TrafficHits==0;i++) {
+                        pallet.LinearVelocity=Vector3.back*.30f;
+                        sim.DoStep();
+                        log.WriteLine(FormattableString.Invariant($"{i},{rig.TrafficPosition.z:F5},{job.Shovel.CuttingEdge.Center.z:F5},{job.Drive.Speed:F5},{rig.TrafficHits},{peak:F3}"));
+                    }
+                }
+            } finally {
+                pallet.LinearVelocity=Vector3.zero;
+                sim.ContactCallbacks.Remove(Measure);
+            }
+            Debug.Log($"Pallet contact test count={rig.TrafficHits}, peak={peak} N");
+            return rig.TrafficHits>0 && peak>0;
+        }
+
         static void OnState(PlayModeStateChange state) {
             if(state!=PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Active,false)) return;
             SessionState.EraseBool(Active);
@@ -124,6 +159,7 @@ namespace ShantuiYard.Editor
                 sim.AutoSteppingMode=Simulation.AutoSteppingModes.Disabled;
                 int steps=0;
                 bool capture=Environment.GetEnvironmentVariable("YARD_CAPTURE")=="1";
+                bool probe=Environment.GetEnvironmentVariable("YARD_PROBE")=="1";
                 int tips=0;
                 bool capturedDetour=false;
                 string previous=null;
@@ -133,6 +169,15 @@ namespace ShantuiYard.Editor
                         for(int i=0;i<40&&!job.Done;i++) {
                             sim.DoStep();
                             steps++;
+                            if(probe && steps==31) {
+                                var rig=job.Rig;
+                                bool passed=!job.Done && rig && rig.TrafficReady && rig.ProbeContacts>0 &&
+                                    rig.ProbePeakN>0 && rig.ProbeVelocity> -1.8f && rig.TrafficHits==0;
+                                if(rig) Debug.Log($"Pallet probe passed={passed}, contacts={rig.ProbeContacts}, peak={rig.ProbePeakN} N, vx={rig.ProbeVelocity} m/s");
+                                EditorApplication.update-=run;
+                                EditorApplication.Exit(passed?0:1);
+                                return;
+                            }
                             if(!capture) continue;
                             if(job.Stage!=previous && job.Stage=="Tip") tips++;
                             previous=job.Stage;
@@ -156,8 +201,13 @@ namespace ShantuiYard.Editor
                         }
                         if(!job.Done && steps<42000) return;
                         EditorApplication.update-=run;
-                        if(job.Done && !job.Success && job.Rig && job.Rig.BlockRoute)
+                        if(job.Done && !job.Success && job.Rig && job.Rig.BlockRoute) {
                             CheckBraking(job,sim,capture);
+                            if(Environment.GetEnvironmentVariable("YARD_CONTACT")=="1") {
+                                EditorApplication.Exit(CheckPalletContact(job,sim)?0:1);
+                                return;
+                            }
+                        }
                         EditorApplication.Exit(job.Success?0:1);
                     } catch(System.Exception e) {
                         Debug.LogException(e);

@@ -1,7 +1,18 @@
 """Fixed S02/H03 manoeuvre. Horizontal map axes (x,z), yaw CCW from +x."""
 from dataclasses import dataclass
-from math import pi
+from math import pi, sqrt
 import numpy as np
+
+
+# SI. Prediction and reference generation share the braking envelope.
+CRUISE, ACCEL, BRAKE, APPROACH_BRAKE = 1.32, .85, .78, .52
+
+
+def braking_speed(left, approach):
+    if not approach:
+        return sqrt(2*BRAKE*left)
+    # Keep a creeping reference to recover a small rollback at the staging line.
+    return min(sqrt(2*APPROACH_BRAKE*left), max(.095, 1.8*left))
 
 
 @dataclass(frozen=True)

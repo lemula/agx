@@ -32,12 +32,12 @@ bash test.sh
 | [shantui_perception](src/shantui_perception/shantui_perception/__init__.py) | 五列坡脚检测、滑移及缸力滤波、静态估重 | `SandSensor`、`toe_range`、`estimate_kg` |
 | [shantui_planning](src/shantui_planning/shantui_planning/__init__.py) | 生成铰接车的分段 V 形路径、直线速度预览 | `plan` 和 `lane` |
 | [shantui_lpv](src/shantui_lpv/shantui_lpv/__init__.py) | 按实测进度投影，滚动求解速度和铰接角速度 | `Tracker.start/step/straight` |
-| [shantui_scoop](src/shantui_scoop/shantui_scoop/__init__.py) | 探料、切入、提臂、卷斗、退出、称重 | `Scoop(travel, law=..., sensor=...)` |
+| [shantui_scoop](src/shantui_scoop/shantui_scoop/__init__.py) | 探料、切入、提臂、卷斗、退出、称重 | `Scoop(travel, law=..., sensor=..., max_advance=...)` |
 | [shantui_yard](src/shantui_yard/shantui_yard) | 作业编排、卸料、联锁、唯一指令发布和仿真适配 | `Mission(tracker=..., route=..., scoop=...)` |
 
 [任务状态机](src/shantui_yard/shantui_yard/mission.py) 在铲装和运输阶段切换同一个底层车辆控制出口。可以用工厂函数传入不同铲装律，或者以独立的 `Tracker` 替换跟踪控制器。要实验替代实现，只需在 [Controller](src/shantui_yard/shantui_yard/node.py) 构造 `Mission` 时传入对应参数。所有模块以米、秒、弧度、牛顿、千克为单位。
 
-LPV-MPC 沿用 [原项目模型和求解器](../../LPV_MPC/Python)。构建时将 `model.py` 和 `tracking.py` 安装到算法包，避免运行机依赖 Unity 的目录结构。将 ROS 工作区单独移到另一台机器重新编译时，可以通过 CMake 参数指定这两个源文件所在目录。
+LPV-MPC 使用[共享模型和求解器](../../LPV_MPC/Python)。构建时将 `model.py` 和 `tracking.py` 安装到算法包，避免运行机依赖 Unity 的目录结构。独立部署时同步这两个文件，确保 `LinearMPC` 支持 `yaw_weight`。替代跟踪器需在 `straight` 中接收 `precision=True` 以区分靠斗和入砂。见[末段控制与复测](AVOIDANCE.md)。重新编译时可以通过 CMake 指定源文件目录。
 
 ```bash
 bash build.sh -DLPV_SOURCE=/absolute/path/to/LPV_MPC/Python

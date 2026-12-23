@@ -45,6 +45,19 @@ def test_slip_reduces_feed_and_lifts():
     assert engaged and feed2 < feed and lift2 > lift
 
 
+def test_bite_limit_leaves_transfer_freeboard_without_changing_force_law():
+    m = measurement()
+    for limit, expected in ((1.31, 'Breakout'), (1.39, 'Fill')):
+        s = Scoop(None, max_advance=limit)
+        s.stage = 'Fill'
+        s.progress_time = s.progress_at = 0.
+        s.lip, s.contact_lip, s.contact_rear = 1.32, 0., 0.
+        s._fill(m)
+        assert s.stage == expected
+    with pytest.raises(ValueError):
+        Scoop(None, max_advance=1.5)
+
+
 def test_overload_and_wrong_direction():
     scoop, m = Scoop(lambda *_: (-.3, 0.)), measurement()
     with pytest.raises(RuntimeError, match='Unsafe travel command'):

@@ -31,7 +31,10 @@ def admittance(advance, resistance, slip, stalled, filling):
 class Scoop:
     """Compose a travel tracker and interchangeable force-feedback policy."""
 
-    def __init__(self, travel, lift=0., curl=0., law=admittance, sensor=None):
+    def __init__(self, travel, lift=0., curl=0., law=admittance, sensor=None, *, max_advance=1.39):
+        if not 0.80 <= max_advance <= 1.39:
+            raise ValueError("Invalid bite depth limit")
+        self.max_advance = max_advance
         self.travel, self.law = travel, law
         self.sensor = sensor if sensor is not None else SandSensor()
         self.lift, self.curl = lift, curl
@@ -104,7 +107,7 @@ class Scoop:
             raise RuntimeError("Fill not engaged")
         if self.stage == 'Fill':
             self._axes(m, CARRY, clip(lift, 0., .09), clip(curl, 0., .14))
-            if self.advance > 1.39 or self.position - self.contact_rear > 1.33 or m.curl > .089:
+            if self.advance > self.max_advance or self.position - self.contact_rear > 1.33 or m.curl > .089:
                 self._change('Breakout')
                 return 0.
         return clip(feed, 0., .45)

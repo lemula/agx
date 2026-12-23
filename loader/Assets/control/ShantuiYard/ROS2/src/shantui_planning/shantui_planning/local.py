@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import Leg, plan
+from . import ACCEL, APPROACH_BRAKE, BRAKE, CRUISE, Leg, plan
 
 
 @dataclass(frozen=True)
@@ -26,9 +26,9 @@ def tail(leg, i):
     return Leg(leg.s[i:] - leg.s[i], leg.states[i:], leg.forward)
 
 
-def arrival(s, length, speed):
+def arrival(s, length, speed, forward=False):
     """Trapezoidal travel-time approximation with acceleration and final stop."""
-    v, a, b = 1.32, .85, .78
+    v, a, b = CRUISE, ACCEL, APPROACH_BRAKE if forward else BRAKE
     # At the final few centimetres measured speed can exceed the reference
     # braking envelope. Keep predicted times nonnegative even at the last pose.
     speed = min(abs(speed), v, np.sqrt(2.*b*length))
@@ -66,7 +66,7 @@ def predict(legs, index, start, speed, tracks):
     for leg in legs[index:]:
         length = leg.s[-1] - leg.s[start]
         idx = np.r_[np.arange(start, len(leg.s)-1, 10), len(leg.s)-1]
-        t = offset + arrival(leg.s[idx]-leg.s[start], length, speed)
+        t = offset + arrival(leg.s[idx]-leg.s[start], length, speed, leg.forward)
         valid = t <= 11.
         if not valid.any():
             break
@@ -91,6 +91,14 @@ def compatible(a, b):
     # Only branch from a common kinematic prefix or merge onto a common suffix.
     return (np.linalg.norm(a[:2]-b[:2]) < .023 and
             abs(a[2]-b[2]) < .007 and abs(a[3]-b[3]) < .008)
+
+
+def straight_run(leg):
+    """Actual length available to align both frames after steering unwinds."""
+    bent = np.flatnonzero(np.abs(leg.states[:, 3]) > .001)
+    if not len(bent):
+        return leg.s[-1]
+    return leg.s[-1] - leg.s[min(len(leg.s)-1, bent[-1]+1)]
 
 
 class LocalPlanner:
@@ -119,9 +127,14 @@ class LocalPlanner:
             gap = predict(pair, 0, i, speed, tracks)
             if gap < .16:
                 continue
-            # Prefer clearance up to 0.8 m, then a nearby cusp and short path.
+            # Leave room for the rear axle to settle after the turn. Never
+            # trade the minimum predicted gap for a longer final straight.
+            runway = straight_run(pair[1])
+            if runway < 1.10:
+                continue
             delta = pair[0].states[-1,:2]-self.reference[0].states[-1,:2]
             cost = (.12*np.linalg.norm(delta) + .04*sum(l.s[-1] for l in pair)
+                    + .24*max(0., 2.4-runway)
                     - min(.8, gap))
             if best is None or cost < best[0]:
                 best = cost, pair, i
@@ -147,7 +160,9 @@ class LocalPlanner:
         if self.detour and leg_index == 1:
             target = self.reference[1]
             j = nearest(target, anchor)
-            if (target.s[-1]-target.s[j] > .20 and compatible(anchor, target.states[j])
+            if (target.s[-1]-target.s[j] > .25 and compatible(anchor, target.states[j])
+                    and np.linalg.norm(pose[:2]-target.states[j,:2]) < .09
+                    and abs(pose[2]-target.states[j,2]) < .035 and abs(pose[3]) < .045
                     and abs(anchor[3]) < .001 and abs(target.states[j,3]) < .001):
                 self.active = self.reference
                 self.detour = False

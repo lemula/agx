@@ -28,7 +28,7 @@ class IdealTracker:
     def step(self, pose, speed):
         return 0., 0., True
 
-    def straight(self, remaining, limit, *args):
+    def straight(self, remaining, limit, *args, precision=False):
         return copysign(limit, remaining), 0.
 
 
@@ -140,6 +140,58 @@ def test_indoor_hopper_id_is_mandatory_before_lift():
     with pytest.raises(RuntimeError, match='hopper ID'):
         mission.update(m, cmd)
     assert mission.lift == CARRY[0]
+
+
+@pytest.mark.parametrize('field,value', [('y', -7.72), ('yaw', .031), ('gamma', -.011)])
+def test_staging_interlock_before_lifting(field, value):
+    job, m, command = rig()
+    job.lift, job.curl = CARRY
+    job.stage = 'EnterDock'
+    m.x, m.y, m.yaw = 7., -7.8, 0.
+    setattr(m,field,value)
+    with pytest.raises(RuntimeError, match='pre-lift'):
+        job.update(m, command)
+    assert job.stage == 'EnterDock' and job.lift == CARRY[0]
+
+
+def test_original_h03_yaw_guard_still_blocks_discharge():
+    job, m, command = rig()
+    job.stage = 'Dock'
+    m.x, m.y, m.yaw = 7.05173, -7.67860, -.090863
+    with pytest.raises(RuntimeError, match='H03 corridor'):
+        job.update(m, command)
+    assert job.stage == 'Dock' and job.delivered == 0
+
+
+def test_pre_lift_projection_distinguishes_convergence_from_divergence():
+    job, m, _ = rig()
+    m.x, m.y, m.yaw, m.gamma = 6.97925, -7.72258, -.02496, -.00381
+    assert job._aligned(m)
+    m.yaw = .02496
+    assert not job._aligned(m)
+
+
+def test_tip_requires_pose_stability_even_when_wheels_stop():
+    job, m, c = rig()
+    job.fill = MeasuredBite()
+    job.stage = 'Dock'
+    m.x, m.y, m.yaw = 8.685, -7.8, 0.
+    for _ in range(40):
+        m.yaw += .00015
+        job.update(m, c)
+        assert job.stage == 'Dock'
+    for _ in range(30):
+        job.update(m, c)
+    assert job.stage == 'Tip'
+
+
+def test_raise_rechecks_alignment_before_advancing_lift():
+    job, m, c = rig()
+    job.stage, job.lift = 'Raise', .08
+    m.x, m.y, m.yaw, m.lift = 7., -7.8, .035, .08
+    with pytest.raises(RuntimeError, match='alignment lost'):
+        job.update(m, c)
+    assert job.lift == .08 and job.delivered == 0
 
 
 def test_lpv_mid_reverse_replan_and_rejoin():

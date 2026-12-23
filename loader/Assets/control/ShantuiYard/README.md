@@ -1,8 +1,43 @@
 # 山推电缸装载机 · 从 S02 干砂舱到 H03 固定料斗
 
-## 默认演示 · ROS 2 动态绕行与原轨迹恢复
+## 默认演示 · ROS 2 动态绕行、AGX 碰撞与靠斗控制
 
-先在本目录执行 `bash ROS2/test.sh`。本次增加了障碍物消息，旧工作区也要重新构建。在 Unity 选择 **Tools → Shantui Yard → Open indoor perception**，或双击 [ShantuiIndoor.unity](Scenes/ShantuiIndoor.unity)。切换至 Game，点击 Play。选择 **View yard** 观察通道内红色移动托盘与装载机的相对运动。默认勾选 **Cross Traffic** 和 **Return Traffic**。运行环境、ROS 2 话题、算法替换、单向试验和限制见[动态避障说明](ROS2/AVOIDANCE.md)。
+先在本目录执行 `bash ROS2/test.sh`，更新已有工作区的求解器和控制代码。在 Unity 选择 **Tools → Shantui Yard → Open indoor perception**，或双击 [ShantuiIndoor.unity](Scenes/ShantuiIndoor.unity)。切换至 Game，点击 Play。选择 **View yard** 观察通道内红色移动托盘与装载机的相对运动。默认勾选 **Cross Traffic** 和 **Return Traffic**。运行环境、ROS 2 话题、算法替换和批处理复测命令见[动态避障说明](ROS2/AVOIDANCE.md)。
+
+### 三次独立启动，每次连续三斗
+
+在 Unity 2022.3.62f3 的隔离工程副本运行同一套室内场景、ROS 2 节点和 AGX 车辆。每轮改变激光噪声种子，轮内不重置砂堆和料斗。三轮均通过。每轮前两斗遇到相反方向横穿的托盘，绕行后接回原轨迹，第三斗沿全局路线完成。正常作业中车体与托盘、H03 和 S02 挡墙接触计数均为零。
+
+| 记录与种子 | 仿真时间 | H03 三斗净增 | 横向跟踪均方根 | 托盘最小采样间距 | 靠斗峰值航向误差 | 卸料起始最大航向误差 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [1 · 1173](Reports/docking_run1.csv) | 226.95 s | 2734.81 kg | 1.97 cm | 1.2313 m | 0.00941 rad | 0.172° |
+| [2 · 1174](Reports/docking_run2.csv) | 225.78 s | 2721.13 kg | 1.84 cm | 1.2300 m | 0.00827 rad | 0.154° |
+| [3 · 1175](Reports/docking_run3.csv) | 227.17 s | 2720.03 kg | 3.96 cm | 1.2282 m | 0.04178 rad | 0.673° |
+
+九斗累计 **8175.97 kg**。开始卸料时最大横差 3.18 cm，九次卸后称重窗口的斗内残留均为 0 kg。横向跟踪误差使用运输中真实后轴位置和当前有效参考计算。靠斗峰值统计 Dock 首帧至 Tip 首帧，卸料起始指标只取 Tip 首帧。每次举升开始时，真实纵向速度绝对值均不超过 0.0007 m/s。
+
+![历史保护停车与新版三次九斗靠斗结果](Reports/docking.png)
+
+[验收报告](Reports/docking.json) · [绕行现场](Reports/docking_route.png) · [第三次第三斗卸料](Reports/docking_tip.png) · [验收脚本](Python/check_docking.py)
+
+### 诊断与控制修改
+
+[历史失败记录](Reports/avoidance_guard.csv)在 35.30 s 已并线，距 H03 中线约 5 mm。35.78 s 控制器估速为 0，后轴仍以 0.0897 m/s 后溜并伴随侧滑，控制器提前进入举升。40.85 s 靠斗航向误差增至 0.09088 rad，原有 0.09 rad 保护生效。独立调试另观察到通道局部砂层隆起和单侧轮心抬高，未能确定旧记录的全部扰动力来源。
+
+局部规划为绕行分支预留回正距离，并线时同时校验实测姿态。LPV-MPC 在前进末段提前减速，在最后 2.4 m 和靠斗进退阶段将求解频率从 5 Hz 提至 20 Hz。保留原靠斗及卸料限制，增加连续位姿判停、停车与重新起步滞回、举升前卸料点横差预测和举升过程联锁。室内进尺上限由 1.39 m 调为 1.31 m，给堆尖留出余量。具体数值和测试方式见[控制说明](ROS2/AVOIDANCE.md)。
+
+第三轮举升前横差一度约 7.8 cm，车辆已朝原线收敛。第三斗举升首帧航向绝对误差为 0.02927 rad，接近新增的 0.03 rad 许可上限。调参阶段曾有持续侧滑触发偏离停车、较早版本举升许可拒绝对接，另有一次批处理在第三斗卸后退车时停止输出，已终止该进程。均未计入表中。三轮结果只覆盖本场景、运动模式和所列噪声条件，未进行实车验证。
+
+### 两项独立物理测试
+
+1. [碰撞探针](Reports/docking_probe.csv)中，AGX 动态球撞击移动托盘，峰值法向力 961.435 N，球的水平速度从 −2.00 变为 +0.29526 m/s。
+2. [近场保护](Reports/docking_stop.csv)在 1.70 s 触发，[制动阶段](Reports/docking_stop_braking.csv)最小纵向间距 0.809 m。停车后控制器保持锁止，单独驱动托盘接近装载机，[接触阶段](Reports/docking_stop_contact.csv)记录到首次车体接触，峰值法向力约 186 kN。托盘是按速度驱动的运动学刚体，此力只用于确认接触求解生效，不用于实机载荷推算。
+
+在本目录执行 `python3 -B Python/check_docking.py` 即可重算。生成对比图可执行 `/usr/bin/python3 -B Python/plot_docking.py Reports/docking_run*.csv --output Reports/docking.png`。
+
+## 历史对照 · 仅参与激光测距的托盘
+
+以下数据保留自接入 AGX 之前的版本，供核对绕行路线和原始故障。当前版本的碰撞、靠斗和复测数据见上表。
 
 ![第一斗绕行时的车身和托盘](Reports/avoidance_detour1.png)
 
@@ -20,7 +55,7 @@
 
 [第二斗路线与跟踪误差](Reports/avoidance_second.png) · [第二斗卸料](Reports/avoidance_tip2.png) · [验收报告](Reports/avoidance.json) · [全过程采样](Reports/avoidance.csv) · [卸后停车](Reports/avoidance_parked.png)
 
-红色托盘参与 Unity 激光测距，未接入 AGX 碰撞响应。离线按场景真值对前后车架及铲斗包络与托盘做矩形距离复核，最大采样间隔 50 ms。将原空通道轨迹按每斗离舱时刻对齐重放，前两斗各有 54 和 80 个采样点与托盘重叠。该对照为几何回放。实机部署仍需验证障碍类别、遮挡、定位误差、制动和时延。局部绕行只允许在运输段且具备足够转向空间时启用，无法绕开时停车等待或锁存故障。
+在此历史版本中，红色托盘参与 Unity 激光测距，未接入 AGX 碰撞响应。离线按场景真值对前后车架及铲斗包络与托盘做矩形距离复核，最大采样间隔 50 ms。将原空通道轨迹按每斗离舱时刻对齐重放，前两斗各有 54 和 80 个采样点与托盘重叠。该对照为几何回放。实机部署仍需验证障碍类别、遮挡、定位误差、制动和时延。局部绕行只允许在运输段且具备足够转向空间时启用，无法绕开时停车等待或锁存故障。
 
 ### 复测与故障记录
 

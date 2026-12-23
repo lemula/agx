@@ -1,0 +1,559 @@
+{
+  "passed": true,
+  "trials": 3,
+  "loads": 9,
+  "probe": {
+    "trace": "docking_probe.csv",
+    "contact_samples": 1,
+    "peak_normal_n": 961.435,
+    "initial_vx": -2.0,
+    "final_vx": 0.29526,
+    "max_position_difference_m": 0.0
+  },
+  "separate_vehicle_test": {
+    "trace_prefix": "docking_stop",
+    "brake_s": 1.7,
+    "initial_speed_mps": 0.5537,
+    "braking_gap_m": 0.809,
+    "stopped_speed_mps": -0.00125,
+    "contact_step": 199,
+    "hits": 1,
+    "peak_normal_n": 185694.8
+  },
+  "detours": 6,
+  "received_kg": 8175.97,
+  "min_gap_m": 1.2282,
+  "peak_dock_yaw_rad": 0.04178,
+  "peak_tip_yaw_deg": 0.673,
+  "peak_tip_lateral_m": 0.0318,
+  "runs": [
+    {
+      "passed": true,
+      "duration_s": 226.95,
+      "cycles": [
+        {
+          "cycle": 1,
+          "carried_kg": 971.16,
+          "inner_kg": 850.68,
+          "receipt_percent": 99.09,
+          "scale_gain_kg": 962.31,
+          "particles_gain_kg": 962.32,
+          "residual_kg": 0.0,
+          "force_estimate_kg": 805.45,
+          "tip_lateral_m": 0.0007,
+          "tip_yaw_deg": 0.003,
+          "lip_heel_margin_m": 0.687,
+          "s02_image_tick": 118,
+          "toe_m": 2.8841,
+          "h03_image_tick": 3703,
+          "face_m": 5.8238,
+          "center_m": -0.0002,
+          "free_height_m": 0.9544,
+          "outbound": {
+            "peak_offset_m": 1.8415,
+            "detour": true,
+            "first_detour_s": 18.2,
+            "peak_offset_s": 25.55,
+            "truth_lateral_rmse_m": 0.025201,
+            "track_coverage": 1.0,
+            "tracked_obstacle_median_error_m": 0.0151,
+            "median_velocity_error_mps": 0.003,
+            "obstacle_displacement_m": 8.8964,
+            "clear_run_replay_gap_m": 0.0,
+            "clear_run_replay_overlap_samples": 54,
+            "min_gap_m": 1.2313,
+            "min_gap_s": 26.8,
+            "rejoin_s": 33.9,
+            "rejoined_travel_m": 1.9631,
+            "rejoined_peak_offset_m": 0.0028,
+            "final_offset_m": 0.0003,
+            "final_pose_error_m": 0.0209
+          },
+          "alignment": {
+            "lift_speed_mps": 0.0,
+            "lift_yaw_rad": 3e-05,
+            "pre_lift_motion_m": 0.00101,
+            "pre_lift_turn_rad": 3e-05,
+            "dock_peak_yaw_rad": 0.00031,
+            "dock_peak_lateral_m": 0.00074
+          }
+        },
+        {
+          "cycle": 2,
+          "carried_kg": 946.4,
+          "inner_kg": 821.01,
+          "receipt_percent": 99.05,
+          "scale_gain_kg": 937.45,
+          "particles_gain_kg": 937.54,
+          "residual_kg": 0.0,
+          "force_estimate_kg": 787.85,
+          "tip_lateral_m": 0.0011,
+          "tip_yaw_deg": -0.002,
+          "lip_heel_margin_m": 0.692,
+          "s02_image_tick": 8539,
+          "toe_m": 2.9036,
+          "h03_image_tick": 12335,
+          "face_m": 5.8243,
+          "center_m": -0.0002,
+          "free_height_m": 0.8543,
+          "outbound": {
+            "peak_offset_m": 2.8041,
+            "detour": true,
+            "first_detour_s": 101.91,
+            "peak_offset_s": 109.8,
+            "truth_lateral_rmse_m": 0.01868,
+            "track_coverage": 1.0,
+            "tracked_obstacle_median_error_m": 0.0174,
+            "median_velocity_error_mps": 0.0019,
+            "obstacle_displacement_m": 9.844,
+            "clear_run_replay_gap_m": 0.0,
+            "clear_run_replay_overlap_samples": 86,
+            "min_gap_m": 1.5434,
+            "min_gap_s": 108.45,
+            "rejoin_s": 118.9,
+            "rejoined_travel_m": 3.6877,
+            "rejoined_peak_offset_m": 0.0052,
+            "final_offset_m": 0.0007,
+            "final_pose_error_m": 0.0215
+          },
+          "alignment": {
+            "lift_speed_mps": -0.0001,
+            "lift_yaw_rad": -9e-05,
+            "pre_lift_motion_m": 0.00146,
+            "pre_lift_turn_rad": 4e-05,
+            "dock_peak_yaw_rad": 0.00032,
+            "dock_peak_lateral_m": 0.00112
+          }
+        },
+        {
+          "cycle": 3,
+          "carried_kg": 847.49,
+          "inner_kg": 757.97,
+          "receipt_percent": 98.53,
+          "scale_gain_kg": 835.05,
+          "particles_gain_kg": 835.04,
+          "residual_kg": 0.0,
+          "force_estimate_kg": 702.03,
+          "tip_lateral_m": 0.0066,
+          "tip_yaw_deg": -0.172,
+          "lip_heel_margin_m": 0.689,
+          "s02_image_tick": 16738,
+          "toe_m": 2.9042,
+          "h03_image_tick": 20200,
+          "face_m": 5.8235,
+          "center_m": 0.0233,
+          "free_height_m": 0.7547,
+          "outbound": {
+            "peak_offset_m": 0.0432,
+            "detour": false
+          },
+          "alignment": {
+            "lift_speed_mps": -0.0002,
+            "lift_yaw_rad": -0.00688,
+            "pre_lift_motion_m": 0.000514,
+            "pre_lift_turn_rad": 0.00181,
+            "dock_peak_yaw_rad": 0.00941,
+            "dock_peak_lateral_m": 0.01977
+          }
+        }
+      ],
+      "final_scale_kg": 2734.81,
+      "final_particles_kg": 2734.9,
+      "solves": 1415,
+      "lateral_rmse_m": 0.01955,
+      "peak_lateral_m": 0.0729,
+      "structure_contacts": 0,
+      "sensors": {
+        "scan": {
+          "observed_frames": 2275,
+          "peak_age_ms": 90
+        },
+        "cloud": {
+          "observed_frames": 2275,
+          "peak_age_ms": 90
+        },
+        "image": {
+          "observed_frames": 573,
+          "peak_age_ms": 390
+        }
+      },
+      "localization": {
+        "position_rmse_m": 0.001053,
+        "peak_position_m": 0.013857,
+        "heading_rmse_deg": 0.000727,
+        "peak_heading_deg": 0.012204,
+        "speed_rmse_mps": 0.027287,
+        "min_inliers": 389,
+        "peak_match_rmse_m": 0.004488
+      },
+      "truth_lateral_rmse_m": 0.019727,
+      "truth_peak_lateral_m": 0.07263,
+      "min_clearance_m": 0.9767,
+      "initial_free_height_m": 1.21,
+      "final_free_height_m": 0.7547,
+      "avoidance": {
+        "min_sampled_gap_m": 1.2313,
+        "max_sample_interval_ms": 50,
+        "replans": 3,
+        "wait_s": 0.0,
+        "return_crossing": true
+      },
+      "trace": "docking_run1.csv",
+      "sensor_seed": 1173,
+      "max_position_difference_m": 0.0,
+      "pallet_contacts": 0
+    },
+    {
+      "passed": true,
+      "duration_s": 225.78,
+      "cycles": [
+        {
+          "cycle": 1,
+          "carried_kg": 990.85,
+          "inner_kg": 857.9,
+          "receipt_percent": 98.33,
+          "scale_gain_kg": 974.35,
+          "particles_gain_kg": 974.36,
+          "residual_kg": 0.0,
+          "force_estimate_kg": 820.46,
+          "tip_lateral_m": 0.0008,
+          "tip_yaw_deg": -0.017,
+          "lip_heel_margin_m": 0.69,
+          "s02_image_tick": 118,
+          "toe_m": 2.8819,
+          "h03_image_tick": 3694,
+          "face_m": 5.8238,
+          "center_m": -0.0009,
+          "free_height_m": 0.9652,
+          "outbound": {
+            "peak_offset_m": 1.8375,
+            "detour": true,
+            "first_detour_s": 18.2,
+            "peak_offset_s": 25.55,
+            "truth_lateral_rmse_m": 0.018216,
+            "track_coverage": 1.0,
+            "tracked_obstacle_median_error_m": 0.0168,
+            "median_velocity_error_mps": 0.0039,
+            "obstacle_displacement_m": 8.8504,
+            "clear_run_replay_gap_m": 0.0,
+            "clear_run_replay_overlap_samples": 54,
+            "min_gap_m": 1.23,
+            "min_gap_s": 26.8,
+            "rejoin_s": 33.8,
+            "rejoined_travel_m": 1.9711,
+            "rejoined_peak_offset_m": 0.0062,
+            "final_offset_m": 0.0025,
+            "final_pose_error_m": 0.0211
+          },
+          "alignment": {
+            "lift_speed_mps": 0.0003,
+            "lift_yaw_rad": -0.00083,
+            "pre_lift_motion_m": 0.00115,
+            "pre_lift_turn_rad": 0.00023,
+            "dock_peak_yaw_rad": 0.00126,
+            "dock_peak_lateral_m": 0.00254
+          }
+        },
+        {
+          "cycle": 2,
+          "carried_kg": 931.45,
+          "inner_kg": 810.7,
+          "receipt_percent": 98.05,
+          "scale_gain_kg": 913.28,
+          "particles_gain_kg": 913.31,
+          "residual_kg": 0.0,
+          "force_estimate_kg": 771.44,
+          "tip_lateral_m": 0.0016,
+          "tip_yaw_deg": -0.009,
+          "lip_heel_margin_m": 0.693,
+          "s02_image_tick": 8520,
+          "toe_m": 2.9047,
+          "h03_image_tick": 12314,
+          "face_m": 5.8255,
+          "center_m": 0.0004,
+          "free_height_m": 0.8569,
+          "outbound": {
+            "peak_offset_m": 2.8007,
+            "detour": true,
+            "first_detour_s": 101.71,
+            "peak_offset_s": 109.65,
+            "truth_lateral_rmse_m": 0.018837,
+            "track_coverage": 1.0,
+            "tracked_obstacle_median_error_m": 0.0172,
+            "median_velocity_error_mps": 0.0019,
+            "obstacle_displacement_m": 9.844,
+            "clear_run_replay_gap_m": 0.0,
+            "clear_run_replay_overlap_samples": 86,
+            "min_gap_m": 1.4829,
+            "min_gap_s": 108.25,
+            "rejoin_s": 118.7,
+            "rejoined_travel_m": 3.6765,
+            "rejoined_peak_offset_m": 0.0067,
+            "final_offset_m": 0.0015,
+            "final_pose_error_m": 0.0225
+          },
+          "alignment": {
+            "lift_speed_mps": 0.0,
+            "lift_yaw_rad": -0.00035,
+            "pre_lift_motion_m": 0.00114,
+            "pre_lift_turn_rad": 0.00014,
+            "dock_peak_yaw_rad": 0.00072,
+            "dock_peak_lateral_m": 0.00167
+          }
+        },
+        {
+          "cycle": 3,
+          "carried_kg": 845.28,
+          "inner_kg": 755.12,
+          "receipt_percent": 98.61,
+          "scale_gain_kg": 833.5,
+          "particles_gain_kg": 833.49,
+          "residual_kg": 0.0,
+          "force_estimate_kg": 694.61,
+          "tip_lateral_m": 0.0068,
+          "tip_yaw_deg": -0.154,
+          "lip_heel_margin_m": 0.688,
+          "s02_image_tick": 16672,
+          "toe_m": 2.9035,
+          "h03_image_tick": 20082,
+          "face_m": 5.8241,
+          "center_m": -0.0052,
+          "free_height_m": 0.7458,
+          "outbound": {
+            "peak_offset_m": 0.0386,
+            "detour": false
+          },
+          "alignment": {
+            "lift_speed_mps": -0.0002,
+            "lift_yaw_rad": -0.00597,
+            "pre_lift_motion_m": 0.000385,
+            "pre_lift_turn_rad": 0.00144,
+            "dock_peak_yaw_rad": 0.00827,
+            "dock_peak_lateral_m": 0.01789
+          }
+        }
+      ],
+      "final_scale_kg": 2721.2,
+      "final_particles_kg": 2721.16,
+      "solves": 1406,
+      "lateral_rmse_m": 0.01833,
+      "peak_lateral_m": 0.03891,
+      "structure_contacts": 0,
+      "sensors": {
+        "scan": {
+          "observed_frames": 2263,
+          "peak_age_ms": 90
+        },
+        "cloud": {
+          "observed_frames": 2263,
+          "peak_age_ms": 90
+        },
+        "image": {
+          "observed_frames": 570,
+          "peak_age_ms": 390
+        }
+      },
+      "localization": {
+        "position_rmse_m": 0.000775,
+        "peak_position_m": 0.006035,
+        "heading_rmse_deg": 0.000629,
+        "peak_heading_deg": 0.002636,
+        "speed_rmse_mps": 0.019618,
+        "min_inliers": 392,
+        "peak_match_rmse_m": 0.004286
+      },
+      "truth_lateral_rmse_m": 0.018441,
+      "truth_peak_lateral_m": 0.038991,
+      "min_clearance_m": 0.844,
+      "initial_free_height_m": 1.21,
+      "final_free_height_m": 0.7458,
+      "avoidance": {
+        "min_sampled_gap_m": 1.23,
+        "max_sample_interval_ms": 50,
+        "replans": 3,
+        "wait_s": 0.0,
+        "return_crossing": true
+      },
+      "trace": "docking_run2.csv",
+      "sensor_seed": 1174,
+      "max_position_difference_m": 0.0,
+      "pallet_contacts": 0
+    },
+    {
+      "passed": true,
+      "duration_s": 227.17,
+      "cycles": [
+        {
+          "cycle": 1,
+          "carried_kg": 987.08,
+          "inner_kg": 863.49,
+          "receipt_percent": 98.87,
+          "scale_gain_kg": 975.9,
+          "particles_gain_kg": 975.91,
+          "residual_kg": 0.0,
+          "force_estimate_kg": 815.94,
+          "tip_lateral_m": 0.0317,
+          "tip_yaw_deg": -0.673,
+          "lip_heel_margin_m": 0.676,
+          "s02_image_tick": 118,
+          "toe_m": 2.8837,
+          "h03_image_tick": 3728,
+          "face_m": 5.824,
+          "center_m": 0.0668,
+          "free_height_m": 0.9424,
+          "outbound": {
+            "peak_offset_m": 1.8372,
+            "detour": true,
+            "first_detour_s": 18.2,
+            "peak_offset_s": 25.55,
+            "truth_lateral_rmse_m": 0.036502,
+            "track_coverage": 1.0,
+            "tracked_obstacle_median_error_m": 0.0141,
+            "median_velocity_error_mps": 0.0033,
+            "obstacle_displacement_m": 9.0114,
+            "clear_run_replay_gap_m": 0.0,
+            "clear_run_replay_overlap_samples": 54,
+            "min_gap_m": 1.2282,
+            "min_gap_s": 26.85,
+            "rejoin_s": 34.0,
+            "rejoined_travel_m": 1.9381,
+            "rejoined_peak_offset_m": 0.0785,
+            "final_offset_m": 0.0774,
+            "final_pose_error_m": 0.0801
+          },
+          "alignment": {
+            "lift_speed_mps": 0.0007,
+            "lift_yaw_rad": -0.02496,
+            "pre_lift_motion_m": 0.000148,
+            "pre_lift_turn_rad": 0.00102,
+            "dock_peak_yaw_rad": 0.03326,
+            "dock_peak_lateral_m": 0.07749
+          }
+        },
+        {
+          "cycle": 2,
+          "carried_kg": 917.21,
+          "inner_kg": 799.93,
+          "receipt_percent": 99.13,
+          "scale_gain_kg": 909.26,
+          "particles_gain_kg": 909.28,
+          "residual_kg": 0.0,
+          "force_estimate_kg": 760.99,
+          "tip_lateral_m": 0.0318,
+          "tip_yaw_deg": -0.673,
+          "lip_heel_margin_m": 0.696,
+          "s02_image_tick": 8565,
+          "toe_m": 2.9055,
+          "h03_image_tick": 12364,
+          "face_m": 5.8246,
+          "center_m": 0.0664,
+          "free_height_m": 0.8601,
+          "outbound": {
+            "peak_offset_m": 2.8018,
+            "detour": true,
+            "first_detour_s": 102.11,
+            "peak_offset_s": 109.9,
+            "truth_lateral_rmse_m": 0.057748,
+            "track_coverage": 1.0,
+            "tracked_obstacle_median_error_m": 0.0157,
+            "median_velocity_error_mps": 0.0022,
+            "obstacle_displacement_m": 9.89,
+            "clear_run_replay_gap_m": 0.0,
+            "clear_run_replay_overlap_samples": 84,
+            "min_gap_m": 1.5866,
+            "min_gap_s": 108.45,
+            "rejoin_s": 119.2,
+            "rejoined_travel_m": 3.4541,
+            "rejoined_peak_offset_m": 0.0802,
+            "final_offset_m": 0.0778,
+            "final_pose_error_m": 0.0807
+          },
+          "alignment": {
+            "lift_speed_mps": 0.0006,
+            "lift_yaw_rad": -0.02558,
+            "pre_lift_motion_m": 0.000186,
+            "pre_lift_turn_rad": 0.00134,
+            "dock_peak_yaw_rad": 0.0342,
+            "dock_peak_lateral_m": 0.07789
+          }
+        },
+        {
+          "cycle": 3,
+          "carried_kg": 847.05,
+          "inner_kg": 750.12,
+          "receipt_percent": 98.56,
+          "scale_gain_kg": 834.87,
+          "particles_gain_kg": 834.83,
+          "residual_kg": 0.0,
+          "force_estimate_kg": 700.12,
+          "tip_lateral_m": 0.0241,
+          "tip_yaw_deg": -0.672,
+          "lip_heel_margin_m": 0.693,
+          "s02_image_tick": 16767,
+          "toe_m": 2.9035,
+          "h03_image_tick": 20209,
+          "face_m": 5.8243,
+          "center_m": 0.0919,
+          "free_height_m": 0.7341,
+          "outbound": {
+            "peak_offset_m": 0.0807,
+            "detour": false
+          },
+          "alignment": {
+            "lift_speed_mps": 0.0006,
+            "lift_yaw_rad": -0.02927,
+            "pre_lift_motion_m": 0.000164,
+            "pre_lift_turn_rad": 0.0013,
+            "dock_peak_yaw_rad": 0.04178,
+            "dock_peak_lateral_m": 0.07837
+          }
+        }
+      ],
+      "final_scale_kg": 2720.15,
+      "final_particles_kg": 2720.02,
+      "solves": 1425,
+      "lateral_rmse_m": 0.03935,
+      "peak_lateral_m": 0.17197,
+      "structure_contacts": 0,
+      "sensors": {
+        "scan": {
+          "observed_frames": 2278,
+          "peak_age_ms": 90
+        },
+        "cloud": {
+          "observed_frames": 2278,
+          "peak_age_ms": 90
+        },
+        "image": {
+          "observed_frames": 574,
+          "peak_age_ms": 390
+        }
+      },
+      "localization": {
+        "position_rmse_m": 0.001304,
+        "peak_position_m": 0.016792,
+        "heading_rmse_deg": 0.00074,
+        "peak_heading_deg": 0.0161,
+        "speed_rmse_mps": 0.02812,
+        "min_inliers": 390,
+        "peak_match_rmse_m": 0.004322
+      },
+      "truth_lateral_rmse_m": 0.039629,
+      "truth_peak_lateral_m": 0.171554,
+      "min_clearance_m": 0.9094,
+      "initial_free_height_m": 1.21,
+      "final_free_height_m": 0.7341,
+      "avoidance": {
+        "min_sampled_gap_m": 1.2282,
+        "max_sample_interval_ms": 50,
+        "replans": 3,
+        "wait_s": 0.0,
+        "return_crossing": true
+      },
+      "trace": "docking_run3.csv",
+      "sensor_seed": 1175,
+      "max_position_difference_m": 0.0,
+      "pallet_contacts": 0
+    }
+  ]
+}

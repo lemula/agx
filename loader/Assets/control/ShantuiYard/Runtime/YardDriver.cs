@@ -24,7 +24,8 @@ namespace ShantuiYard
         public HopperScale Hopper;
         public IndoorRig Rig;
         const string Extra=",est_x,est_y,est_yaw,est_speed,match_m,inliers,scan_tick,cloud_tick,image_tick,marker,toe_m,face_m,center_m,clearance_m,depth_m"+
-            ",obs_x,obs_y,obs_vx,obs_vy,obs_r,detour,replans,waiting,truth_x,truth_y,moving";
+            ",obs_x,obs_y,obs_vx,obs_vy,obs_r,detour,replans,waiting,truth_x,truth_y,moving"+
+            ",agx_active,agx_x,agx_y,traffic_hits,probe_contacts,probe_peak_n,probe_vx,sensor_seed";
         public bool Detouring => last?.detour==true;
         public bool EmergencyStop;
         public bool FollowCamera=true;
@@ -178,10 +179,11 @@ namespace ShantuiYard
                     float carried=(c.stage=="Weigh"||c.stage=="Verify")?Carried(edge):-1;
                     csv.WriteLine(FormattableString.Invariant($"{Tick},{c.cycle},{c.stage},{s.x:F5},{s.y:F5},{s.yaw:F5},{s.gamma:F5},{m.Speed:F4},{c.speed:F4},{c.rate:F4},{m.Lift:F5},{m.Curl:F5},{edge.x:F4},{edge.y:F4},{edge.z:F4},{m.HeelHeight:F4},{m.LeftN:F1},{m.RightN:F1},{c.slip:F4},{c.advance:F4},{c.estimate:F2},{bucket:F2},{Hopper.Kg:F2},{Hopper.RawKg:F2},{Hopper.InsideKg:F2},{Hopper.FreeHeight:F4},{c.hopper_gain:F2},{c.delivered},{c.solves},{c.error:F5},{c.ref_x:F4},{c.ref_y:F4},{Hits},{m.LiftSplit:F6},{carried:F2}")+(Rig?c.Log()+c.Avoidance()+Rig.AuditTraffic():""));
                 }
-                if(c.hold || c.done || Hits>0 || EmergencyStop) {
+                bool collision=Hits>0 || (Rig && Rig.TrafficHits>0);
+                if(c.hold || c.done || collision || EmergencyStop) {
                     Drive.Hold();
-                    Success=c.success && c.delivered==3 && Hits==0 && !EmergencyStop;
-                    result=Success?"Complete":c.reason;
+                    Success=c.success && c.delivered==3 && !collision && !EmergencyStop;
+                    result=Success?"Complete":collision?"AGX collision":c.reason;
                     Done=true;
                     csv.Dispose();
                 } else Drive.Drive(c.speed,c.rate,c.lift,c.curl,Dt);
