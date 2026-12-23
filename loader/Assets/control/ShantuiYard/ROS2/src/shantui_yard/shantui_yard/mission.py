@@ -1,0 +1,179 @@
+"""100 Hz S02 -> H03 cycle. All inputs are driver measurements in SI."""
+from collections import deque
+from math import pi, isfinite
+from statistics import fmean
+from shantui_lpv import Tracker
+from shantui_planning import plan
+from shantui_scoop import Scoop, CARRY, move
+from shantui_perception import estimate_kg
+
+
+class Mission:
+    def __init__(self, tracker=None, route=plan, scoop=Scoop):
+        self.tracker = tracker or Tracker()
+        self.route, self.scoop_factory = route, scoop
+        self.cycle, self.delivered = 1, 0
+        # Spread three passes across the face. Rescan each lane before contact.
+        self.lanes = (.05, -1.70, 1.70)
+        self.stage = 'Start'
+        self.ticks = self.overload = self.dwell = 0
+        self.gain = self.base = self.load = self.v = 0.
+        self.lift = self.curl = 0.
+        self.fill = None
+        self.window = deque(maxlen=100)
+
+    def _change(self, stage):
+        self.stage = stage
+        self.ticks = self.dwell = 0
+        self.window.clear()
+
+    def _check(self, m):
+        if not m.enabled or not m.valid or not m.clear or m.stop or m.hopper_id != 'H03':
+            raise RuntimeError('Drive permission, route clearance, feedback or hopper ID')
+        if not all(isfinite(v) for v in (m.x, m.y, m.yaw, m.gamma, m.speed, m.wheel_speed,
+                m.lift, m.curl, m.split, m.left_n, m.right_n, m.curl_n, m.lip_height,
+                m.heel_height, m.reach, m.hopper_kg, m.free_height)):
+            raise RuntimeError('Invalid measurement')
+        hard = max(abs(m.left_n), abs(m.right_n)) > 105000 or abs(m.curl_n) > 109000
+        self.overload = self.overload + 1 if hard else 0
+        if self.overload > 25 or abs(m.split) > .005 or abs(m.gamma) > .415:
+            raise RuntimeError('Actuator protection')
+        if self.ticks > 2700:
+            raise RuntimeError('Timeout in ' + self.stage)
+
+    @staticmethod
+    def _room(m):
+        # Conservative operating limit for a closed H03, including one full scoop in reserve.
+        return -25. <= m.hopper_kg <= 4500.-1350. and m.free_height >= .26
+
+    def _scoop_lane(self, m, remaining, limit, taper, minimum, new_leg):
+        return self.tracker.straight(remaining, limit, taper, minimum,
+                                     self.lanes[self.cycle-1]-m.x, m.yaw-pi/2, m.gamma, new_leg)
+
+    def _axes(self, m, lift, curl):
+        self.lift = move(max(m.lift-.009, min(m.lift+.009, self.lift)), lift, .084)
+        self.curl = move(max(m.curl-.014, min(m.curl+.014, self.curl)), curl, .115)
+        self.dwell = self.dwell+1 if (abs(m.lift-lift) < .0015 and
+                     abs(m.curl-curl) < .002 and abs(m.speed) < .025) else 0
+        return self.dwell >= 25
+
+    def _navigate(self, m, outbound):
+        self.legs = self.route(outbound, m.y if outbound else -5.58,
+                               self.lanes[self.cycle-1 if outbound else self.cycle])
+        self.tracker.start(self.legs[0])
+        self._change('ExitBay' if outbound else 'ExitDock')
+
+    def _dock(self, m, forward):
+        dist = (8.70 if forward else 7.)-m.x
+        v = w = 0.
+        if abs(m.y+7.8) > .18 or abs(m.yaw) > .09 or abs(m.gamma) > .07:
+            raise RuntimeError('H03 corridor error')
+        if dist * (1 if forward else -1) > .025:
+            v, w = self.tracker.straight(dist, .49, 1.6, .105, m.y+7.8, m.yaw, m.gamma, self.ticks == 1)
+            self.dwell = 0
+        elif abs(m.speed) < .025:
+            self.dwell += 1
+            if self.dwell >= 30:
+                if forward:
+                    if abs(m.y+7.8) > .10 or abs(m.yaw) > pi/60 or not self._room(m):
+                        raise RuntimeError('H03 alignment or remaining capacity')
+                    self.base = m.hopper_kg
+                    self._change('Tip')
+                else:
+                    self._change('LowerClear')
+        else:
+            self.dwell = 0
+        return move(self.v, v, .85), w
+
+    def update(self, m, c):
+        self.ticks += 1
+        if self.stage in ('Complete','Full'):
+            c.hold = c.done = True
+            c.stage, c.delivered, c.cycle = self.stage, self.delivered, self.cycle
+            c.success = self.stage == 'Complete'
+            return
+        self._check(m)
+        v = w = 0.
+        if self.stage == 'Start':
+            if not self._room(m):
+                raise RuntimeError('H03 full')
+            if abs(m.x-self.lanes[self.cycle-1]) > .20 or abs(m.y+5.58) > .30 or abs(m.yaw-pi/2) > .07:
+                raise RuntimeError('S02 scan pose')
+            self.fill = self.scoop_factory(self._scoop_lane, m.lift, m.curl)
+            self.gain = 0.
+            self._change('Scoop')
+        if self.stage == 'Scoop':
+            if self.fill.stage == 'Scan' and not self._room(m):
+                raise RuntimeError('H03 unavailable before approach')
+            v, w, self.lift, self.curl = self.fill.step(m)
+            if self.fill.done:
+                self.load = self.fill.estimate
+                if not self._room(m):
+                    raise RuntimeError('H03 unavailable after weighing')
+                self._change('Seal')
+        elif self.stage == 'Seal':
+            if self._axes(m, .070, .112):
+                self._navigate(m, True)
+        elif self.stage in ('ExitBay','EnterDock','ExitDock','EnterBay'):
+            v, w, done = self.tracker.step((m.x, m.y, m.yaw, m.gamma), m.speed)
+            if done:
+                if self.stage in ('ExitBay', 'ExitDock'):
+                    self.tracker.start(self.legs[1])
+                    self._change('EnterDock' if self.stage == 'ExitBay' else 'EnterBay')
+                elif self.stage == 'EnterDock':
+                    self._change('Raise')
+                else:
+                    self.cycle += 1
+                    self._change('Start')
+        elif self.stage == 'Raise':
+            if not self._room(m):
+                raise RuntimeError('Insufficient headroom')
+            if self._axes(m, .40, .095):
+                self._change('Dock')
+        elif self.stage in ('Dock', 'BackClear'):
+            v, w = self._dock(m, self.stage == 'Dock')
+        elif self.stage == 'Tip':
+            if abs(m.speed) > .04 or m.free_height < .07:
+                raise RuntimeError('Unsafe discharge')
+            if self._axes(m, .40, -.14) and self.dwell >= 165:
+                self._change('RollBack')
+        elif self.stage == 'RollBack':
+            if self._axes(m, .40, .055):
+                self._change('BackClear')
+        elif self.stage == 'LowerClear':
+            if m.x > 7.12:
+                raise RuntimeError('Bucket not clear of rim')
+            if self._axes(m, *CARRY):
+                self._change('Verify')
+        elif self.stage == 'Verify':
+            if abs(m.speed) > .025 or abs(m.lift-CARRY[0]) > .002 or abs(m.curl-CARRY[1]) > .002:
+                self.window.clear()
+            else:
+                self.window.append((m.hopper_kg, m.left_n + m.right_n))
+            if len(self.window) == 100:
+                weights, forces = zip(*self.window)
+                self.gain = fmean(weights) - self.base
+                if max(weights)-min(weights) < 25.:
+                    residual = estimate_kg(fmean(forces))
+                    if self.gain < .90*self.load or residual > .05*self.load:
+                        raise RuntimeError(f'Unload check: gain {self.gain:.1f}, residual {residual:.1f}')
+                    self.delivered += 1
+                    if self.delivered == 3:
+                        self._change('Complete')
+                    elif self._room(m):
+                        self._navigate(m, False)
+                    else:
+                        self._change('Full')
+        if not (abs(v) <= 2. and abs(w) <= .30 and -.05 <= self.lift <= .52 and -.15 <= self.curl <= .115):
+            raise RuntimeError('Command limits')
+        self.v = float(v)
+        c.speed, c.rate, c.lift, c.curl = self.v, float(w), float(self.lift), float(self.curl)
+        c.cycle, c.delivered = self.cycle, self.delivered
+        c.stage = self.fill.stage if self.stage == 'Scoop' else self.stage
+        c.done = c.hold = self.stage in ('Complete','Full')
+        c.success = self.stage == 'Complete'
+        c.request_scan = c.stage == 'Scan'
+        c.estimate, c.hopper_gain = float(self.fill.estimate), float(self.gain)
+        c.slip, c.advance = float(self.fill.slip), float(self.fill.advance)
+        c.solves, c.error = self.tracker.solves, float(self.tracker.error)
+        c.ref_x, c.ref_y = map(float, self.tracker.reference[:2])

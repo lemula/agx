@@ -1,0 +1,134 @@
+using System;
+using System.IO;
+using AGXUnity;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object=UnityEngine.Object;
+
+namespace ShantuiYard.Editor
+{
+    [InitializeOnLoad]
+    public static class YardTrial
+    {
+        const string Root="Assets/control/ShantuiYard/";
+        const string Scene=Root+"Scenes/ShantuiYardDemo.unity";
+        const string Active="ShantuiYard.HaulBatch";
+        static YardTrial()=>EditorApplication.playModeStateChanged+=OnState;
+
+        [MenuItem("Tools/Shantui Yard/Open ROS 2 haul")]
+        public static void Open() {
+            if(!EditorApplication.isPlaying && EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                EditorSceneManager.OpenScene(Scene);
+        }
+
+        [MenuItem("Tools/Shantui Yard/Rebuild ROS 2 haul")]
+        public static void Build() {
+            if(EditorApplication.isPlaying || (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())) return;
+            var scene=EditorSceneManager.OpenScene(Root+"Scenes/ShantuiDrySand.unity");
+            var source=Object.FindObjectOfType<SandMission>();
+            var job=source.gameObject.AddComponent<YardDriver>();
+            job.name="S02 to H03 | ROS 2 driver";
+            job.Drive=source.Drive;
+            job.Terrain=source.Sand;
+            job.Surface=source.Surface;
+            job.Shovel=source.Shovel;
+            job.Heel=source.LipBottom;
+            job.Contacts=source.Contacts;
+            job.Bay=GameObject.Find("S02 | Concrete storage bay").transform;
+            Object.DestroyImmediate(source);
+            // Enlarge a separate heightfield without changing the 10 cm sand grid or the source.
+            var old=job.Surface.terrainData;
+            var path=Root+"Materials/Haul bed.asset";
+            var data=AssetDatabase.LoadAssetAtPath<TerrainData>(path);
+            if(!data) {data=new TerrainData(); AssetDatabase.CreateAsset(data,path);}
+            data.heightmapResolution=513;
+            data.size=new Vector3(51.2f,4,51.2f);
+            data.SetHeights(0,0,new float[513,513]);
+            data.SetHeights(128,128,old.GetHeights(0,0,257,257));
+            data.terrainLayers=old.terrainLayers;
+            data.alphamapResolution=512;
+            data.SetAlphamaps(128,128,old.GetAlphamaps(0,0,256,256));
+            EditorUtility.SetDirty(data);
+            job.Surface.terrainData=data;
+            job.Surface.GetComponent<Terrain>().terrainData=data;
+            job.Surface.transform.position=new Vector3(-25.6f,0,-25.6f);
+            job.Hopper=HopperBuilder.Build(new Vector3(12.8f,0,-7.8f));
+            var cam=Camera.main;
+            cam.transform.position=new Vector3(17,19,-24);
+            cam.transform.LookAt(new Vector3(4,0,-4));
+            cam.fieldOfView=51;
+            AssetDatabase.SaveAssets();
+            if(!EditorSceneManager.SaveScene(scene,Scene)) throw new IOException(Scene);
+        }
+
+        public static void Run() {
+            if(!Application.isBatchMode) throw new InvalidOperationException("Batch only");
+            if(!File.Exists(Scene)||Environment.GetEnvironmentVariable("YARD_BUILD")=="1") Build();
+            else EditorSceneManager.OpenScene(Scene);
+            SessionState.SetBool(Active,true);
+            Application.runInBackground=true;
+            EditorApplication.isPlaying=true;
+        }
+
+        static void Capture(YardDriver job,string label) {
+            var camera=Camera.main;
+            var active=RenderTexture.active;
+            var target=camera.targetTexture;
+            var texture=RenderTexture.GetTemporary(1440,810,24);
+            var image=new Texture2D(1440,810,TextureFormat.RGB24,false);
+            try {
+                job.Frame();
+                camera.targetTexture=texture;
+                camera.Render();
+                RenderTexture.active=texture;
+                image.ReadPixels(new Rect(0,0,1440,810),0,0);
+                image.Apply();
+                File.WriteAllBytes(job.Output+"_"+label+".png",image.EncodeToPNG());
+            } finally {
+                RenderTexture.active=active;
+                camera.targetTexture=target;
+                RenderTexture.ReleaseTemporary(texture);
+                Object.DestroyImmediate(image);
+            }
+        }
+
+        static void OnState(PlayModeStateChange state) {
+            if(state!=PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Active,false)) return;
+            SessionState.EraseBool(Active);
+            EditorApplication.delayCall+=()=>{
+                var job=Object.FindObjectOfType<YardDriver>();
+                var sim=Simulation.Instance;
+                sim.AutoSteppingMode=Simulation.AutoSteppingModes.Disabled;
+                int steps=0;
+                bool capture=Environment.GetEnvironmentVariable("YARD_CAPTURE")=="1";
+                int tips=0;
+                string previous=null;
+                EditorApplication.CallbackFunction run=null;
+                run=()=>{
+                    try {
+                        for(int i=0;i<40&&!job.Done;i++) {
+                            sim.DoStep();
+                            steps++;
+                            if(!capture) continue;
+                            if(job.Stage!=previous && job.Stage=="Tip") tips++;
+                            previous=job.Stage;
+                            if(job.Stage=="Tip" && job.Drive.Bucket.Position<-.119f && !File.Exists(job.Output+"_tip"+tips+".png"))
+                                Capture(job,"tip"+tips);
+                            if(steps==2100) Capture(job,"loaded");
+                            if(job.Success) Capture(job,"parked");
+                        }
+                        if(!job.Done && steps<42000) return;
+                        EditorApplication.update-=run;
+                        EditorApplication.Exit(job.Success?0:1);
+                    } catch(System.Exception e) {
+                        Debug.LogException(e);
+                        EditorApplication.update-=run;
+                        EditorApplication.Exit(2);
+                    }
+                };
+                EditorApplication.update+=run;
+            };
+        }
+    }
+}

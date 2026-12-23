@@ -1,0 +1,222 @@
+using System;
+using System.IO;
+using System.Diagnostics;
+using AGXUnity;
+using AGXUnity.Model;
+using AGXUnity.Utils;
+using GUI=UnityEngine.GUI;
+using LoaderLpv;
+using UnityEngine;
+using Debug=UnityEngine.Debug;
+
+namespace ShantuiYard
+{
+    // The simulator is a driver, not a second controller. Each step waits for its own ROS reply.
+    public sealed class YardDriver : MonoBehaviour
+    {
+        public ShantuiElectricDrive Drive;
+        public DeformableTerrain Terrain;
+        public DeformableTerrainShovel Shovel;
+        public TerrainCollider Surface;
+        public ContactMaterial[] Contacts;
+        public Vector3 Heel;
+        public Transform Bay;
+        public HopperScale Hopper;
+        public bool EmergencyStop;
+        public bool FollowCamera=true;
+        Vector3 overview;
+        Quaternion view;
+        Camera observer;
+        uint threads;
+        public bool Done {get;private set;}
+        public bool Success {get;private set;}
+        public string Stage => last?.stage;
+        public int Tick {get;private set;}
+        public string Output {get;private set;}
+        public int Hits {get;private set;}
+        ProfileScanner sensors;
+        Simulation sim;
+        Process worker;
+        StreamWriter csv;
+        Reply last;
+        string result="";
+        const float Dt=.01f;
+        [Serializable] sealed class State {
+            public int tick;
+            public float x,y,yaw,gamma,speed,wheel_speed,lift,curl,split,left_n,right_n,curl_n,
+                         lip_height,heel_height,reach,hopper_kg,free_height;
+            public string hopper_id="H03";
+            public float[] scan;
+            public bool stop,enabled=true,clear=true,valid=true;
+        }
+#pragma warning disable CS0649
+        [Serializable] sealed class Reply {
+            public int tick,cycle,delivered,solves;
+            public float speed,rate,lift,curl,estimate,hopper_gain,slip,advance,error,ref_x,ref_y;
+            public string stage,reason;
+            public bool done,hold,success,request_scan;
+        }
+#pragma warning restore CS0649
+        void Awake() {
+            foreach(var pair in Contacts) ContactMaterialManager.Instance.Add(pair);
+        }
+
+        void Start() {
+            try {
+                sim=Simulation.Instance.GetInitialized<Simulation>();
+                threads=agx.agxSWIG.getNumThreads();
+                agx.agxSWIG.setNumThreads(1);
+                observer=Camera.main;
+                if(observer) {overview=observer.transform.position;view=observer.transform.rotation;}
+                Time.fixedDeltaTime=sim.TimeStep=Dt;
+                Drive.Initialize();
+                Terrain.GetInitialized<DeformableTerrain>();
+                Shovel.GetInitialized<DeformableTerrainShovel>();
+                sensors=new ProfileScanner(Drive,Shovel,Surface,Heel);
+                Output=Path.GetFullPath(Environment.GetEnvironmentVariable("YARD_OUTPUT")??"Library/ShantuiYard/haul");
+                Directory.CreateDirectory(Path.GetDirectoryName(Output));
+                csv=new StreamWriter(Output+".csv"){ AutoFlush=true };
+                csv.WriteLine("tick,cycle,stage,x,y,yaw,gamma,speed,cmd,rate,lift,curl,lip_x,lip_y,lip_z,heel_y,left_n,right_n,slip,advance,estimate_kg,bucket_kg,scale_kg,raw_kg,inside_kg,free_m,delta_kg,delivered,solves,error_m,ref_x,ref_y,hits,split,carried_kg");
+                var p=new ProcessStartInfo("/bin/bash","sim.sh"){
+                    WorkingDirectory=Path.Combine(Application.dataPath,"control/ShantuiYard/ROS2"),
+                    UseShellExecute=false,RedirectStandardInput=true,RedirectStandardOutput=true,
+                    RedirectStandardError=true,CreateNoWindow=true};
+                foreach(string k in new[]{"PYTHONPATH","PYTHONHOME","LD_LIBRARY_PATH","LD_PRELOAD","ROS_DISTRO","AMENT_PREFIX_PATH"})
+                    p.EnvironmentVariables.Remove(k);
+                worker=new Process{StartInfo=p};
+                worker.ErrorDataReceived+=(sender,e)=>{if(!string.IsNullOrWhiteSpace(e.Data)) Debug.LogWarning("Yard ROS "+e.Data);};
+                worker.Start();
+                worker.BeginErrorReadLine();
+                if(Read(90000)!="ready") throw new IOException("ROS setup failed");
+                sim.ContactCallbacks.OnContact(Contact);
+                sim.StepCallbacks.PreStepForward+=Step;
+            } catch(System.Exception e) { Fail(e); }
+        }
+
+        bool Contact(ref ContactData contact) {
+            if(Done || !contact.Component1 || !contact.Component2) return false;
+            var a=contact.Component1.transform;
+            var b=contact.Component2.transform;
+            if(b.IsChildOf(Drive.transform)) (a,b)=(b,a);
+            if(a.IsChildOf(Drive.transform) && (b.IsChildOf(Hopper.transform)||b.IsChildOf(Bay))) {
+                if(Hits++==0) Debug.LogError("Yard collision "+a.name+" / "+b.name);
+            }
+            return false;
+        }
+
+        string Read(int ms) {
+            var line=worker.StandardOutput.ReadLineAsync();
+            if(!line.Wait(ms)) throw new TimeoutException("Yard ROS command expired");
+            return line.Result??throw new IOException("Yard ROS exited");
+        }
+
+        // Independent load audit. At the stationary weighing poses only, include
+        // the heaped cap above the lip, outside AGX's inner-volume measurement.
+        float Carried(Vector3 lip) {
+            var grains=Terrain.GetParticles();
+            var forward=Vector3.ProjectOnPlane(Drive.Front.forward,Vector3.up).normalized;
+            var side=Vector3.Cross(Vector3.up,forward);
+            double sum=0;
+            uint count=(uint)grains.size();
+            for(uint i=0;i<count;i++) {
+                var grain=grains.at(i);
+                var r=grain.getPosition().ToHandedVector3()-lip;
+                float along=Vector3.Dot(r,forward);
+                if(along< -1.65f || along>.30f || Mathf.Abs(Vector3.Dot(side,r))>1.28f ||
+                    r.y<-.64f || r.y>1.15f) continue;
+                sum+=grain.getMass();
+            }
+            return (float)sum;
+        }
+
+        void Step() {
+            if(Done) return;
+            try {
+                Hopper.Sample(Terrain,Tick);
+                var m=sensors.Read(false);
+                var rear=Drive.Rear;
+                var edge=Shovel.CuttingEdge.Center;
+                var s=new State {
+                    tick=Tick, x=rear.position.x,y=rear.position.z,yaw=Mathf.Atan2(rear.forward.z,rear.forward.x),
+                    gamma=m.Angle,speed=m.Speed,wheel_speed=m.WheelSpeed,lift=m.Lift,curl=m.Curl,split=m.LiftSplit,
+                    left_n=m.LeftN,right_n=m.RightN,curl_n=m.CurlN,lip_height=m.LipHeight,heel_height=m.HeelHeight,
+                    reach=m.LipReach,hopper_kg=Hopper.Kg,free_height=Hopper.FreeHeight,stop=EmergencyStop,clear=Hits==0,
+                    valid=Tick<80||Hopper.Ready,
+                    scan=last?.request_scan==true ? ProfileScanner.Ranges(Surface,Drive.Front,edge) : new[]{-1f,-1f,-1f,-1f,-1f}
+                };
+                worker.StandardInput.WriteLine(JsonUtility.ToJson(s));
+                worker.StandardInput.Flush();
+                var c=JsonUtility.FromJson<Reply>(Read(1000));
+                if(c==null || c.tick!=Tick || string.IsNullOrEmpty(c.stage) ||
+                    !(Mathf.Abs(c.speed)<=2 && Mathf.Abs(c.rate)<=.30f && c.lift>=-.05f && c.lift<=.52f &&
+                      c.curl>=-.15f && c.curl<=.115f)) throw new IOException("Invalid yard command");
+                bool change=c.stage!=last?.stage;
+                last=c;
+                float bucket=(float)Shovel.Native.getInnerSoilMass();
+                if(change) Debug.Log(FormattableString.Invariant($"Haul {Tick*.01:F2}s #{c.cycle} {c.stage} ({s.x:F2},{s.y:F2},{s.yaw:F3}) bucket={bucket:F1} H03={Hopper.Kg:F1} grains={Hopper.InsideKg:F1} {c.reason}"));
+                if(Tick%5==0 || change) {
+                    float carried=(c.stage=="Weigh"||c.stage=="Verify")?Carried(edge):-1;
+                    csv.WriteLine(FormattableString.Invariant($"{Tick},{c.cycle},{c.stage},{s.x:F5},{s.y:F5},{s.yaw:F5},{s.gamma:F5},{m.Speed:F4},{c.speed:F4},{c.rate:F4},{m.Lift:F5},{m.Curl:F5},{edge.x:F4},{edge.y:F4},{edge.z:F4},{m.HeelHeight:F4},{m.LeftN:F1},{m.RightN:F1},{c.slip:F4},{c.advance:F4},{c.estimate:F2},{bucket:F2},{Hopper.Kg:F2},{Hopper.RawKg:F2},{Hopper.InsideKg:F2},{Hopper.FreeHeight:F4},{c.hopper_gain:F2},{c.delivered},{c.solves},{c.error:F5},{c.ref_x:F4},{c.ref_y:F4},{Hits},{m.LiftSplit:F6},{carried:F2}"));
+                }
+                if(c.hold || c.done || Hits>0 || EmergencyStop) {
+                    Drive.Hold();
+                    Success=c.success && c.delivered==3 && Hits==0 && !EmergencyStop;
+                    result=Success?"Complete":c.reason;
+                    Done=true;
+                    csv.Dispose();
+                } else Drive.Drive(c.speed,c.rate,c.lift,c.curl,Dt);
+                Tick++;
+            } catch(System.Exception e) {Fail(e);}
+        }
+
+        void Fail(System.Exception e) {
+            Done=true;
+            Success=false;
+            result=e.Message;
+            Drive?.Hold();
+            csv?.Dispose();
+            Debug.LogException(e);
+        }
+        public void Frame() {
+            if(!observer) return;
+            if(!FollowCamera) {
+                observer.transform.SetPositionAndRotation(overview,view);
+                return;
+            }
+            var f=Vector3.ProjectOnPlane(Drive.Rear.forward,Vector3.up).normalized;
+            var target=Drive.Rear.position+f*2.65f+Vector3.up*.96f;
+            observer.transform.position=target+Vector3.Cross(Vector3.up,f)*9.5f+Vector3.up*5.2f+f*2.25f;
+            observer.transform.LookAt(target);
+        }
+
+        void LateUpdate() => Frame();
+
+        void OnGUI() {
+            if(last==null) return;
+            if(GUI.Button(new Rect(16,142,154,32),FollowCamera?"View yard":"Follow vehicle")) FollowCamera=!FollowCamera;
+            if(!Done && GUI.Button(new Rect(174,142,167,32),"STOP")) EmergencyStop=true;
+            GUI.Box(new Rect(16,16,325,122),"S02   /   H03      SHANTUI     •     ROS 2");
+            GUI.Label(new Rect(30,45,300,90),
+                $"Pass {last.cycle}/3    {last.stage}      {Tick*.01:F1} s\n"+
+                $"Payload {last.estimate:F0} kg     H03 {Hopper.Kg:F0} kg\n"+
+                $"LPV-MPC {last.solves}    Delivered {last.delivered}\n{result}");
+        }
+        void OnDisable() {
+            if(sim) {
+                sim.StepCallbacks.PreStepForward-=Step;
+                sim.ContactCallbacks.Remove(Contact);
+            }
+            if(threads>0) agx.agxSWIG.setNumThreads(threads);
+            if(Drive && Drive.Ready && Drive.Waist && Drive.Waist.Native!=null) Drive.Hold();
+            csv?.Dispose();
+            if(worker!=null) {
+                try {
+                    if(!worker.HasExited) {
+                        worker.StandardInput.Close();
+                        if(!worker.WaitForExit(1000)) worker.Kill();
+                    }
+                } finally {worker.Dispose();}
+            }
+        }
+    }
+}

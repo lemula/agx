@@ -1,4 +1,49 @@
-# 山推电缸装载机 · S02 干砂铲取试验
+# 山推电缸装载机 · 从 S02 干砂舱到 H03 固定料斗
+
+**运行三斗演示**　使用本机 ROS 2 Jazzy 和已授权的 AGX，在 Unity 2022.3.62f3 中打开 **Tools → Shantui Yard → Open ROS 2 haul** 或双击 [ShantuiYardDemo.unity](Scenes/ShantuiYardDemo.unity)，切换到 Game 并点击 Play。面板显示作业状态、料斗净重、求解次数和通过复核的斗数。用 **View yard / Follow vehicle** 切换视角。**STOP** 锁存停车，重新进入 Play 才能开始新任务。
+
+首次使用或改动 ROS 源码后，在本目录运行 `bash ROS2/test.sh` 进行构建和测试。仅构建可用 `bash ROS2/build.sh`。首次 Play 检测不到安装目录时会自动构建。依赖、替换算法的方法和实机接口见 [ROS 2 工作区说明](ROS2/README.md)。
+
+### 控制流程
+
+1. 从空斗、空料斗开始，依次选择 S02 的三条取料线，中心 X 为 0.05、−1.70、1.70 m。每次重新扫描坡脚，至少三列测距有效才能接近。接触后根据举升阻力、轮滑和进尺协调进给、举升及卷斗。退出料堆，静止采样 1 s，用双举升缸力估重。全程不补砂、不重置砂面。
+2. 根据实际退离位置与下一条取料线规划 V 形路线。车辆倒车、停稳换向，再前进至料斗前。轨迹跟踪由 LPV-MPC 完成，100 Hz 更新反馈，常规求解周期 0.2 s，预测 10 步。进入砂堆后由铲装律接管进给，运输阶段不执行切入控制。
+3. 固定料斗 H03 的进料侧中心在 Unity 平面 (X, Z) = (12.8, −7.8) m，内口宽 4.2 m、深 3.2 m，口沿高 1.45 m。车辆对正后举升，低速直进，停车翻斗、回收、退离，再降臂。复核料斗支承反力增量和空斗估重，满足条件才记一斗。前两斗返回 S02，第三斗在 H03 外停车。料斗净重超过 3150 kg 或剩余高度小于 0.26 m 时禁止开始下一斗。
+
+控制逻辑分为接口、感知、规划、LPV-MPC、铲装和任务编排六个 ROS 2 功能包，算法库组合在一个控制节点内。[Unity 驱动](Runtime/YardDriver.cs) 经独立桥接节点收发带序号的测量与指令。**验证范围为固定工位与清空的通道**。使用理想后轴定位、坡面射线和简化料位测量，尚未接入实车 CAN、激光雷达或相机定位避障。独立控制节点默认未使能，实机需完成驱动接入、参数标定、独立急停与断链制动验证及硬件在环试验。
+
+### Unity + AGX 三斗验收
+
+| 斗次 | 离堆载砂量（含堆尖） | H03 称重净增 | H03 内颗粒净增 | 入料率 | 卸后斗内残留 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [第一斗](Reports/haul_tip1.png) | 1011.99 kg | 997.01 kg | 997.01 kg | 98.52% | 0.00 kg |
+| [第二斗](Reports/haul_tip2.png) | 1008.06 kg | 998.15 kg | 998.17 kg | 99.02% | 0.00 kg |
+| [第三斗](Reports/haul_tip3.png) | 937.19 kg | 926.14 kg | 926.18 kg | 98.82% | 0.00 kg |
+
+三斗称重净增合计 **2921.30 kg**，比离堆统计总量少 35.94 kg。称重净增取每斗卸料稳定窗口均值减去翻斗前读数，末帧滤波读数为 2920.94 kg。料斗只在空载启动时去皮一次。[独立复核](Python/check_haul.py) 另按斗刃附近的颗粒和料斗内的颗粒统计质量，不将颗粒质量送入控制器。AGX 原生斗腔读数不包含全部堆尖，不能与总载砂量相加。面板上的 Payload 来自电缸力估算，不能代替料斗称重。
+
+验收要求每斗原生斗腔留砂至少 600 kg，料斗称重和颗粒净增均在离堆载砂量的 90%–103% 内，卸后残留至多 5%。检查靠斗横向偏差、航向、斗刃与斗底采样点净空、各段换向停稳、求解次数和末端停车。两次同配置仿真（有画面与无画面）生成的 CSV 逐字节一致。全程 221.93 s，求解 728 次，往返运输段后轴横向误差均方根 3.13 cm、绝对峰值 10.29 cm，未检测到车辆与挡墙或料斗接触。调参期间另有一次 Unity 原生进程崩溃，调用栈涉及 FMOD，未计入结果。无画面复测仅在临时工程中禁用音频。
+
+![三斗实测轨迹、质量及横向误差](Reports/haul.png)
+
+[验收报告](Reports/haul.json) · [采样记录](Reports/haul.csv) · [载砂运输](Reports/haul_loaded.png) · [卸料后停车](Reports/haul_parked.png)
+
+### 重跑与复核
+
+在本目录执行 `python3 -B Python/check_haul.py` 可直接复核随附记录。重跑仿真时，Unity 默认将 CSV 写到项目的 `Library/ShantuiYard/haul.csv`，每 5 个物理步及阶段切换时记录一次。以下命令从未被编辑器占用的 Unity 工程根目录执行。需要截图时移除 `-nographics`，设置 `YARD_CAPTURE=1` 并使用新的输出前缀。
+
+```bash
+export UNITY="$HOME/Unity/Hub/Editor/2022.3.62f3/Editor/Unity"
+YARD_OUTPUT="$PWD/Library/ShantuiYard/haul" \
+  "$UNITY" -batchmode -nographics -noaudio -projectPath "$PWD" \
+  -executeMethod ShantuiYard.Editor.YardTrial.Run -logFile "$PWD/Library/yard.log"
+python3 -B Assets/control/ShantuiYard/Python/check_haul.py Library/ShantuiYard/haul.csv \
+  --output Library/ShantuiYard/haul.json
+```
+
+## 单舱回砂对照试验（保留）
+
+以下说明只适用于原有的 `ShantuiDrySand` 场景。该场景可单独比较铲装策略，不向 H03 运料。
 
 在 Unity 2022.3.62f3 的 **Tools → Shantui Yard → Open dry sand trial** 打开 [ShantuiDrySand.unity](Scenes/ShantuiDrySand.unity)，切至 Game，点击 Play。在层级面板选择 `S02 | Shantui scoop trial`，在 Play 前设置 Sand Mission 的三个选项。
 
@@ -16,7 +61,7 @@
 
 [接近料堆](Reports/visual_approach.png) · [切入并开始收斗](Reports/visual_cut.png)
 
-## 替换算法
+### 替换单舱算法
 
 四个接口均由普通 C# 类实现。场景组件只连接输入、控制、底层驱动和日志，不要求给每个算法挂一个 Unity 组件。只用一种跟踪器和一种铲装策略，均在启动时选择。
 
@@ -72,7 +117,7 @@ python3 -B Assets/control/ShantuiYard/Python/check_trial.py Library/ShantuiYard/
 - `SHANTUI_CAPTURE=1` 配合移除 `-nographics` 保存第一轮接近、切入、保料三个阶段的 Unity 渲染画面。重建场景才需 `SHANTUI_BUILD=1`，会覆盖本目录下生成的场景和材质。
 - 直接运行 `python3 -B Assets/control/ShantuiYard/Python/check_trial.py` 复核随附报告。验证脚本仅使用 Python 标准库。
 
-## Unity 仿真结果
+### 单舱 Unity 仿真结果
 
 在 Unity 2022.3.62f3 的独立工程副本中，以 0.01 s 步长运行 AGX。表中每斗质量取退离停车后 100 个物理步的 AGX 斗内质量均值。时间包含重新定位和前两次回砂。
 

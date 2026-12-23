@@ -1,0 +1,89 @@
+"""Fixed S02/H03 manoeuvre. Horizontal map axes (x,z), yaw CCW from +x."""
+from dataclasses import dataclass
+from math import pi
+import numpy as np
+
+
+@dataclass(frozen=True)
+class Leg:
+    """Rear-axle arc length in travel order, and [x,z,yaw,gamma] samples."""
+    s: np.ndarray
+    states: np.ndarray
+    forward: bool
+
+    def at(self, distance):
+        return np.stack([np.interp(distance, self.s, col)
+                         for col in self.states.T], axis=-1)
+
+
+def _bend(start, angle, direction):
+    """Integrate dpsi = ds sin(g)/D - Lf dg/D with linear hinge transitions."""
+    lf, lr = 1.17, 1.48
+    ramp, peak = 2.1, .35
+
+    def k(g):
+        return np.sin(g) / (lf + lr * np.cos(g))
+
+    # The signed steering-rate term integrates to zero over a full bend.
+    r = np.linspace(0., peak, 201)
+    turn = ramp * k((r[1:] + r[:-1]) * .5).mean()
+    length = 2*ramp + (angle - 2*turn) / k(peak)
+    s = np.linspace(0., length, int(np.ceil(length/.01))+1)
+    g = -direction*peak*np.minimum(1., np.minimum(s, length-s)/ramp)
+    mid = .5 * (g[:-1] + g[1:])
+    ds = direction*np.diff(s)
+    dyaw = ds*k(mid) - lf*np.diff(g)/(lf+lr*np.cos(mid))
+    yaw = start[2] + np.r_[0., dyaw.cumsum()]
+    heading = .5*(yaw[:-1]+yaw[1:])
+    x = start[0] + np.r_[0., (ds*np.cos(heading)).cumsum()]
+    z = start[1] + np.r_[0., (ds*np.sin(heading)).cumsum()]
+    return np.column_stack((x, z, yaw, g))
+
+
+def _leg(start, samples, end, forward):
+    def between(a, b):
+        n = int(np.ceil(np.linalg.norm(a[:2]-b[:2])/.01))
+        return np.linspace(a, b, n+1)
+
+    poses = np.vstack((between(start, samples[0])[:-1], samples,
+                       between(samples[-1], end)[1:]))
+    s = np.r_[0., np.linalg.norm(np.diff(poses[:, :2], axis=0), axis=1).cumsum()]
+    return Leg(s, poses, forward)
+
+
+def plan(outbound=True, entry_z=-4.1, lane_x=.05):
+    """Two signed legs separated by a full stop. Reproject the weighed start on S02."""
+    if not np.isfinite(entry_z) or not -6.8 <= entry_z <= -2.0:
+        raise ValueError("Departure outside reserved S02 lane")
+    if not -1.7 <= lane_x <= 1.70:
+        raise ValueError("Cut outside tested bay corridor")
+    start = np.array([lane_x, entry_z if outbound else -5.58, pi/2, 0.])
+    dock = np.array([7., -7.8, 0., 0.])
+    split = .58 + .05 * (lane_x-.05)
+    reverse = _bend(start, split, -1)
+    forward = _bend(reverse[-1], pi/2-split, 1)
+    # Slide the cusp along the entry lane; leave a straight segment before lifting.
+    dz = dock[1]-forward[-1, 1]
+    if dz >= 0. or dock[0]-forward[-1, 0] < 1.0:
+        raise ValueError("Insufficient straight section")
+    reverse[:, 1] += dz
+    forward[:, 1] += dz
+    cusp = reverse[-1]
+    if outbound:
+        return _leg(start, reverse, cusp, False), _leg(cusp, forward, dock, True)
+    return _leg(dock, forward[::-1], cusp, False), _leg(cusp, reverse[::-1], start, True)
+
+
+def lane(remaining, limit, taper, minimum):
+    """Replan 10 signed speed samples every solve for a short, straight motion."""
+    if not np.isfinite([remaining, limit, taper, minimum]).all() or not (
+            0 <= minimum <= limit <= 2 and taper > 0):
+        raise ValueError("Invalid lane limits")
+    distance = abs(remaining)
+    speeds = np.zeros(10)
+    for i in range(len(speeds)):
+        if distance <= 0:
+            break
+        speeds[i] = min(limit, max(minimum, distance*taper))
+        distance -= speeds[i]*.2
+    return speeds if remaining >= 0 else -speeds

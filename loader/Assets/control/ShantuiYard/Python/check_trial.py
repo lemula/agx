@@ -53,7 +53,9 @@ def verify(path):
 
 
 if __name__ == '__main__':
-    paths = [Path(p) for p in sys.argv[1:]] or sorted((Path(__file__).resolve().parents[1]/'Reports').glob('*.json'))
-    require(paths, 'No reports')
+    reports = Path(__file__).resolve().parents[1] / 'Reports'
+    # The S02-to-H03 haul has a separate trace format and check_haul.py.
+    paths = [Path(p) for p in sys.argv[1:]] or [
+        reports / f'{name}.json' for name in ('empty', 'fixed', 'lpv', 'straight')]
     for source in paths:
         verify(source)

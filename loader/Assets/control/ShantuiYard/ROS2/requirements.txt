@@ -1,0 +1,2 @@
+# ROS 2 Jazzy on Ubuntu 24.04. Use the system numpy/scipy alongside ROS.
+osqp==1.0.5

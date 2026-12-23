@@ -1,0 +1,3 @@
+#!/usr/bin/python3
+from shantui_yard.node import main
+main()

@@ -1,0 +1,23 @@
+# The driver must reject stale ticks and hold on missing commands.
+builtin_interfaces/Time stamp
+uint64 tick
+float64 speed
+float64 rate
+float64 lift
+float64 curl
+bool hold
+bool done
+bool success
+uint8 cycle
+uint8 delivered
+string stage
+string reason
+bool request_scan
+float64 estimate
+float64 hopper_gain
+float64 slip
+float64 advance
+float64 error
+float64 ref_x
+float64 ref_y
+uint32 solves

@@ -44,7 +44,16 @@ namespace ShantuiYard
 
         static float Scan(TerrainCollider surface, Transform front, Vector3 edge)
         {
-            var ranges=new List<float>(5);
+            var ranges=new List<float>(Ranges(surface,front,edge));
+            ranges.RemoveAll(x => x<0);
+            if(ranges.Count<3) return float.NaN;
+            ranges.Sort();
+            return ranges[ranges.Count/2];
+        }
+
+        public static float[] Ranges(TerrainCollider surface, Transform front, Vector3 edge)
+        {
+            var ranges=new[]{-1f,-1f,-1f,-1f,-1f};
             var f=Vector3.ProjectOnPlane(front.forward,Vector3.up).normalized;
             var lateral=Vector3.Cross(Vector3.up,f);
             var mount=front.position+Vector3.up*1.96f+f*.55f;
@@ -60,12 +69,10 @@ namespace ShantuiYard
                     float distance=Vector3.Dot(diff,f);
                     if(distance<.12f || diff.y<.075f) {consecutive=0;continue;}
                     if(consecutive++==0) candidate=distance-.18f;
-                    if(consecutive>=3) {ranges.Add(candidate);break;}
+                    if(consecutive>=3) {ranges[i+2]=candidate;break;}
                 }
             }
-            if(ranges.Count<3) return float.NaN;
-            ranges.Sort();
-            return ranges[ranges.Count/2];
+            return ranges;
         }
     }
 }
