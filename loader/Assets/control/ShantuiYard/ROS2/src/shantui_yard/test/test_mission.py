@@ -129,3 +129,14 @@ def test_weighing_restarts_after_motion_and_rejects_unstable_platform():
         m.hopper_kg = 850. if i % 2 else 950.
         mission.update(m, cmd)
     assert cmd.delivered == 0 and cmd.stage == 'Verify'
+
+
+def test_indoor_hopper_id_is_mandatory_before_lift():
+    mission, m, cmd = rig()
+    mission.indoor = True
+    m.hopper_id = ''
+    mission.update(m, cmd)
+    mission.stage = 'Raise'
+    with pytest.raises(RuntimeError, match='hopper ID'):
+        mission.update(m, cmd)
+    assert mission.lift == CARRY[0]

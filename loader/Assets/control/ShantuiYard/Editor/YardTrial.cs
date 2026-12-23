@@ -64,7 +64,12 @@ namespace ShantuiYard.Editor
 
         public static void Run() {
             if(!Application.isBatchMode) throw new InvalidOperationException("Batch only");
-            if(!File.Exists(Scene)||Environment.GetEnvironmentVariable("YARD_BUILD")=="1") Build();
+            if(Environment.GetEnvironmentVariable("YARD_INDOOR")=="1") {
+                if(!File.Exists(IndoorBuilder.Scene)||Environment.GetEnvironmentVariable("YARD_BUILD")=="1")
+                    IndoorBuilder.Build();
+                else EditorSceneManager.OpenScene(IndoorBuilder.Scene);
+            }
+            else if(!File.Exists(Scene)||Environment.GetEnvironmentVariable("YARD_BUILD")=="1") Build();
             else EditorSceneManager.OpenScene(Scene);
             SessionState.SetBool(Active,true);
             Application.runInBackground=true;
@@ -93,6 +98,23 @@ namespace ShantuiYard.Editor
             }
         }
 
+        // Keep simulating after the controller latches hold. Never feed test geometry to ROS.
+        static void CheckBraking(YardDriver job, Simulation sim, bool capture)
+        {
+            using(var log=new StreamWriter(job.Output+"_braking.csv")) {
+                log.WriteLine("tick,speed_mps,pallet_x,lip_z,gap_z_m");
+                for(int i=0;i<130;i++) {
+                    job.Rig.MovePallet(job.Tick+i);
+                    sim.DoStep();
+                    var a=job.Rig.TestCrate;
+                    float z=job.Shovel.CuttingEdge.Center.z;
+                    float gap=a.position.z-.5f*a.lossyScale.z-z;
+                    log.WriteLine(FormattableString.Invariant($"{job.Tick+i},{job.Drive.Speed:F5},{a.position.x:F4},{z:F4},{gap:F4}"));
+                }
+            }
+            if(capture) Capture(job,"braked");
+        }
+
         static void OnState(PlayModeStateChange state) {
             if(state!=PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Active,false)) return;
             SessionState.EraseBool(Active);
@@ -115,11 +137,19 @@ namespace ShantuiYard.Editor
                             previous=job.Stage;
                             if(job.Stage=="Tip" && job.Drive.Bucket.Position<-.119f && !File.Exists(job.Output+"_tip"+tips+".png"))
                                 Capture(job,"tip"+tips);
+                            if(steps==10 && job.Rig) {
+                                job.FollowCamera=false;
+                                Capture(job,"hall");
+                                job.FollowCamera=true;
+                            }
                             if(steps==2100) Capture(job,"loaded");
+                            if(job.Done && !job.Success) Capture(job,"stop");
                             if(job.Success) Capture(job,"parked");
                         }
                         if(!job.Done && steps<42000) return;
                         EditorApplication.update-=run;
+                        if(job.Done && !job.Success && job.Rig && job.Rig.BlockRoute)
+                            CheckBraking(job,sim,capture);
                         EditorApplication.Exit(job.Success?0:1);
                     } catch(System.Exception e) {
                         Debug.LogException(e);

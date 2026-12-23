@@ -55,7 +55,7 @@ def plan(outbound=True, entry_z=-4.1, lane_x=.05):
     """Two signed legs separated by a full stop. Reproject the weighed start on S02."""
     if not np.isfinite(entry_z) or not -6.8 <= entry_z <= -2.0:
         raise ValueError("Departure outside reserved S02 lane")
-    if not -1.7 <= lane_x <= 1.70:
+    if not -2.6 <= lane_x <= 2.60:
         raise ValueError("Cut outside tested bay corridor")
     start = np.array([lane_x, entry_z if outbound else -5.58, pi/2, 0.])
     dock = np.array([7., -7.8, 0., 0.])
@@ -64,7 +64,7 @@ def plan(outbound=True, entry_z=-4.1, lane_x=.05):
     forward = _bend(reverse[-1], pi/2-split, 1)
     # Slide the cusp along the entry lane; leave a straight segment before lifting.
     dz = dock[1]-forward[-1, 1]
-    if dz >= 0. or dock[0]-forward[-1, 0] < 1.0:
+    if dz >= 0. or dock[0]-forward[-1, 0] < .60:
         raise ValueError("Insufficient straight section")
     reverse[:, 1] += dz
     forward[:, 1] += dz

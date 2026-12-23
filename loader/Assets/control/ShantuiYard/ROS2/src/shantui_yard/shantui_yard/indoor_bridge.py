@@ -1,0 +1,118 @@
+"""Unity transport, SI sensor simulation and lockstep ROS 2 executor."""
+import base64
+import json
+import math
+import os
+import sys
+import time
+import cv2
+import numpy as np
+import rclpy
+from rclpy.executors import SingleThreadedExecutor
+from sensor_msgs.msg import Image, PointCloud2, PointField, LaserScan, Imu
+from shantui_interfaces.msg import YardState, YardCommand
+from .node import Controller
+from .fusion import Fusion, CHANNELS, IMAGE, DEPTH
+
+
+def unpack(packet):
+    """Decode compact wire frames into standard ROS messages."""
+    t = packet['tick']
+    m = YardState(tick=t, enabled=packet['enabled'], valid=packet['valid'], stop=packet['stop'])
+    for name in ('wheel_speed','gamma','lift','curl','split','left_n','right_n',
+                 'curl_n','lip_height','heel_height','reach','hopper_kg'):
+        setattr(m, name, float(packet[name]))
+    m.stamp.sec, part = divmod(t, 100)
+    m.stamp.nanosec = part*10_000_000
+    gyro = Imu()
+    gyro.angular_velocity.z = float(packet['gyro'])
+    gyro.orientation_covariance[0] = -1.
+    gyro.linear_acceleration_covariance[0] = -1.
+    frames = {'imu':gyro}
+    decode = base64.b64decode
+    if packet.get('laser'):
+        r = LaserScan(angle_min=0.,angle_increment=math.pi/360, angle_max=719*math.pi/360,
+                      range_min=.25,range_max=90.,scan_time=.1)
+        r.ranges.frombytes(decode(packet['laser']))
+        frames['scan'] = r
+    if packet.get('cloud'):
+        data = decode(packet['cloud'])
+        fields = [PointField(name=name,offset=i*4,datatype=PointField.FLOAT32,count=1)
+                  for i,name in enumerate('xyz')]
+        points = PointCloud2(height=1,width=len(data)//12,fields=fields,point_step=12,
+                             row_step=len(data),is_dense=True)
+        points.data.frombytes(data)
+        frames['points'] = points
+    if packet.get('rgb'):
+        bgr = cv2.imdecode(np.frombuffer(decode(packet['rgb']), np.uint8), cv2.IMREAD_COLOR)
+        rgb = Image(width=480,height=320,step=1440,encoding='rgb8')
+        rgb.data.frombytes(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).tobytes())
+        frames[IMAGE] = rgb
+    if packet.get('depth'):
+        depth = Image(width=62,height=82,step=248,encoding='32FC1')
+        depth.data.frombytes(np.frombuffer(decode(packet['depth']),'<f4').reshape(82,62)[::-1].tobytes())
+        frames[DEPTH] = depth
+    for k, msg in frames.items():
+        msg.header.stamp = m.stamp
+        msg.header.frame_id = {IMAGE:'front_optical', DEPTH:'hopper_optical',
+                               'scan':'lidar_level', 'imu':'imu_link'}.get(k,'rear_ground')
+    return m, frames
+
+
+def main():
+    rclpy.init(args=[])
+    ns = '/simulation/yard_' + str(os.getpid())
+    driver = rclpy.create_node('unity', namespace=ns)
+    fusion = Fusion(ns)
+    ctrl = Controller(ns, simulation=True, indoor=True)
+    executor = SingleThreadedExecutor()
+    for node in (driver,fusion,ctrl):
+        executor.add_node(node)
+    replies = []
+    tx = {name:driver.create_publisher(msg,name,1) for name,msg in CHANNELS.items()}
+    rx = driver.create_subscription(YardCommand, 'command', replies.append, 1)
+
+    def wait(done, timeout):
+        until = time.monotonic()+timeout
+        while not done():
+            executor.spin_once(timeout_sec=.02)
+            if time.monotonic() > until:
+                raise TimeoutError('ROS 2 sensor or control deadline')
+
+    try:
+        wait(lambda: rx.get_publisher_count() and fusion.state.get_subscription_count() and
+             all(pub.get_subscription_count() for pub in tx.values()),5.)
+        fields = [k for k in YardCommand.get_fields_and_field_types() if k != 'stamp']
+        print('ready', flush=True)
+        stage = 'Start'
+        for raw in sys.stdin:
+            packet = json.loads(raw)
+            try:
+                m, frames = unpack(packet)
+                for k, msg in frames.items():
+                    tx[k].publish(msg)
+                wait(lambda: all(fusion.times.get(k) == m.tick for k in frames), 1.)
+                fusion.process(m, stage)
+                wait(lambda: replies,.75)
+                cmd = replies.pop()
+                if cmd.tick != m.tick or replies:
+                    raise RuntimeError('Mismatched command sequence')
+            except Exception as e:
+                cmd = YardCommand(tick=packet['tick'], stage='Fault', done=True, hold=True,
+                                  reason=f'{type(e).__name__}: {e}', cycle=ctrl.mission.cycle,
+                                  delivered=ctrl.mission.delivered)
+            stage = cmd.stage
+            result = {k:getattr(cmd,k) for k in fields}
+            result.update(fusion.diagnostics())
+            print(json.dumps(result, allow_nan=False), flush=True)
+            if cmd.done:
+                break
+    finally:
+        executor.shutdown()
+        for node in (driver, fusion, ctrl):
+            node.destroy_node()
+        rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()

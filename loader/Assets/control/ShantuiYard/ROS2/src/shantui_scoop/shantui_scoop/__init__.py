@@ -36,6 +36,7 @@ class Scoop:
         self.sensor = sensor if sensor is not None else SandSensor()
         self.lift, self.curl = lift, curl
         self.stage, self.done = 'Lower', False
+        self.follow_grade = False
         self.elapsed = self.ticks = self.dwell = self.overload = self.stall = 0
         self.advance = self.estimate = self.slip = self.force = self.resistance = 0.
         self.speed = self.position = self.tare = self.weight_sum = 0.
@@ -108,6 +109,14 @@ class Scoop:
                 return 0.
         return clip(feed, 0., .45)
 
+    def _clearance(self, m, gap):
+        # A rear tyre crossing a loose grain pitches the lip down. Raise
+        # during transfer and follow measured height back to the low cut.
+        target = .047 + .103 * clip((gap-.27)/.75)
+        error = target - min(m.lip_height, m.heel_height)
+        correction = clip(error * 1.45, -.055, .085)
+        self.lift = clip(self.lift + DT * correction, CUT[0], -.018)
+
     def step(self, m):
         if self.done:
             return (0., 0., *CARRY)
@@ -126,12 +135,22 @@ class Scoop:
             self._change('Approach')
         elif self.stage == 'Approach':
             gap = self.toe - self.lip
+            if self.follow_grade:
+                self._clearance(m, gap)
             v, w = self._track(m, gap, .83, .7, .41)
             if gap < .78:
                 self._change('Probe')
         elif self.stage == 'Probe':
+            if self.follow_grade:
+                self._clearance(m, self.toe-self.lip)
             v = .41
-            if self._stable(self.force > self.tare + 4400. or self.slip > .2, 8):
+            # A wheel crossing spilled grains can produce an early load spike.
+            # Require both the lidar toe band and sustained contact, with
+            # a separate stop for large resistance before the expected face.
+            early = self.lip < self.toe - .11
+            if early and (self.force > self.tare + 42000. or self.slip > .65):
+                raise RuntimeError("Unexpected resistance before the measured pile")
+            if self._stable(not early and (self.force > self.tare + 4400. or self.slip > .2), 8):
                 if abs(self.lip - self.toe) > .82:
                     raise RuntimeError("Contact outside scanned face")
                 self.contact_lip, self.contact_rear = self.lip, self.position

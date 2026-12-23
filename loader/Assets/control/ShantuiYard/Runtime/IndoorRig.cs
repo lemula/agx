@@ -1,0 +1,169 @@
+using System;
+using System.IO;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ShantuiYard
+{
+    // Simulation side only. The local sensor messages never carry map position or a target name.
+    public sealed class IndoorRig : MonoBehaviour
+    {
+        public Transform Mast;
+        public Camera Front, Overhead;
+        public Shader RangeShader;
+        public Transform TestCrate;
+        public bool BlockRoute;
+        public bool WrongTag;
+        public Renderer Destination;
+        public Material WrongMaterial;
+        readonly System.Random noise = new System.Random(1173);
+        readonly float[] ring = new float[720];
+        readonly float[] returns = new float[3*(360*15+161*105)];
+        readonly float[] slopes = {8,12,16,19,22,25,28,31,35,39,43,48,53,59,65};
+        readonly byte[] bytes = new byte[3*(360*15+161*105)*4];
+        const int Lidars=(1<<22)|(1<<23)|(1<<0);
+        Texture2D color, depth;
+        RenderTexture view, distance;
+        AGXUnity.RigidBody body;
+        int scans, lifts;
+        string previous;
+        bool save;
+        public Texture Preview => view;
+        public Transform Hall;
+        public void Begin(YardDriver job)
+        {
+            if(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)
+                throw new InvalidOperationException("Indoor rig needs a GPU. Remove -nographics.");
+            if(!RangeShader || !RangeShader.isSupported) throw new InvalidOperationException("Missing depth pass");
+            body=job.Drive.Rear.GetComponentInParent<AGXUnity.RigidBody>();
+            save=Environment.GetEnvironmentVariable("YARD_CAPTURE")=="1";
+            BlockRoute |= Environment.GetEnvironmentVariable("YARD_CRATE")=="1";
+            TestCrate.gameObject.SetActive(BlockRoute);
+            if(WrongTag || Environment.GetEnvironmentVariable("YARD_WRONG")=="1")
+                Destination.sharedMaterial=WrongMaterial;
+            color=new Texture2D(480,320,TextureFormat.RGB24,false);
+            depth=new Texture2D(62,82,TextureFormat.RFloat,false,true);
+            Front.targetTexture=view=new RenderTexture(480,320,24);
+            Overhead.targetTexture=distance=new RenderTexture(62,82,24,RenderTextureFormat.RFloat,RenderTextureReadWrite.Linear);
+            if(BlockRoute) MovePallet(0);
+            Physics.SyncTransforms();
+        }
+
+        // Negative test only: a laterally crossing pallet enters the approach lane.
+        public void MovePallet(int tick)
+        {
+            TestCrate.position=new Vector3(Mathf.Clamp(6.3f-.025f*tick,0,4.5f),.7f,.75f);
+            Physics.SyncTransforms();
+        }
+
+        float Jitter() => (float)((noise.NextDouble()+noise.NextDouble()+noise.NextDouble()-1.5)*.008);
+        string Packed(float[] data,int n)
+        {
+            Buffer.BlockCopy(data,0,bytes,0,n*4);
+            return Convert.ToBase64String(bytes,0,n*4);
+        }
+
+        int Fan(Vector3 origin,Vector3 f,Vector3 left,int n,float pitch,int count,float start,float step)
+        {
+            float angle=pitch*Mathf.Deg2Rad;
+            float c=Mathf.Cos(angle), down=-Mathf.Sin(angle);
+            for(int i=0;i<count;i++) {
+                float az=(start+i*step)*Mathf.Deg2Rad;
+                float x=c*Mathf.Cos(az), y=c*Mathf.Sin(az);
+                if(!Physics.Raycast(origin,x*f+y*left+down*Vector3.up,out var hit,34,Lidars,QueryTriggerInteraction.Ignore)) continue;
+                float r=hit.distance+Jitter();
+                returns[n++]=r*x;
+                returns[n++]=r*y;
+                returns[n++]=4.25f+r*down;
+            }
+            return n;
+        }
+
+        void Lidar(Vector3 f,Packet p,bool dense)
+        {
+            Vector3 left=Vector3.Cross(f,Vector3.up), origin=Mast.position;
+            for(int i=0;i<ring.Length;i++) {
+                float a=i*(Mathf.PI/360);
+                Vector3 dir=f*Mathf.Cos(a)+left*Mathf.Sin(a);
+                ring[i]=Physics.Raycast(origin,dir,out var hit,90,Lidars,QueryTriggerInteraction.Ignore)
+                    ? hit.distance+Jitter() : 0;
+            }
+            p.laser=Packed(ring,ring.Length);
+            int n=0;
+            foreach(float pitch in slopes) n=Fan(origin,f,left,n,pitch,360,0,1);
+            if(dense) for(int j=0;j<105;j++) n=Fan(origin,f,left,n,12+j*.35f,161,-40,.5f);
+            p.cloud=Packed(returns,n);
+        }
+
+        void Capture(Camera camera, Texture2D pixels, bool range)
+        {
+            var old=RenderTexture.active;
+            try {
+                if(range) camera.RenderWithShader(RangeShader,"");
+                else camera.Render();
+                RenderTexture.active=camera.targetTexture;
+                pixels.ReadPixels(new Rect(0,0,pixels.width,pixels.height),0,0,false);
+                pixels.Apply(false,false);
+            } finally { RenderTexture.active=old; }
+        }
+
+        [Serializable] sealed class Packet {
+            public int tick;
+            public float wheel_speed,gyro,gamma,lift,curl,split,left_n,right_n,curl_n,
+                         lip_height,heel_height,reach,hopper_kg;
+            public string laser,cloud,rgb,depth;
+            public bool stop,enabled=true,valid;
+        }
+
+        public string Observe(YardDriver job,ScoopSample m,string stage)
+        {
+            int tick=job.Tick;
+            if(BlockRoute) MovePallet(tick);
+            var rear=job.Drive.Rear;
+            var f=Vector3.ProjectOnPlane(rear.forward,Vector3.up).normalized;
+            bool source=stage=="Scan", target=stage=="Raise" && previous!="Raise";
+            bool detail=source||target;
+            bool uncovered=stage=="LowerClear" && previous!="LowerClear";
+            bool check=stage=="Verify" && previous!="Verify";
+            previous=stage;
+            // Virtual roll/pitch compensation. Only the sensor origin and rays use world transforms.
+            Mast.SetPositionAndRotation(rear.position+Vector3.up*3.66f,Quaternion.LookRotation(f,Vector3.up));
+            var drive=job.Drive;
+            var p=new Packet {
+                // AGX converts its angular velocity as a vector. Its y component is
+                // positive for +X towards +Z, the map's positive yaw convention.
+                tick=tick, gyro=body.AngularVelocity.y+Jitter()*.1f,
+                wheel_speed=-(drive.Wheels[2].GetCurrentSpeed()+drive.Wheels[3].GetCurrentSpeed())*drive.Radius*.5f,
+                gamma=m.Angle,lift=m.Lift,curl=m.Curl,split=m.LiftSplit,left_n=m.LeftN,right_n=m.RightN,
+                curl_n=m.CurlN,lip_height=m.LipHeight,heel_height=m.HeelHeight,reach=m.LipReach,
+                hopper_kg=job.Hopper.Kg,valid=tick<80||job.Hopper.Ready,stop=job.EmergencyStop
+            };
+            if(tick%10==0||detail) Lidar(f,p,detail);
+            if(tick%40==0||detail) {
+                Capture(Front,color,false);
+                byte[] frame=color.EncodeToJPG(92);
+                p.rgb=Convert.ToBase64String(frame);
+                if(save && (detail || tick==0))
+                    File.WriteAllBytes(job.Output+"_"+(source?"sand"+(++scans):target?"hopper"+(++lifts):"start")+".jpg",frame);
+            }
+            if(tick%25==0||detail||uncovered||check) {
+                Capture(Overhead,depth,true);
+                p.depth=Convert.ToBase64String(depth.GetRawTextureData());
+            }
+            var json=JsonUtility.ToJson(p);
+            if(save && (detail||check||uncovered))
+                File.WriteAllText(job.Output+"_frame_"+tick+".json",json);
+            return json;
+        }
+
+        void OnDestroy()
+        {
+            if(Front) Front.targetTexture=null;
+            if(Overhead) Overhead.targetTexture=null;
+            if(view) Destroy(view);
+            if(distance) Destroy(distance);
+            if(color) Destroy(color);
+            if(depth) Destroy(depth);
+        }
+    }
+}

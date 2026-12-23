@@ -70,3 +70,46 @@ def test_unstable_weighing_cannot_complete():
     with pytest.raises(RuntimeError, match="Insufficient load"):
         for _ in range(148):
             scoop.step(m)
+
+
+def test_spill_before_lidar_toe_does_not_initiate_curl():
+    s = Scoop(None)
+    s.stage = 'Probe'
+    s.toe, s.tare = 5.6, 46780.
+    m = measurement()
+    m.left_n = m.right_n = 29000.
+    for _ in range(40):
+        s.step(m)
+    assert s.force > s.tare + 4400 and s.stage == 'Probe'
+    s.position = .55
+    for _ in range(8):
+        s.step(m)
+    assert s.stage == 'Cut'
+
+
+def test_strong_early_resistance_stops_probe():
+    s = Scoop(None)
+    s.stage = 'Probe'
+    s.toe, s.tare = 5.6, 46780.
+    m = measurement()
+    m.left_n = m.right_n = 78000.
+    with pytest.raises(RuntimeError, match="resistance"):
+        for _ in range(30):
+            s.step(m)
+
+
+def test_grade_following_clears_debris_then_returns_to_cut():
+    m = measurement()
+    s = Scoop(None, lift=-.048, curl=-.035)
+    # Approximate local vertical linkage gain around the low cutting pose.
+    for gap, aim in [(1.5, .15), (.1, .047)]:
+        for _ in range(100):
+            m.lip_height = m.heel_height = .047 + 6.*(s.lift+.048)
+            previous = s.lift
+            s._clearance(m, gap)
+            assert abs(s.lift-previous) <= .00086
+        assert m.lip_height == pytest.approx(aim, abs=.002)
+    s.elapsed = 101
+    m.lip_height = .003
+    with pytest.raises(RuntimeError,match='Ground clearance'):
+        s.step(m)

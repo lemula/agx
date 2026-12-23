@@ -9,12 +9,14 @@ from shantui_perception import estimate_kg
 
 
 class Mission:
-    def __init__(self, tracker=None, route=plan, scoop=Scoop):
+    def __init__(self, tracker=None, route=plan, scoop=Scoop, indoor=False):
+        self.indoor = indoor
         self.tracker = tracker or Tracker()
         self.route, self.scoop_factory = route, scoop
         self.cycle, self.delivered = 1, 0
         # Spread three passes across the face. Rescan each lane before contact.
-        self.lanes = (.05, -1.70, 1.70)
+        # Keep the returning wheels off the central spill strip, with a clear bucket width.
+        self.lanes = (.05, -2.55, 2.55) if indoor else (.05, -1.70, 1.70)
         self.stage = 'Start'
         self.ticks = self.overload = self.dwell = 0
         self.gain = self.base = self.load = self.v = 0.
@@ -28,7 +30,9 @@ class Mission:
         self.window.clear()
 
     def _check(self, m):
-        if not m.enabled or not m.valid or not m.clear or m.stop or m.hopper_id != 'H03':
+        awaiting_id = self.indoor and self.stage in ('Start', 'Scoop', 'Seal', 'ExitBay', 'EnterDock')
+        if not m.enabled or not m.valid or not m.clear or m.stop or (
+                m.hopper_id != 'H03' and not (awaiting_id and not m.hopper_id)):
             raise RuntimeError('Drive permission, route clearance, feedback or hopper ID')
         if not all(isfinite(v) for v in (m.x, m.y, m.yaw, m.gamma, m.speed, m.wheel_speed,
                 m.lift, m.curl, m.split, m.left_n, m.right_n, m.curl_n, m.lip_height,
@@ -100,6 +104,8 @@ class Mission:
             if abs(m.x-self.lanes[self.cycle-1]) > .20 or abs(m.y+5.58) > .30 or abs(m.yaw-pi/2) > .07:
                 raise RuntimeError('S02 scan pose')
             self.fill = self.scoop_factory(self._scoop_lane, m.lift, m.curl)
+            if self.indoor and self.cycle > 1:
+                self.fill.follow_grade = True
             self.gain = 0.
             self._change('Scoop')
         if self.stage == 'Scoop':

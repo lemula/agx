@@ -1,5 +1,63 @@
 # 山推电缸装载机 · 从 S02 干砂舱到 H03 固定料斗
 
+## 室内传感器闭环演示
+
+在本目录运行 `bash ROS2/test.sh` 构建和测试 ROS 2 工作区。Unity 选择 **Tools → Shantui Yard → Open indoor perception**，或双击 [ShantuiIndoor.unity](Scenes/ShantuiIndoor.unity)。切到 Game 后点击 Play。右侧可看车载图像、定位质量、工位编号和料位。需要本机可用的图形设备、AGX 授权和 ROS 2 Jazzy。环境、话题、模块和设备接入方法见[室内感知说明](ROS2/INDOOR.md)。
+
+![室内厂房、分隔货舱、作业通道与固定敞口料斗](Reports/indoor_hall.png)
+
+厂房长 78 m、宽 48 m、檐高 10.5 m。六个货舱与一排六个敞口料斗分列作业区两侧，配有工位牌、门窗、桁架、护栏、车道线和排水沟。**本次作业固定使用 S02 和 H03**。S02 为 AGX 可变形干砂，H03 内口 4.2 × 3.2 m、口沿高 1.45 m，配称重支座及顶视深度相机。邻舱碎石等物料与其他料斗是静态场景，S06 预留。
+
+1. 利用已测四壁地图和已知起步区初始化，后轮转速和陀螺仪提供 100 Hz 预测，车顶水平激光每 100 ms 做点到直线配准。ROS 2 控制器只使用融合后的位姿和速度。仿真位姿、颗粒质量及旧测距值只用于记录和独立验收。
+2. 三次分别沿 X 为 0.05、−2.55、2.55 m 的取料线接近。每次重新识别 S02 的 ArUco 标牌和砂色，用密集点云拟合坡脚。先前落砂可能使后续切入提前，第二斗起按斗刃和斗底高度调整降臂。铲装控制器根据电缸反馈、轮滑和进尺协调推进行程、举升和卷斗。全程不补料、不重置砂面。
+3. 规划 V 形路线，LPV-MPC 跟踪前进和倒车段。举升前必须在同一采样时刻看见 H03 标牌并从点云确认料斗立面和边沿。对正后翻斗、退离，再复测料位和重量。第三斗复核通过后停车。点云进入制动范围、传感器超时或识别不符时锁存停车。
+
+### 三斗验收
+
+| 斗次 | 离堆载砂 | H03 称重净增 | 入料率 | 卸后残留 | 工位相机 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [第一斗](Reports/indoor_tip1.png) | 1013.18 kg | 994.70 kg | 98.18% | 0.00 kg | [S02](Reports/indoor_sand1.jpg) · [H03](Reports/indoor_hopper1.jpg) |
+| [第二斗](Reports/indoor_tip2.png) | 957.92 kg | 950.77 kg | 99.25% | 0.00 kg | [S02](Reports/indoor_sand2.jpg) · [H03](Reports/indoor_hopper2.jpg) |
+| [第三斗](Reports/indoor_tip3.png) | 838.50 kg | 825.32 kg | 98.43% | 0.00 kg | [S02](Reports/indoor_sand3.jpg) · [H03](Reports/indoor_hopper3.jpg) |
+
+同一次 Unity + AGX 仿真连续运行 **221.56 s**。三斗称重净增按每次卸后稳定窗口与翻斗前的差值求和，共 **2770.79 kg**。末帧秤读数 2770.66 kg，颗粒统计 2770.71 kg。顶视相机测得净空由 1.210 m 降至 0.747 m。卸料期间斗刃与斗底采样点相对口沿最小高度余量 0.686 m，未检测到车辆接触作业舱挡墙或 H03。
+
+LPV-MPC 求解 724 次。按真值复核运输段后轴横向误差，均方根 **3.18 cm**、绝对峰值 **18.41 cm**。融合定位平面误差均方根 1.06 mm、峰值 15.21 mm。该定位结果依赖规则墙面、已知起步区、固定噪声和同步仿真。激光未模拟粉尘、全部车身遮挡或每颗游离砂粒。作业依赖工位标牌，遇障停车，不自动绕行。实机仍需外参标定、时钟同步、CAN 驱动及独立制动验证。
+
+![三斗轨迹、称重、定位和跟踪误差](Reports/indoor.png)
+
+[验收 JSON](Reports/indoor.json) · [采样 CSV](Reports/indoor.csv) · [点云和深度图](Reports/indoor_scans.png) · [传感器样本](Reports/indoor_sensors.npz) · [运输](Reports/indoor_loaded.png) · [停车](Reports/indoor_parked.png)
+
+### 停车与拒绝卸料试验
+
+在 Play 前选择 `S02 to H03 | ROS 2 driver` 上的 Indoor Rig，单独启用以下选项。两项测试预期进入 Fault，批处理退出码为 1。每次测试都使用单独的输出前缀。
+
+- **Block Route** 或 `YARD_CRATE=1`。托盘以 2.5 m/s 横穿接近路线。1.70 s 时车辆以 0.5537 m/s 行驶，收到停车指令。随后继续运行 130 个 AGX 步，0.60 s 后车速保持在 0.025 m/s 以下，斗刃与托盘最小纵向间隔 0.809 m。[触发记录](Reports/indoor_obstacle.csv) · [制动记录](Reports/indoor_braking.csv) · [停车画面](Reports/indoor_braked.png)
+- **Wrong Tag** 或 `YARD_WRONG=1`。将目标图案换成 H04 的 14 号标记。36.18 s 时载砂车辆拒绝举升与卸料，H03 净增为零。[车载图像](Reports/indoor_wrong.jpg) · [停车记录](Reports/indoor_wrong.csv)
+
+调参时，侧线设在 ±1.85 m 的试验在第二斗入堆时停滞。侧线 ±2.35 m、运输速度上限 1.16 m/s、进尺阈值 1.21 m 的试验在第二次靠斗时横向偏差 10.92 cm，超过 10 cm 限制而停车。错牌测试期间有一次 Unity 原生进程崩溃，重跑后完成联锁验证。上述试验均未计入连续三斗结果。
+
+### 重跑室内场景
+
+直接验证随附数据时，在本目录执行 `python3 -B Python/check_indoor.py` 和 `/usr/bin/python3 -B Python/verify_sensors.py`。前者包含原有的物流、换向、净空和停车复核，后者从六张前视图、六帧点云和三帧深度重新计算工位观测，并复核两项停车试验。深度样本取自 Verify 初期，表面沉降会使其与每斗末帧读数略有不同。
+
+重跑时从未被编辑器占用的 Unity 工程根目录执行以下命令。每次要保存翻斗截图时使用新的输出前缀，已有同名翻斗截图会保留。保留图形设备，避免传入 `-nographics` 或 `-quit`。双显卡机器建议选用独立显卡。
+
+本次在独立工程副本中执行，关闭音频，并让副本中的 AGX 编辑器工具从副本自身解析包目录。原工程的 AGX 绑定和音频设置未改动。三个场景的验收记录分开保存。
+
+```bash
+export UNITY="$HOME/Unity/Hub/Editor/2022.3.62f3/Editor/Unity"
+export YARD_OUTPUT="$PWD/Library/ShantuiYard/indoor_$(date +%Y%m%d_%H%M%S)"
+YARD_CAPTURE=1 YARD_INDOOR=1 "$UNITY" -batchmode -noaudio -projectPath "$PWD" \
+  -executeMethod ShantuiYard.Editor.YardTrial.Run -logFile "$PWD/Library/indoor.log"
+python3 -B Assets/control/ShantuiYard/Python/check_indoor.py "$YARD_OUTPUT.csv" \
+  --output "$YARD_OUTPUT.json"
+```
+
+## 对照场景 · 直接反馈的 S02 → H03 铲运
+
+以下两节分别保留直接反馈铲运和单舱回砂的历史配置与验收记录。
+
 **运行三斗演示**　使用本机 ROS 2 Jazzy 和已授权的 AGX，在 Unity 2022.3.62f3 中打开 **Tools → Shantui Yard → Open ROS 2 haul** 或双击 [ShantuiYardDemo.unity](Scenes/ShantuiYardDemo.unity)，切换到 Game 并点击 Play。面板显示作业状态、料斗净重、求解次数和通过复核的斗数。用 **View yard / Follow vehicle** 切换视角。**STOP** 锁存停车，重新进入 Play 才能开始新任务。
 
 首次使用或改动 ROS 源码后，在本目录运行 `bash ROS2/test.sh` 进行构建和测试。仅构建可用 `bash ROS2/build.sh`。首次 Play 检测不到安装目录时会自动构建。依赖、替换算法的方法和实机接口见 [ROS 2 工作区说明](ROS2/README.md)。

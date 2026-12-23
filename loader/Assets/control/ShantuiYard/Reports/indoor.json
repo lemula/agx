@@ -1,0 +1,97 @@
+{
+  "passed": true,
+  "duration_s": 221.56,
+  "cycles": [
+    {
+      "cycle": 1,
+      "carried_kg": 1013.18,
+      "inner_kg": 860.33,
+      "receipt_percent": 98.18,
+      "scale_gain_kg": 994.7,
+      "particles_gain_kg": 994.7,
+      "residual_kg": 0.0,
+      "force_estimate_kg": 836.79,
+      "tip_lateral_m": 0.002,
+      "tip_yaw_deg": -0.061,
+      "lip_heel_margin_m": 0.686,
+      "s02_image_tick": 118,
+      "toe_m": 2.8841,
+      "h03_image_tick": 3618,
+      "face_m": 5.8036,
+      "center_m": -0.0018,
+      "free_height_m": 0.9525
+    },
+    {
+      "cycle": 2,
+      "carried_kg": 957.92,
+      "inner_kg": 837.48,
+      "receipt_percent": 99.25,
+      "scale_gain_kg": 950.77,
+      "particles_gain_kg": 950.78,
+      "residual_kg": 0.0,
+      "force_estimate_kg": 796.54,
+      "tip_lateral_m": 0.0004,
+      "tip_yaw_deg": -0.011,
+      "lip_heel_margin_m": 0.687,
+      "s02_image_tick": 8329,
+      "toe_m": 2.8742,
+      "h03_image_tick": 12124,
+      "face_m": 5.7976,
+      "center_m": -0.0007,
+      "free_height_m": 0.8539
+    },
+    {
+      "cycle": 3,
+      "carried_kg": 838.5,
+      "inner_kg": 743.65,
+      "receipt_percent": 98.43,
+      "scale_gain_kg": 825.32,
+      "particles_gain_kg": 825.23,
+      "residual_kg": 0.0,
+      "force_estimate_kg": 704.27,
+      "tip_lateral_m": 0.0068,
+      "tip_yaw_deg": -0.18,
+      "lip_heel_margin_m": 0.691,
+      "s02_image_tick": 16370,
+      "toe_m": 2.8734,
+      "h03_image_tick": 19665,
+      "face_m": 5.7988,
+      "center_m": -0.0053,
+      "free_height_m": 0.7471
+    }
+  ],
+  "final_scale_kg": 2770.66,
+  "final_particles_kg": 2770.71,
+  "solves": 724,
+  "lateral_rmse_m": 0.03178,
+  "peak_lateral_m": 0.18435,
+  "structure_contacts": 0,
+  "sensors": {
+    "scan": {
+      "observed_frames": 2221,
+      "peak_age_ms": 90
+    },
+    "cloud": {
+      "observed_frames": 2221,
+      "peak_age_ms": 90
+    },
+    "image": {
+      "observed_frames": 560,
+      "peak_age_ms": 370
+    }
+  },
+  "localization": {
+    "position_rmse_m": 0.00106,
+    "peak_position_m": 0.015213,
+    "heading_rmse_deg": 0.000636,
+    "peak_heading_deg": 0.004584,
+    "speed_rmse_mps": 0.023393,
+    "min_inliers": 388,
+    "peak_match_rmse_m": 0.004382
+  },
+  "truth_lateral_rmse_m": 0.031803,
+  "truth_peak_lateral_m": 0.184058,
+  "min_clearance_m": 0.8048,
+  "initial_free_height_m": 1.21,
+  "final_free_height_m": 0.7471
+}

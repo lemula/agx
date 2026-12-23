@@ -29,7 +29,7 @@ def test_straight():
         plan(entry_z=-20.)
 
 
-@pytest.mark.parametrize('lane_x', [-1.7, .05, 1.7])
+@pytest.mark.parametrize('lane_x', [-2.55, -2.35, -1.7, .05, 1.7, 2.35, 2.55])
 def test_shifted_entry(lane_x):
     outbound = plan(True, -4.3, lane_x)
     inbound = plan(False, -5.58, lane_x)

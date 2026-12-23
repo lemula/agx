@@ -7,11 +7,11 @@ from .mission import Mission
 
 
 class Controller(Node):
-    def __init__(self, namespace='/shantui', simulation=False):
+    def __init__(self, namespace='/shantui', simulation=False, indoor=False):
         super().__init__('yard_controller', namespace=namespace)
         self.sim = simulation
         self.armed = simulation or self.declare_parameter('armed', False).value
-        self.mission = Mission()
+        self.mission = Mission(indoor=indoor or self.declare_parameter('indoor', False).value)
         self.tx = self.create_publisher(YardCommand, 'command', 1)
         self.create_subscription(YardState, 'state', self.update, 1)
         self.last_tick = self.last_ns = self.last_rx = None

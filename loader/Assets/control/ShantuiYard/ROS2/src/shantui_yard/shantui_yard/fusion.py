@@ -1,0 +1,115 @@
+"""ROS 2 perception. The algorithm consumes only driver messages, never Unity transforms."""
+import math
+import numpy as np
+from rclpy.node import Node
+from sensor_msgs.msg import Image, PointCloud2, LaserScan, Imu
+from nav_msgs.msg import Odometry
+from shantui_interfaces.msg import YardState
+from shantui_perception.localization import Localization
+from shantui_perception.cloud import hazard, sand_ranges, hopper
+from shantui_perception.vision import placard, sand_color, headroom
+from shantui_perception import toe_range
+
+CHANNELS = {'scan': LaserScan, 'points': PointCloud2, 'camera/image_raw': Image,
+            'hopper/depth': Image, 'imu': Imu}
+IMAGE = 'camera/image_raw'
+DEPTH = 'hopper/depth'
+
+
+class Fusion(Node):
+    def __init__(self, ns):
+        super().__init__('indoor_perception', namespace=ns)
+        self.frames = {}
+        self.times = {}
+        for name, msg in CHANNELS.items():
+            self.create_subscription(msg, name, lambda data, k=name: self.receive(k, data), 1)
+        self.state = self.create_publisher(YardState, 'state', 1)
+        self.odom = self.create_publisher(Odometry, 'localization', 1)
+        self.loc = Localization()
+        self.marker = -1
+        self.clearance = 0.
+        self.toe = self.face = self.center = self.depth = 0.
+        self.level_tick = -100
+        self.destination = ''
+        self.last_stage = ''
+
+    def receive(self, channel, msg):
+        stamp = msg.header.stamp
+        self.times[channel] = stamp.sec*100+stamp.nanosec//10_000_000
+        self.frames[channel] = msg
+
+    def diagnostics(self):
+        l = self.loc
+        return dict(est_x=l.x, est_y=l.y, est_yaw=l.yaw, est_speed=l.speed,
+                    match_m=l.rmse if math.isfinite(l.rmse) else -1., inliers=l.inliers,
+                    scan_tick=self.times.get('scan',-1), cloud_tick=self.times.get('points',-1),
+                    image_tick=self.times.get(IMAGE,-1), marker=self.marker, toe_m=self.toe,
+                    face_m=self.face, center_m=self.center, clearance_m=self.clearance, depth_m=self.depth)
+
+    def process(self, m, stage):
+        t = m.tick
+        f, times = self.frames, self.times
+        for k, age in [('scan',15), ('points',15), (IMAGE,55), (DEPTH,35), ('imu',0)]:
+            if not 0 <= t-times.get(k,-100) <= age:
+                raise RuntimeError(k+' expired')
+        ring = f['scan'].ranges if times['scan'] == t else None
+        pose = self.loc.update(t, m.wheel_speed, f['imu'].angular_velocity.z, ring)
+        m.x, m.y, m.yaw = pose
+        m.speed = float(self.loc.speed)
+        odom = Odometry()
+        odom.header.stamp, odom.header.frame_id = m.stamp, 'map'
+        odom.child_frame_id = 'rear_axle'
+        odom.pose.pose.position.x, odom.pose.pose.position.y = m.x, m.y
+        odom.pose.pose.orientation.z = math.sin(.5*m.yaw)
+        odom.pose.pose.orientation.w = math.cos(.5*m.yaw)
+        odom.twist.twist.linear.x = m.speed
+        self.odom.publish(odom)
+
+        # The bucket obscures the overhead camera on the final approach. Retain the
+        # verified pre-lift capacity only for this single discharge and rescan on exit.
+        occluded = stage in ('Dock', 'Tip', 'RollBack', 'BackClear')
+        if times[DEPTH] == t and not occluded:
+            self.depth = headroom(np.frombuffer(f[DEPTH].data, '<f4').reshape(82,62))
+            self.level_tick = t
+        # After clearing the rim, do not reuse the pre-tip value. The sensor
+        # driver must trigger a fresh depth exposure before lowering starts.
+        if stage == 'LowerClear' and self.last_stage == 'BackClear' and self.level_tick != t:
+            raise RuntimeError('Missing post-discharge depth frame')
+        if t-self.level_tick > (1800 if occluded else 100):
+            raise RuntimeError('H03 level expired')
+        m.free_height = self.depth
+
+        scan = stage == 'Scan'
+        docking = stage == 'Raise' and self.last_stage != 'Raise'
+        if scan or docking:
+            if times[IMAGE] != t or times['points'] != t:
+                raise RuntimeError('Missing synchronized station observations')
+        if times[IMAGE] == t:
+            pixels = np.frombuffer(f[IMAGE].data, np.uint8).reshape(320,480,3)
+            self.marker = placard(pixels)
+        if times['points'] == t:
+            p = np.frombuffer(f['points'].data, '<f4').reshape(-1,3)
+            self.clearance = hazard(p, pose, m.speed, m.gamma, stage)
+            if self.clearance <= 0.:
+                raise RuntimeError(f'Obstacle in swept path: {self.clearance:.2f} m stopping margin')
+            if scan:
+                self.destination = ''
+                self.face = self.center = 0.
+                if self.marker != 2:
+                    raise RuntimeError(f'S02: invalid or ambiguous tag {self.marker}')
+                color = sand_color(pixels)
+                if color < .04:
+                    raise RuntimeError(f'S02: dry sand colour not confirmed ({color:.4f})')
+                m.scan = sand_ranges(p,m.reach)
+                self.toe = toe_range(m.scan)
+            if docking:
+                if self.marker != 13:
+                    raise RuntimeError(f'H03: invalid or ambiguous tag {self.marker}')
+                self.face, self.center = hopper(p)
+                if abs(self.face-5.8) > .22 or abs(self.center) > .20:
+                    raise RuntimeError('H03 measured docking pose outside tolerance')
+                self.destination = f'H{self.marker-10:02d}'
+        m.clear = self.clearance > 0.
+        m.hopper_id = self.destination
+        self.last_stage = stage
+        self.state.publish(m)
