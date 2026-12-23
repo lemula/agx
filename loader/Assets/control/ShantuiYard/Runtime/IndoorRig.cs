@@ -14,6 +14,10 @@ namespace ShantuiYard
         public Transform TestCrate;
         public bool BlockRoute;
         public bool WrongTag;
+        [Tooltip("Moving load crossing the transfer aisle. Disable for the clear-aisle baseline.")]
+        public bool CrossTraffic=true;
+        [Tooltip("Delayed start, then a second crossing in the opposite direction.")]
+        public bool ReturnTraffic=true;
         public Renderer Destination;
         public Material WrongMaterial;
         readonly System.Random noise = new System.Random(1173);
@@ -38,8 +42,18 @@ namespace ShantuiYard
             body=job.Drive.Rear.GetComponentInParent<AGXUnity.RigidBody>();
             save=Environment.GetEnvironmentVariable("YARD_CAPTURE")=="1";
             BlockRoute |= Environment.GetEnvironmentVariable("YARD_CRATE")=="1";
-            TestCrate.gameObject.SetActive(BlockRoute);
-            if(WrongTag || Environment.GetEnvironmentVariable("YARD_WRONG")=="1")
+            WrongTag |= Environment.GetEnvironmentVariable("YARD_WRONG")=="1";
+            var traffic=Environment.GetEnvironmentVariable("YARD_TRAFFIC");
+            if(traffic!=null && traffic!="0" && traffic!="1" && traffic!="return")
+                throw new InvalidOperationException("Unknown YARD_TRAFFIC mode");
+            if(traffic!=null) ReturnTraffic=traffic=="return";
+            CrossTraffic=!WrongTag && !BlockRoute && (traffic==null ? CrossTraffic : traffic!="0");
+            TestCrate.gameObject.SetActive(BlockRoute || CrossTraffic);
+            if(CrossTraffic) {
+                TestCrate.localScale=new Vector3(1.1f,1.6f,1.1f);
+                MoveTraffic(0);
+            }
+            if(WrongTag)
                 Destination.sharedMaterial=WrongMaterial;
             color=new Texture2D(480,320,TextureFormat.RGB24,false);
             depth=new Texture2D(62,82,TextureFormat.RFloat,false,true);
@@ -54,6 +68,22 @@ namespace ShantuiYard
         {
             TestCrate.position=new Vector3(Mathf.Clamp(6.3f-.025f*tick,0,4.5f),.7f,.75f);
             Physics.SyncTransforms();
+        }
+
+        // Independent scripted traffic. Its position never enters the sensor packet.
+        void MoveTraffic(int tick)
+        {
+            float x=9.5f-.0046f*tick;
+            if(ReturnTraffic)
+                x=tick<8280 ? 1.8f-.0046f*Mathf.Max(0,tick-1766) : -16.5f+.0046f*(tick-8280);
+            TestCrate.position=new Vector3(Mathf.Clamp(x,-16.5f,9.5f),.8f,-15.27f);
+            Physics.SyncTransforms();
+        }
+
+        public string AuditTraffic()
+        {
+            var pos=TestCrate.position;
+            return FormattableString.Invariant($",{pos.x:F4},{pos.z:F4},{(CrossTraffic ? 1 : 0)}");
         }
 
         float Jitter() => (float)((noise.NextDouble()+noise.NextDouble()+noise.NextDouble()-1.5)*.008);
@@ -119,6 +149,7 @@ namespace ShantuiYard
         {
             int tick=job.Tick;
             if(BlockRoute) MovePallet(tick);
+            if(CrossTraffic) MoveTraffic(tick);
             var rear=job.Drive.Rear;
             var f=Vector3.ProjectOnPlane(rear.forward,Vector3.up).normalized;
             bool source=stage=="Scan", target=stage=="Raise" && previous!="Raise";

@@ -4,13 +4,15 @@ from math import pi, isfinite
 from statistics import fmean
 from shantui_lpv import Tracker
 from shantui_planning import plan
+from shantui_planning.local import LocalPlanner
 from shantui_scoop import Scoop, CARRY, move
 from shantui_perception import estimate_kg
 
 
 class Mission:
-    def __init__(self, tracker=None, route=plan, scoop=Scoop, indoor=False):
+    def __init__(self, tracker=None, route=plan, scoop=Scoop, indoor=False, local=None):
         self.indoor = indoor
+        self.local = (local or LocalPlanner()) if indoor else None
         self.tracker = tracker or Tracker()
         self.route, self.scoop_factory = route, scoop
         self.cycle, self.delivered = 1, 0
@@ -62,10 +64,26 @@ class Mission:
         return self.dwell >= 25
 
     def _navigate(self, m, outbound):
-        self.legs = self.route(outbound, m.y if outbound else -5.58,
-                               self.lanes[self.cycle-1 if outbound else self.cycle])
+        args = (outbound, m.y if outbound else -5.58,
+                self.lanes[self.cycle-1 if outbound else self.cycle])
+        self.legs = self.route(*args)
+        if self.local:
+            self.local.start(self.legs, *args)
         self.tracker.start(self.legs[0])
         self._change('ExitBay' if outbound else 'ExitDock')
+
+    def _travel(self, m):
+        pose = (m.x, m.y, m.yaw, m.gamma)
+        if self.local:
+            index = int(self.stage in ('EnterDock', 'EnterBay'))
+            tracks = [(o.x,o.y,o.vx,o.vy,o.radius) for o in m.obstacles]
+            decision = self.local.update(m.tick, m.obstacle_tick, pose, m.speed, index, tracks)
+            self.legs = self.local.active
+            if decision.waiting:
+                return 0., 0., False
+            if decision.replace is not None:
+                self.tracker.start(decision.replace)
+        return self.tracker.step(pose, m.speed)
 
     def _dock(self, m, forward):
         dist = (8.70 if forward else 7.)-m.x
@@ -121,7 +139,7 @@ class Mission:
             if self._axes(m, .070, .112):
                 self._navigate(m, True)
         elif self.stage in ('ExitBay','EnterDock','ExitDock','EnterBay'):
-            v, w, done = self.tracker.step((m.x, m.y, m.yaw, m.gamma), m.speed)
+            v, w, done = self._travel(m)
             if done:
                 if self.stage in ('ExitBay', 'ExitDock'):
                     self.tracker.start(self.legs[1])
@@ -182,4 +200,8 @@ class Mission:
         c.estimate, c.hopper_gain = float(self.fill.estimate), float(self.gain)
         c.slip, c.advance = float(self.fill.slip), float(self.fill.advance)
         c.solves, c.error = self.tracker.solves, float(self.tracker.error)
+        if self.local:
+            c.detour = self.local.detour and self.stage in ('ExitBay','ExitDock','EnterBay','EnterDock')
+            c.waiting = self.local.waiting
+            c.replans = self.local.replans
         c.ref_x, c.ref_y = map(float, self.tracker.reference[:2])

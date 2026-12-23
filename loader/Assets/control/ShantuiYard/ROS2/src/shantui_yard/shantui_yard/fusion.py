@@ -4,7 +4,8 @@ import numpy as np
 from rclpy.node import Node
 from sensor_msgs.msg import Image, PointCloud2, LaserScan, Imu
 from nav_msgs.msg import Odometry
-from shantui_interfaces.msg import YardState
+from shantui_interfaces.msg import YardState, ObstacleTrack
+from shantui_perception.obstacles import Obstacles
 from shantui_perception.localization import Localization
 from shantui_perception.cloud import hazard, sand_ranges, hopper
 from shantui_perception.vision import placard, sand_color, headroom
@@ -26,6 +27,8 @@ class Fusion(Node):
         self.state = self.create_publisher(YardState, 'state', 1)
         self.odom = self.create_publisher(Odometry, 'localization', 1)
         self.loc = Localization()
+        self.objects = Obstacles()
+        self.tracks = []
         self.marker = -1
         self.clearance = 0.
         self.toe = self.face = self.center = self.depth = 0.
@@ -40,7 +43,9 @@ class Fusion(Node):
 
     def diagnostics(self):
         l = self.loc
-        return dict(est_x=l.x, est_y=l.y, est_yaw=l.yaw, est_speed=l.speed,
+        obs = self.tracks[0] if self.tracks else (0.,)*5
+        return dict(obs_x=obs[0], obs_y=obs[1], obs_vx=obs[2], obs_vy=obs[3], obs_r=obs[4],
+                    est_x=l.x, est_y=l.y, est_yaw=l.yaw, est_speed=l.speed,
                     match_m=l.rmse if math.isfinite(l.rmse) else -1., inliers=l.inliers,
                     scan_tick=self.times.get('scan',-1), cloud_tick=self.times.get('points',-1),
                     image_tick=self.times.get(IMAGE,-1), marker=self.marker, toe_m=self.toe,
@@ -92,6 +97,7 @@ class Fusion(Node):
             self.clearance = hazard(p, pose, m.speed, m.gamma, stage)
             if self.clearance <= 0.:
                 raise RuntimeError(f'Obstacle in swept path: {self.clearance:.2f} m stopping margin')
+            self.tracks = self.objects.update(t, p, pose)
             if scan:
                 self.destination = ''
                 self.face = self.center = 0.
@@ -110,6 +116,9 @@ class Fusion(Node):
                     raise RuntimeError('H03 measured docking pose outside tolerance')
                 self.destination = f'H{self.marker-10:02d}'
         m.clear = self.clearance > 0.
+        m.obstacle_tick = times['points']
+        m.obstacles = [ObstacleTrack(x=x,y=y,vx=vx,vy=vy,radius=r)
+                       for x,y,vx,vy,r in self.tracks]
         m.hopper_id = self.destination
         self.last_stage = stage
         self.state.publish(m)

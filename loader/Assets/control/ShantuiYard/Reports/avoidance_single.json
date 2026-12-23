@@ -1,0 +1,132 @@
+{
+  "passed": true,
+  "duration_s": 220.71,
+  "cycles": [
+    {
+      "cycle": 1,
+      "carried_kg": 1031.97,
+      "inner_kg": 879.79,
+      "receipt_percent": 98.47,
+      "scale_gain_kg": 1016.13,
+      "particles_gain_kg": 1016.14,
+      "residual_kg": 0.0,
+      "force_estimate_kg": 854.7,
+      "tip_lateral_m": 0.0002,
+      "tip_yaw_deg": 0.016,
+      "lip_heel_margin_m": 0.693,
+      "s02_image_tick": 118,
+      "toe_m": 2.8841,
+      "h03_image_tick": 3597,
+      "face_m": 5.7994,
+      "center_m": 0.0,
+      "free_height_m": 0.9526,
+      "outbound": {
+        "peak_offset_m": 2.2133,
+        "detour": true,
+        "first_detour_s": 17.67,
+        "peak_offset_s": 25.55,
+        "truth_lateral_rmse_m": 0.019492,
+        "track_coverage": 1.0,
+        "tracked_obstacle_median_error_m": 0.0175,
+        "median_velocity_error_mps": 0.0054,
+        "obstacle_displacement_m": 8.4134,
+        "clear_run_replay_gap_m": 0.0,
+        "clear_run_replay_overlap_samples": 51,
+        "min_gap_m": 1.4475,
+        "min_gap_s": 26.7,
+        "rejoin_s": 33.8,
+        "rejoined_travel_m": 2.0721,
+        "rejoined_peak_offset_m": 0.0043,
+        "final_offset_m": 0.0032,
+        "final_pose_error_m": 0.0032
+      }
+    },
+    {
+      "cycle": 2,
+      "carried_kg": 946.04,
+      "inner_kg": 824.92,
+      "receipt_percent": 99.37,
+      "scale_gain_kg": 940.06,
+      "particles_gain_kg": 940.05,
+      "residual_kg": 0.0,
+      "force_estimate_kg": 781.05,
+      "tip_lateral_m": 0.0013,
+      "tip_yaw_deg": -0.032,
+      "lip_heel_margin_m": 0.68,
+      "s02_image_tick": 8306,
+      "toe_m": 2.8765,
+      "h03_image_tick": 12055,
+      "face_m": 5.7983,
+      "center_m": -0.0007,
+      "free_height_m": 0.8515,
+      "outbound": {
+        "peak_offset_m": 0.0307,
+        "detour": false
+      }
+    },
+    {
+      "cycle": 3,
+      "carried_kg": 848.38,
+      "inner_kg": 751.22,
+      "receipt_percent": 98.54,
+      "scale_gain_kg": 835.97,
+      "particles_gain_kg": 835.96,
+      "residual_kg": 0.0,
+      "force_estimate_kg": 700.74,
+      "tip_lateral_m": 0.0043,
+      "tip_yaw_deg": -0.129,
+      "lip_heel_margin_m": 0.688,
+      "s02_image_tick": 16297,
+      "toe_m": 2.8767,
+      "h03_image_tick": 19582,
+      "face_m": 5.7892,
+      "center_m": -0.0038,
+      "free_height_m": 0.7509,
+      "outbound": {
+        "peak_offset_m": 0.0318,
+        "detour": false
+      }
+    }
+  ],
+  "final_scale_kg": 2792.2,
+  "final_particles_kg": 2792.15,
+  "solves": 722,
+  "lateral_rmse_m": 0.017,
+  "peak_lateral_m": 0.03826,
+  "structure_contacts": 0,
+  "sensors": {
+    "scan": {
+      "observed_frames": 2214,
+      "peak_age_ms": 90
+    },
+    "cloud": {
+      "observed_frames": 2214,
+      "peak_age_ms": 90
+    },
+    "image": {
+      "observed_frames": 558,
+      "peak_age_ms": 390
+    }
+  },
+  "localization": {
+    "position_rmse_m": 0.000822,
+    "peak_position_m": 0.00596,
+    "heading_rmse_deg": 0.000623,
+    "peak_heading_deg": 0.002406,
+    "speed_rmse_mps": 0.021492,
+    "min_inliers": 386,
+    "peak_match_rmse_m": 0.004245
+  },
+  "truth_lateral_rmse_m": 0.017091,
+  "truth_peak_lateral_m": 0.038153,
+  "min_clearance_m": 0.9199,
+  "initial_free_height_m": 1.21,
+  "final_free_height_m": 0.7509,
+  "avoidance": {
+    "min_sampled_gap_m": 1.4475,
+    "max_sample_interval_ms": 50,
+    "replans": 1,
+    "wait_s": 0.0,
+    "return_crossing": false
+  }
+}

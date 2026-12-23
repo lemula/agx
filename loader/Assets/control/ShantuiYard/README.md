@@ -1,8 +1,47 @@
 # 山推电缸装载机 · 从 S02 干砂舱到 H03 固定料斗
 
-## 室内传感器闭环演示
+## 默认演示 · ROS 2 动态绕行与原轨迹恢复
 
-在本目录运行 `bash ROS2/test.sh` 构建和测试 ROS 2 工作区。Unity 选择 **Tools → Shantui Yard → Open indoor perception**，或双击 [ShantuiIndoor.unity](Scenes/ShantuiIndoor.unity)。切到 Game 后点击 Play。右侧可看车载图像、定位质量、工位编号和料位。需要本机可用的图形设备、AGX 授权和 ROS 2 Jazzy。环境、话题、模块和设备接入方法见[室内感知说明](ROS2/INDOOR.md)。
+先在本目录执行 `bash ROS2/test.sh`。本次增加了障碍物消息，旧工作区也要重新构建。在 Unity 选择 **Tools → Shantui Yard → Open indoor perception**，或双击 [ShantuiIndoor.unity](Scenes/ShantuiIndoor.unity)。切换至 Game，点击 Play。选择 **View yard** 观察通道内红色移动托盘与装载机的相对运动。默认勾选 **Cross Traffic** 和 **Return Traffic**。运行环境、ROS 2 话题、算法替换、单向试验和限制见[动态避障说明](ROS2/AVOIDANCE.md)。
+
+![第一斗绕行时的车身和托盘](Reports/avoidance_detour1.png)
+
+托盘先静止，17.66 s 开始以 0.46 m/s 横穿，82.80 s 起反向返回。障碍脚本仅按仿真时间移动。车辆通过激光点云估算位置和速度，预测两段车身与铲斗的扫掠范围。第一次倒车时，控制器在 18.20 s 和 18.50 s 两次调整路线。第二斗遇到反向托盘时再次绕行。第三斗沿原路径运输。沿途由同一 LPV-MPC 跟踪各段，在直线重合处重新接回原路线。铲装和举升卸料仍执行原有工位联锁。
+
+| 斗次 | H03 称重净增 | 后轴绕离原线峰值 | 托盘最小间距 | 回归时刻 | 回归后行驶 | 回归后距原线峰值 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [第一斗](Reports/avoidance_tip1.png) | 993.12 kg | 1.84 m | 1.24 m | 33.70 s | 2.09 m | 1.55 cm |
+| [第二斗](Reports/avoidance_detour2.png) | 946.28 kg | 3.17 m | 1.41 m | 116.60 s | 3.66 m | 8.08 cm |
+| [第三斗](Reports/avoidance_tip3.png) | 844.13 kg | 0.065 m | — | 无需绕行 | — | — |
+
+本次 **220.39 s** 完成三斗，称重稳定窗口净增合计 **2783.53 kg**，末帧秤读数 2783.58 kg，独立颗粒统计 2783.52 kg。LPV-MPC 求解 720 次，全部运输段对当前跟踪参考的横向误差均方根 **2.60 cm**。这与主动绕离原路线的距离是两个指标。三次卸后斗内残留均为 0 kg。前两斗绕行期间未进入等待。
+
+![首斗全局路线、实际路线、托盘轨迹与间距](Reports/avoidance.png)
+
+[第二斗路线与跟踪误差](Reports/avoidance_second.png) · [第二斗卸料](Reports/avoidance_tip2.png) · [验收报告](Reports/avoidance.json) · [全过程采样](Reports/avoidance.csv) · [卸后停车](Reports/avoidance_parked.png)
+
+红色托盘参与 Unity 激光测距，未接入 AGX 碰撞响应。离线按场景真值对前后车架及铲斗包络与托盘做矩形距离复核，最大采样间隔 50 ms。将原空通道轨迹按每斗离舱时刻对齐重放，前两斗各有 54 和 80 个采样点与托盘重叠。该对照为几何回放。实机部署仍需验证障碍类别、遮挡、定位误差、制动和时延。局部绕行只允许在运输段且具备足够转向空间时启用，无法绕开时停车等待或锁存故障。
+
+### 复测与故障记录
+
+单向横穿（`YARD_TRAFFIC=1`）复测在 220.71 s 内连续完成三斗，称重净增 2792.16 kg。首斗绕行与托盘的最小采样间距为 1.45 m，33.80 s 回归原路线。第二、三斗均沿原路线行驶。见[单向验收](Reports/avoidance_single.json)和[单向采样](Reports/avoidance_single.csv)。
+
+在本目录执行 `python3 -B Python/check_avoidance.py` 即可重算随附记录。脚本同时复用原有三斗和传感器验收，并区分一次和两次横穿。完整仿真从未被编辑器占用的 Unity 工程根目录运行，保留图形设备，不要传入 `-quit`。
+
+```bash
+export UNITY="$HOME/Unity/Hub/Editor/2022.3.62f3/Editor/Unity"
+export YARD_OUTPUT="$PWD/Library/ShantuiYard/avoidance_$(date +%Y%m%d_%H%M%S)"
+YARD_TRAFFIC=return YARD_CAPTURE=1 YARD_INDOOR=1 "$UNITY" -batchmode -noaudio \
+  -projectPath "$PWD" -executeMethod ShantuiYard.Editor.YardTrial.Run -logFile "$YARD_OUTPUT.log"
+python3 -B Assets/control/ShantuiYard/Python/check_avoidance.py "$YARD_OUTPUT.csv" --output "$YARD_OUTPUT.json"
+/usr/bin/python3 -B Assets/control/ShantuiYard/Python/plot_avoidance.py "$YARD_OUTPUT.csv" "$YARD_OUTPUT.png" --cycle 1
+```
+
+另一次[双向复跑](Reports/avoidance_guard.csv)已回归原线，但首斗靠斗时航向偏差达到 0.0909 rad，超过 0.09 rad 门限，40.85 s 触发保护并禁止卸料。该次与成功试验从铲入阶段开始就存在缸力及载砂差异，尚不能确定偏移根因。保留原有靠斗门限，未把此试验计作完成。准备隔离工程时还有一次旧版近场制动短测在 Unity 退出清理时发生原生进程错误，重跑后退出符合预期。
+
+## 对照试验 · 室内传感器闭环和空通道
+
+在本目录运行 `bash ROS2/test.sh` 构建和测试 ROS 2 工作区。Unity 选择 **Tools → Shantui Yard → Open indoor perception**，或双击 [ShantuiIndoor.unity](Scenes/ShantuiIndoor.unity)。取消 Indoor Rig 的 Cross Traffic，切到 Game 后点击 Play。右侧可看车载图像、定位质量、工位编号和料位。需要本机可用的图形设备、AGX 授权和 ROS 2 Jazzy。环境、话题、模块和设备接入方法见[室内感知说明](ROS2/INDOOR.md)。
 
 ![室内厂房、分隔货舱、作业通道与固定敞口料斗](Reports/indoor_hall.png)
 
@@ -22,7 +61,7 @@
 
 同一次 Unity + AGX 仿真连续运行 **221.56 s**。三斗称重净增按每次卸后稳定窗口与翻斗前的差值求和，共 **2770.79 kg**。末帧秤读数 2770.66 kg，颗粒统计 2770.71 kg。顶视相机测得净空由 1.210 m 降至 0.747 m。卸料期间斗刃与斗底采样点相对口沿最小高度余量 0.686 m，未检测到车辆接触作业舱挡墙或 H03。
 
-LPV-MPC 求解 724 次。按真值复核运输段后轴横向误差，均方根 **3.18 cm**、绝对峰值 **18.41 cm**。融合定位平面误差均方根 1.06 mm、峰值 15.21 mm。该定位结果依赖规则墙面、已知起步区、固定噪声和同步仿真。激光未模拟粉尘、全部车身遮挡或每颗游离砂粒。作业依赖工位标牌，遇障停车，不自动绕行。实机仍需外参标定、时钟同步、CAN 驱动及独立制动验证。
+LPV-MPC 求解 724 次。按真值复核运输段后轴横向误差，均方根 **3.18 cm**、绝对峰值 **18.41 cm**。融合定位平面误差均方根 1.06 mm、峰值 15.21 mm。该定位结果依赖规则墙面、已知起步区、固定噪声和同步仿真。激光未模拟粉尘、全部车身遮挡或每颗游离砂粒。该历史基线依赖工位标牌，采用遇障停车策略。实机仍需外参标定、时钟同步、CAN 驱动及独立制动验证。
 
 ![三斗轨迹、称重、定位和跟踪误差](Reports/indoor.png)
 
@@ -48,7 +87,7 @@ LPV-MPC 求解 724 次。按真值复核运输段后轴横向误差，均方根 
 ```bash
 export UNITY="$HOME/Unity/Hub/Editor/2022.3.62f3/Editor/Unity"
 export YARD_OUTPUT="$PWD/Library/ShantuiYard/indoor_$(date +%Y%m%d_%H%M%S)"
-YARD_CAPTURE=1 YARD_INDOOR=1 "$UNITY" -batchmode -noaudio -projectPath "$PWD" \
+YARD_TRAFFIC=0 YARD_CAPTURE=1 YARD_INDOOR=1 "$UNITY" -batchmode -noaudio -projectPath "$PWD" \
   -executeMethod ShantuiYard.Editor.YardTrial.Run -logFile "$PWD/Library/indoor.log"
 python3 -B Assets/control/ShantuiYard/Python/check_indoor.py "$YARD_OUTPUT.csv" \
   --output "$YARD_OUTPUT.json"

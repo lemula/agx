@@ -16,10 +16,10 @@ class Leg:
                          for col in self.states.T], axis=-1)
 
 
-def _bend(start, angle, direction):
+def _bend(start, angle, direction, peak=.35):
     """Integrate dpsi = ds sin(g)/D - Lf dg/D with linear hinge transitions."""
     lf, lr = 1.17, 1.48
-    ramp, peak = 2.1, .35
+    ramp = 2.1
 
     def k(g):
         return np.sin(g) / (lf + lr * np.cos(g))
@@ -51,7 +51,7 @@ def _leg(start, samples, end, forward):
     return Leg(s, poses, forward)
 
 
-def plan(outbound=True, entry_z=-4.1, lane_x=.05):
+def plan(outbound=True, entry_z=-4.1, lane_x=.05, *, split=None, peak=.35):
     """Two signed legs separated by a full stop. Reproject the weighed start on S02."""
     if not np.isfinite(entry_z) or not -6.8 <= entry_z <= -2.0:
         raise ValueError("Departure outside reserved S02 lane")
@@ -59,9 +59,12 @@ def plan(outbound=True, entry_z=-4.1, lane_x=.05):
         raise ValueError("Cut outside tested bay corridor")
     start = np.array([lane_x, entry_z if outbound else -5.58, pi/2, 0.])
     dock = np.array([7., -7.8, 0., 0.])
-    split = .58 + .05 * (lane_x-.05)
-    reverse = _bend(start, split, -1)
-    forward = _bend(reverse[-1], pi/2-split, 1)
+    if split is None:
+        split = .58 + .05 * (lane_x-.05)
+    if not .29 <= split <= 1.28 or not .26 <= peak <= .35:
+        raise ValueError('Infeasible turn profile')
+    reverse = _bend(start, split, -1, peak)
+    forward = _bend(reverse[-1], pi/2-split, 1, peak)
     # Slide the cusp along the entry lane; leave a straight segment before lifting.
     dz = dock[1]-forward[-1, 1]
     if dz >= 0. or dock[0]-forward[-1, 0] < .60:

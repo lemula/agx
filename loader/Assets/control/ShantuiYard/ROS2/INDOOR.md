@@ -14,7 +14,7 @@ ros2 pkg executables shantui_yard
 
 在 Unity 选择 **Tools → Shantui Yard → Open indoor perception**，切到 Game，点击 Play。左侧显示控制阶段、估重、成功斗数和停车按钮。右侧显示车载图像、激光匹配内点数、残差、当前标牌、估计位置和料斗净空。视角切换不影响传感器。STOP 和故障均锁存停车。再次运行前退出 Play。修改 ROS 2 源代码后需重新执行 `bash build.sh`。
 
-场景已保存，通常无需重建。**Rebuild indoor perception** 会从对照场景重新生成室内场景和 `Materials/Hall` 下的资源，覆盖其中的手工修改。仿真输出默认写入项目的 `Library/ShantuiYard/indoor.csv`，不要与基线 `haul.csv` 混用。
+场景已保存，通常无需重建。**Rebuild indoor perception** 会从对照场景重新生成室内场景和 `Materials/Hall` 下的资源，覆盖其中的手工修改。默认[动态避障试验](AVOIDANCE.md)写入 `Library/ShantuiYard/avoidance.csv`。取消 Cross Traffic 后使用 `indoor.csv`。直接反馈对照场景使用 `haul.csv`。
 
 ## 消息与分工
 
@@ -43,7 +43,7 @@ ros2 topic list --no-daemon
 - [视觉](src/shantui_perception/shantui_perception/vision.py) 识别渲染图中的 ArUco DICT_4X4_50。2 对应 S02，13 对应 H03，14 用于错牌测试。进料前还检查图像下部的砂色比例及 [激光点云](src/shantui_perception/shantui_perception/cloud.py) 中至少三个连续斜坡剖面。五个剖面是对实测点云的分带拟合，每带沿坡面外推至地坪后扣除斗刃伸距，输出保留原有五列接口。缺失、坡面过陡或图像冲突时拒绝驶入。
 - 每斗举升前都要重新读出 H03，拟合受料口迎车壁面并复核宽度、高度、偏角、距离和横向偏移。标牌与点云必须同帧。图像识别失败或实测距离偏离 5.8 m 超过 0.22 m、中心偏差超过 0.20 m 均拒绝举升。定位控制仍跟踪固定工位的对接路径。
 - [顶视深度](../Runtime/Overhead.shader) 由图形设备直接渲染相机空间深度。取深度的 0.5 百分位相对斗沿换算净空。进斗、翻斗和退斗时铲斗遮住视场，短时保留进入前的有效测量，最多 18 s。斗刃退出后强制触发新深度帧才能降臂。传感器断流、严重遮挡、净空不足或称重超限均拦截相应动作。
-- 障碍检测按后车架、铰接前车架和上部机构分别检查点云。余量包含 0.24 m 固定缓冲、0.20 s 延时行程及按 0.9 m/s² 假设减速度计算的停车距离。只在对应作业阶段允许已知砂坡包络和已对准的料斗壁。故障发出保持指令，禁止自动绕行。没有人员分类或移动目标速度预测。
+- 障碍检测按后车架、铰接前车架和上部机构分别检查点云。余量包含 0.24 m 固定缓冲、0.20 s 延时行程及按 0.9 m/s² 假设减速度计算的停车距离。只在对应作业阶段允许已知砂坡包络和已对准的料斗壁。近场故障直接发出保持指令。另由[局部规划器](AVOIDANCE.md)利用障碍跟踪结果提前预测冲突、绕行并回归原路线。尚无人员分类。
 
 ## 独立设备入口
 

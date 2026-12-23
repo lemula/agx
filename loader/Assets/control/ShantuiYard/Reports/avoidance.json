@@ -1,0 +1,148 @@
+{
+  "passed": true,
+  "duration_s": 220.39,
+  "cycles": [
+    {
+      "cycle": 1,
+      "carried_kg": 1013.18,
+      "inner_kg": 860.33,
+      "receipt_percent": 98.02,
+      "scale_gain_kg": 993.12,
+      "particles_gain_kg": 993.12,
+      "residual_kg": 0.0,
+      "force_estimate_kg": 836.79,
+      "tip_lateral_m": 0.0044,
+      "tip_yaw_deg": -0.066,
+      "lip_heel_margin_m": 0.684,
+      "s02_image_tick": 118,
+      "toe_m": 2.8841,
+      "h03_image_tick": 3588,
+      "face_m": 5.7973,
+      "center_m": -0.0002,
+      "free_height_m": 0.9549,
+      "outbound": {
+        "peak_offset_m": 1.8374,
+        "detour": true,
+        "first_detour_s": 18.2,
+        "peak_offset_s": 25.5,
+        "truth_lateral_rmse_m": 0.021111,
+        "track_coverage": 1.0,
+        "tracked_obstacle_median_error_m": 0.0169,
+        "median_velocity_error_mps": 0.0037,
+        "obstacle_displacement_m": 8.3674,
+        "clear_run_replay_gap_m": 0.0,
+        "clear_run_replay_overlap_samples": 54,
+        "min_gap_m": 1.2419,
+        "min_gap_s": 26.75,
+        "rejoin_s": 33.7,
+        "rejoined_travel_m": 2.0857,
+        "rejoined_peak_offset_m": 0.0155,
+        "final_offset_m": 0.0072,
+        "final_pose_error_m": 0.0072
+      }
+    },
+    {
+      "cycle": 2,
+      "carried_kg": 958.07,
+      "inner_kg": 839.19,
+      "receipt_percent": 98.77,
+      "scale_gain_kg": 946.28,
+      "particles_gain_kg": 946.28,
+      "residual_kg": 0.0,
+      "force_estimate_kg": 793.99,
+      "tip_lateral_m": 0.0074,
+      "tip_yaw_deg": 0.198,
+      "lip_heel_margin_m": 0.688,
+      "s02_image_tick": 8305,
+      "toe_m": 2.8718,
+      "h03_image_tick": 11998,
+      "face_m": 5.7981,
+      "center_m": 0.0047,
+      "free_height_m": 0.8475,
+      "outbound": {
+        "peak_offset_m": 3.1681,
+        "detour": true,
+        "first_detour_s": 99.65,
+        "peak_offset_s": 107.55,
+        "truth_lateral_rmse_m": 0.031802,
+        "track_coverage": 1.0,
+        "tracked_obstacle_median_error_m": 0.0188,
+        "median_velocity_error_mps": 0.0027,
+        "obstacle_displacement_m": 9.3426,
+        "clear_run_replay_gap_m": 0.0,
+        "clear_run_replay_overlap_samples": 80,
+        "min_gap_m": 1.4108,
+        "min_gap_s": 106.65,
+        "rejoin_s": 116.6,
+        "rejoined_travel_m": 3.6589,
+        "rejoined_peak_offset_m": 0.0808,
+        "final_offset_m": 0.0195,
+        "final_pose_error_m": 0.0195
+      }
+    },
+    {
+      "cycle": 3,
+      "carried_kg": 845.1,
+      "inner_kg": 751.58,
+      "receipt_percent": 99.89,
+      "scale_gain_kg": 844.13,
+      "particles_gain_kg": 844.12,
+      "residual_kg": 0.0,
+      "force_estimate_kg": 704.48,
+      "tip_lateral_m": 0.0013,
+      "tip_yaw_deg": -0.176,
+      "lip_heel_margin_m": 0.688,
+      "s02_image_tick": 16221,
+      "toe_m": 2.8758,
+      "h03_image_tick": 19550,
+      "face_m": 5.7901,
+      "center_m": 0.0493,
+      "free_height_m": 0.7368,
+      "outbound": {
+        "peak_offset_m": 0.065,
+        "detour": false
+      }
+    }
+  ],
+  "final_scale_kg": 2783.58,
+  "final_particles_kg": 2783.52,
+  "solves": 720,
+  "lateral_rmse_m": 0.02585,
+  "peak_lateral_m": 0.08032,
+  "structure_contacts": 0,
+  "sensors": {
+    "scan": {
+      "observed_frames": 2209,
+      "peak_age_ms": 90
+    },
+    "cloud": {
+      "observed_frames": 2209,
+      "peak_age_ms": 90
+    },
+    "image": {
+      "observed_frames": 557,
+      "peak_age_ms": 390
+    }
+  },
+  "localization": {
+    "position_rmse_m": 0.001093,
+    "peak_position_m": 0.015703,
+    "heading_rmse_deg": 0.000657,
+    "peak_heading_deg": 0.005329,
+    "speed_rmse_mps": 0.028416,
+    "min_inliers": 386,
+    "peak_match_rmse_m": 0.004416
+  },
+  "truth_lateral_rmse_m": 0.025997,
+  "truth_peak_lateral_m": 0.080636,
+  "min_clearance_m": 0.9782,
+  "initial_free_height_m": 1.21,
+  "final_free_height_m": 0.7368,
+  "avoidance": {
+    "min_sampled_gap_m": 1.2419,
+    "max_sample_interval_ms": 50,
+    "replans": 3,
+    "wait_s": 0.0,
+    "return_crossing": true
+  }
+}

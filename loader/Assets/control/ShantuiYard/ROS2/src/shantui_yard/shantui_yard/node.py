@@ -1,9 +1,27 @@
 """Sole ROS 2 command publisher. Live input is disarmed unless explicitly enabled."""
+import math
 import time
 import rclpy
+from geometry_msgs.msg import PoseStamped
+from nav_msgs.msg import Path
 from rclpy.node import Node
 from shantui_interfaces.msg import YardState, YardCommand
 from .mission import Mission
+
+
+def path_message(pair, stamp):
+    """Map-frame route for RViz, sampled at ~30 cm. Preserve both endpoints."""
+    path = Path()
+    path.header.frame_id, path.header.stamp = 'map', stamp
+    for leg in pair:
+        for state in (*leg.states[:-1:30], leg.states[-1]):
+            pose = PoseStamped()
+            pose.header = path.header
+            pose.pose.position.x, pose.pose.position.y = map(float, state[:2])
+            pose.pose.orientation.z = math.sin(state[2]/2)
+            pose.pose.orientation.w = math.cos(state[2]/2)
+            path.poses.append(pose)
+    return path
 
 
 class Controller(Node):
@@ -13,6 +31,11 @@ class Controller(Node):
         self.armed = simulation or self.declare_parameter('armed', False).value
         self.mission = Mission(indoor=indoor or self.declare_parameter('indoor', False).value)
         self.tx = self.create_publisher(YardCommand, 'command', 1)
+        self.routes = {}
+        if self.mission.indoor:
+            self.routes = {key:self.create_publisher(Path, topic, 1)
+                           for key,topic in [('reference','global_path'), ('active','local_path')]}
+        self.route_state = None
         self.create_subscription(YardState, 'state', self.update, 1)
         self.last_tick = self.last_ns = self.last_rx = None
         self.fault = ''
@@ -52,6 +75,16 @@ class Controller(Node):
                               done=True, reason=self.fault, cycle=self.mission.cycle,
                               delivered=self.mission.delivered)
         self.tx.publish(cmd)
+        if self.routes:
+            moving = cmd.stage in ('ExitBay','EnterDock','ExitDock','EnterBay') and not cmd.hold
+            state = moving, cmd.replans, cmd.detour, cmd.waiting
+            if state != self.route_state or m.tick % 100 == 0:
+                self.route_state = state
+                for key, pub in self.routes.items():
+                    if pub.get_subscription_count():
+                        show = moving and not (cmd.waiting and key=='active')
+                        legs = getattr(self.mission.local, key) if show else ()
+                        pub.publish(path_message(legs, m.stamp))
 
 
 def main():

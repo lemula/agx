@@ -125,6 +125,7 @@ namespace ShantuiYard.Editor
                 int steps=0;
                 bool capture=Environment.GetEnvironmentVariable("YARD_CAPTURE")=="1";
                 int tips=0;
+                bool capturedDetour=false;
                 string previous=null;
                 EditorApplication.CallbackFunction run=null;
                 run=()=>{
@@ -143,6 +144,13 @@ namespace ShantuiYard.Editor
                                 job.FollowCamera=true;
                             }
                             if(steps==2100) Capture(job,"loaded");
+                            if(!job.Detouring) capturedDetour=false;
+                            if(!capturedDetour && job.Detouring && job.Stage=="EnterDock") {
+                                capturedDetour=true;
+                                job.FollowCamera=false;
+                                Capture(job,"detour"+(tips+1));
+                                job.FollowCamera=true;
+                            }
                             if(job.Done && !job.Success) Capture(job,"stop");
                             if(job.Success) Capture(job,"parked");
                         }

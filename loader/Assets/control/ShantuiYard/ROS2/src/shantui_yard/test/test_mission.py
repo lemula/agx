@@ -140,3 +140,70 @@ def test_indoor_hopper_id_is_mandatory_before_lift():
     with pytest.raises(RuntimeError, match='hopper ID'):
         mission.update(m, cmd)
     assert mission.lift == CARRY[0]
+
+
+def test_lpv_mid_reverse_replan_and_rejoin():
+    """Run the real mission and LPV solver on an independent kinematic plant."""
+    from math import cos, sin, hypot
+    from shantui_interfaces.msg import ObstacleTrack, YardCommand, YardState
+    from rclpy.serialization import deserialize_message, serialize_message
+
+    job = Mission(indoor=True)
+    m = YardState(x=.05, y=-4.37, yaw=pi/2, lift=.07, curl=.112, clear=True,
+                  valid=True, enabled=True, free_height=1.21)
+    job.lift, job.curl = m.lift, m.curl
+    job.fill = MeasuredBite()
+    job._navigate(m, True)
+    detouring = merged = False
+    for tick in range(2300):
+        m.tick = tick
+        if tick % 10 == 0:
+            m.obstacle_tick = tick
+            vx = 0. if tick < 55 else -.46
+            obj = ObstacleTrack(x=1.65+vx*(tick-55)*.01, y=-15.27, vx=vx, radius=.87)
+            m.obstacles = [obj]
+            m = deserialize_message(serialize_message(m), YardState)
+        cmd = YardCommand()
+        job.update(m,cmd)
+        assert not cmd.waiting and not cmd.hold and abs(cmd.rate) <= .28
+        if cmd.detour and not detouring:
+            assert m.speed < -.15 and cmd.replans > 0
+            detouring = True
+        if detouring and not cmd.detour and not merged:
+            assert cmd.stage == 'EnterDock' and m.x < 6.7 and abs(m.y+7.8) < .10
+            merged = True
+        if cmd.stage == 'Raise':
+            break
+        m.speed += max(-.036, min(.036, cmd.speed-m.speed))
+        m.x += .01*m.speed*cos(m.yaw)
+        m.y += .01*m.speed*sin(m.yaw)
+        m.yaw += .01*(m.speed*sin(m.gamma)-1.17*cmd.rate)/(1.17+1.48*cos(m.gamma))
+        m.gamma += .01*cmd.rate
+    assert detouring and merged and cmd.stage == 'Raise' and cmd.solves > 70
+    assert hypot(m.x-7.,m.y+7.8) < .05 and abs(m.speed) < .025
+
+
+def test_indoor_yield_resumes_without_counting_a_load_and_clearance_preempts():
+    from shantui_interfaces.msg import ObstacleTrack, YardCommand, YardState
+    job = Mission(indoor=True)
+    m = YardState(x=.05, y=-4.37, yaw=pi/2, lift=.07, curl=.112, clear=True,
+                  valid=True, enabled=True, free_height=1.21)
+    job.lift, job.curl, job.fill = m.lift, m.curl, MeasuredBite()
+    job._navigate(m, True)
+    m.obstacles = [ObstacleTrack(x=0.,y=-9.,radius=1.5)]
+    for tick in range(41):
+        cmd = YardCommand()
+        m.tick = tick
+        m.obstacle_tick = 10*(tick//10)
+        if tick == 20:
+            m.obstacles = []
+        job.update(m, cmd)
+        assert not cmd.done and not cmd.hold and cmd.delivered == 0
+        assert (cmd.lift,cmd.curl) == pytest.approx((.07,.112))
+        if tick < 40:
+            assert cmd.waiting and cmd.speed == cmd.rate == 0.
+        else:
+            assert not cmd.waiting and cmd.speed < 0.
+    m.clear = False
+    with pytest.raises(RuntimeError, match='permission'):
+        job.update(m, YardCommand())

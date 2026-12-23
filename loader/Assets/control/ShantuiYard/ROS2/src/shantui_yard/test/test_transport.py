@@ -9,6 +9,23 @@ from shantui_interfaces.msg import YardCommand, YardState
 from shantui_yard.node import Controller
 
 
+def test_path_display_keeps_reverse_heading_and_goal():
+    from math import pi, atan2
+    from shantui_planning import plan
+    from shantui_yard.node import path_message
+    pair = plan(split=.78)
+    stamp = YardState().stamp
+    stamp.sec = 7
+    msg = path_message(pair, stamp)
+    assert msg.header.frame_id == 'map' and msg.header.stamp == stamp
+    assert msg.poses[1].pose.position.y < msg.poses[0].pose.position.y
+    q = msg.poses[0].pose.orientation
+    assert 2*atan2(q.z,q.w) == pytest.approx(pi/2)
+    goal = msg.poses[-1].pose.position
+    assert (goal.x, goal.y) == pytest.approx((7.,-7.8))
+    assert not path_message((), stamp).poses
+
+
 @pytest.mark.parametrize('case', ['disarmed', 'stale', 'gap', 'estop', 'timeout'])
 def test_live_input_guard(case):
     ns = '/simulation/check_' + str(os.getpid())

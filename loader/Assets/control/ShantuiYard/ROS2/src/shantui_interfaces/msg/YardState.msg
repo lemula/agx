@@ -26,3 +26,6 @@ bool enabled
 bool clear
 bool valid
 bool stop
+# Time of the most recent obstacle observation, on the same 100 Hz clock.
+uint64 obstacle_tick
+ObstacleTrack[] obstacles

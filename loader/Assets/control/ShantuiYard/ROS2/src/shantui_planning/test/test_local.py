@@ -1,0 +1,110 @@
+"""Dynamic branch selection, independent of the ROS and LPV implementations."""
+import numpy as np
+import pytest
+
+from shantui_planning import plan
+from shantui_planning.local import LocalPlanner, arrival, lattice, margin, predict
+
+
+CROSSING = (1.4, -15.27, -.46, 0., .87)
+BARRIER = (0., -9., 0., 0., 1.5)
+
+
+def start(outbound=True, lane=.05):
+    policy = LocalPlanner()
+    nominal = plan(outbound, -4.37, lane)
+    policy.start(nominal, outbound, -4.37, lane)
+    return policy, nominal
+
+
+@pytest.mark.parametrize('outbound,lane', [(True,.05), (False,.05), (True,-2.55),
+                                           (False,-2.55), (True,2.55)])
+def test_kinematic_branches(outbound, lane):
+    original = plan(outbound, -4.37, lane)
+    variants = list(lattice(outbound, -4.37, lane))
+    assert variants
+    for a,b in variants:
+        assert not a.forward and b.forward
+        np.testing.assert_allclose(a.states[0], original[0].states[0], atol=1e-5)
+        np.testing.assert_allclose(a.states[-1], b.states[0], atol=1e-5)
+        np.testing.assert_allclose(b.states[-1], original[1].states[-1], atol=1e-5)
+        for leg in (a,b):
+            assert np.all(np.diff(leg.s)>0)
+            g = leg.states[:,3]
+            assert np.max(np.abs(g)) <= .35
+            assert np.max(np.abs(np.diff(g)/np.diff(leg.s)))*1.32 < .24
+
+
+def test_approaching_vs_receding_same_position():
+    local, route = start()
+    p = route[0].states[0]
+    away = (*CROSSING[:2], .46, 0., .87)
+    assert local.update(0,0,p,0.,0,[away]).replace is None
+    assert local.active is route
+    m = route[0].states[20]
+    branch = local.update(10,10,m,-.4,0,[CROSSING])
+    assert local.detour and not branch.waiting
+    assert branch.replace.states[0] == pytest.approx(m, abs=.01)
+    assert predict(route,0,20,-.4,[CROSSING]) < 0.
+    assert predict(local.active,0,20,-.4,[CROSSING]) > 0.
+    assert local.active[0].states[-1,0] < route[0].states[-1,0] - 1.
+    # An empty frame cannot abruptly pull the vehicle back to the global leg.
+    assert local.update(20,20,local.active[0].states[450],-1.,0,[]).replace is None
+    assert local.detour
+    merge = local.update(30,30,local.active[1].states[-150],1.,1,[])
+    assert merge.replace.forward and local.active is route and not local.detour
+    assert np.allclose(merge.replace.states, route[1].states[-len(merge.replace.s):])
+    assert local.replans == 1
+
+
+@pytest.mark.parametrize('outbound', [True, False])
+def test_other_side_for_stationary_load(outbound):
+    local, route = start(outbound)
+    choice = local.update(0,0,route[0].states[0],0.,0,[(-4.,-10.,0.,0.,.87)])
+    assert not choice.waiting and local.detour
+    assert local.active[0].states[-1,0] > route[0].states[-1,0]+.6
+
+
+def test_yield_until_stationary_and_three_distinct_safe_frames():
+    local, route = start()
+    pose = route[0].states[0]
+    assert local.update(0,0,pose,0.,0,[BARRIER, CROSSING]).waiting
+    assert local.update(10,10,pose,0.,0,[]).waiting
+    assert local.update(19,10,pose,0.,0,[]).waiting
+    assert local.update(20,20,pose,0.,0,[]).waiting
+    assert local.update(30,30,pose,-.15,0,[]).waiting
+    decision = local.update(40,40,pose,0.,0,[])
+    assert not decision.waiting and not local.detour and not decision.replace.forward
+
+
+def test_no_teleport_after_branch_or_unsafe_resume():
+    local, route = start()
+    pose = route[1].states[50]
+    for t in range(0,801,10):
+        assert local.update(t,t,pose,0.,1,[tuple(pose[:2])+(0.,0.,1.)]).waiting
+    with pytest.raises(RuntimeError, match='blocked'):
+        local.update(810,810,pose,0.,1,[tuple(pose[:2])+(0.,0.,1.)])
+
+
+@pytest.mark.parametrize('tick,stamp,data', [(40,24,[]), (0,1,[]),
+    (0,0,[(0.,0.,0.,0.,0.)]), (0,0,[(np.nan,1.,1.,1.,1.)])])
+def test_refuse_bad_data(tick, stamp, data):
+    local, route = start()
+    with pytest.raises(RuntimeError):
+        local.update(tick,stamp,route[0].states[0],0.,0,data)
+
+
+def test_check_swept_front_and_rear():
+    pose = np.array([[0.,0.,0.,0.]])
+    t = np.zeros(1)
+    track = [(4.9,2.25,0.,0.,.25)]
+    assert margin(pose,t,track) > 0.
+    pose[0,3] = .34
+    assert margin(pose,t,track) < 0.
+    assert margin(pose,t,[(-2.1,-1.48,0.,0.,.1)]) < 0.
+
+
+@pytest.mark.parametrize('length', [0., .02, .5, 7.])
+def test_prediction_times_near_stop(length):
+    t = arrival(np.linspace(0., length, 50), length, -1.32)
+    assert t[0] == pytest.approx(0.) and np.all(np.diff(t) >= 0.)

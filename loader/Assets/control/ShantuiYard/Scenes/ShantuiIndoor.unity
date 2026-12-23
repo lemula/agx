@@ -8931,6 +8931,8 @@ MonoBehaviour:
   TestCrate: {fileID: 1331707001}
   BlockRoute: 0
   WrongTag: 0
+  CrossTraffic: 1
+  ReturnTraffic: 1
   Destination: {fileID: 1660834513}
   WrongMaterial: {fileID: 2100000, guid: 8ae89845b3d342c508d4f4b43133e9c9, type: 2}
   Hall: {fileID: 22788022}

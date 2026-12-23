@@ -21,3 +21,6 @@ float64 error
 float64 ref_x
 float64 ref_y
 uint32 solves
+bool detour
+bool waiting
+uint32 replans

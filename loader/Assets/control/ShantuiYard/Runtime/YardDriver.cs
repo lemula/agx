@@ -23,7 +23,9 @@ namespace ShantuiYard
         public Transform Bay;
         public HopperScale Hopper;
         public IndoorRig Rig;
-        const string Extra=",est_x,est_y,est_yaw,est_speed,match_m,inliers,scan_tick,cloud_tick,image_tick,marker,toe_m,face_m,center_m,clearance_m,depth_m";
+        const string Extra=",est_x,est_y,est_yaw,est_speed,match_m,inliers,scan_tick,cloud_tick,image_tick,marker,toe_m,face_m,center_m,clearance_m,depth_m"+
+            ",obs_x,obs_y,obs_vx,obs_vy,obs_r,detour,replans,waiting,truth_x,truth_y,moving";
+        public bool Detouring => last?.detour==true;
         public bool EmergencyStop;
         public bool FollowCamera=true;
         Vector3 overview;
@@ -58,6 +60,10 @@ namespace ShantuiYard
             public string stage,reason;
             public float est_x,est_y,est_yaw,est_speed,match_m,toe_m,face_m,center_m,clearance_m,depth_m;
             public int inliers,scan_tick,cloud_tick,image_tick,marker;
+            public int replans;
+            public float obs_x,obs_y,obs_vx,obs_vy,obs_r;
+            public bool detour,waiting;
+            public string Avoidance() => FormattableString.Invariant($",{obs_x:F4},{obs_y:F4},{obs_vx:F4},{obs_vy:F4},{obs_r:F4},{(detour ? 1 : 0)},{replans},{(waiting ? 1 : 0)}");
             public string Log() => FormattableString.Invariant($",{est_x:F5},{est_y:F5},{est_yaw:F6},{est_speed:F4},{match_m:F6},{inliers},{scan_tick},{cloud_tick},{image_tick},{marker},{toe_m:F4},{face_m:F4},{center_m:F4},{clearance_m:F4},{depth_m:F4}");
             public bool done,hold,success,request_scan;
         }
@@ -78,11 +84,13 @@ namespace ShantuiYard
                 Terrain.GetInitialized<DeformableTerrain>();
                 Shovel.GetInitialized<DeformableTerrainShovel>();
                 sensors=new ProfileScanner(Drive,Shovel,Surface,Heel);
-                Output=Path.GetFullPath(Environment.GetEnvironmentVariable("YARD_OUTPUT")??(Rig?"Library/ShantuiYard/indoor":"Library/ShantuiYard/haul"));
+                if(Rig) Rig.Begin(this);
+                string trial="haul";
+                if(Rig) trial=Rig.CrossTraffic?(Rig.ReturnTraffic?"avoidance":"avoidance_single"):"indoor";
+                Output=Path.GetFullPath(Environment.GetEnvironmentVariable("YARD_OUTPUT")??"Library/ShantuiYard/"+trial);
                 Directory.CreateDirectory(Path.GetDirectoryName(Output));
                 csv=new StreamWriter(Output+".csv"){ AutoFlush=true };
                 csv.WriteLine("tick,cycle,stage,x,y,yaw,gamma,speed,cmd,rate,lift,curl,lip_x,lip_y,lip_z,heel_y,left_n,right_n,slip,advance,estimate_kg,bucket_kg,scale_kg,raw_kg,inside_kg,free_m,delta_kg,delivered,solves,error_m,ref_x,ref_y,hits,split,carried_kg"+(Rig?Extra:""));
-                if(Rig) Rig.Begin(this);
                 var p=new ProcessStartInfo("/bin/bash",Rig?"sim.sh indoor":"sim.sh"){
                     WorkingDirectory=Path.Combine(Application.dataPath,"control/ShantuiYard/ROS2"),
                     UseShellExecute=false,RedirectStandardInput=true,RedirectStandardOutput=true,
@@ -159,13 +167,16 @@ namespace ShantuiYard
                       c.curl>=-.15f && c.curl<=.115f)) throw new IOException("Invalid yard command");
                 int priorTag=last?.marker??-1;
                 float priorToe=last?.toe_m??0, priorFace=last?.face_m??0;
-                bool change=c.stage!=last?.stage;
+                bool newRoute=last!=null && (c.replans!=last.replans || c.detour!=last.detour || c.waiting!=last.waiting);
+                bool change=c.stage!=last?.stage || newRoute;
+                if(Rig && newRoute)
+                    Debug.Log(FormattableString.Invariant($"Traffic {Tick*.01:F2}s detour={c.detour} wait={c.waiting} branches={c.replans} track=({c.obs_x:F2},{c.obs_y:F2}) v=({c.obs_vx:F2},{c.obs_vy:F2})"));
                 last=c;
                 float bucket=(float)Shovel.Native.getInnerSoilMass();
                 if(change) Debug.Log(FormattableString.Invariant($"Haul {Tick*.01:F2}s #{c.cycle} {c.stage} ({s.x:F2},{s.y:F2},{s.yaw:F3}) bucket={bucket:F1} H03={Hopper.Kg:F1} grains={Hopper.InsideKg:F1} {c.reason}"));
                 if(Tick%5==0 || change || (Rig && (c.marker!=priorTag || c.toe_m!=priorToe || c.face_m!=priorFace))) {
                     float carried=(c.stage=="Weigh"||c.stage=="Verify")?Carried(edge):-1;
-                    csv.WriteLine(FormattableString.Invariant($"{Tick},{c.cycle},{c.stage},{s.x:F5},{s.y:F5},{s.yaw:F5},{s.gamma:F5},{m.Speed:F4},{c.speed:F4},{c.rate:F4},{m.Lift:F5},{m.Curl:F5},{edge.x:F4},{edge.y:F4},{edge.z:F4},{m.HeelHeight:F4},{m.LeftN:F1},{m.RightN:F1},{c.slip:F4},{c.advance:F4},{c.estimate:F2},{bucket:F2},{Hopper.Kg:F2},{Hopper.RawKg:F2},{Hopper.InsideKg:F2},{Hopper.FreeHeight:F4},{c.hopper_gain:F2},{c.delivered},{c.solves},{c.error:F5},{c.ref_x:F4},{c.ref_y:F4},{Hits},{m.LiftSplit:F6},{carried:F2}")+(Rig?c.Log():""));
+                    csv.WriteLine(FormattableString.Invariant($"{Tick},{c.cycle},{c.stage},{s.x:F5},{s.y:F5},{s.yaw:F5},{s.gamma:F5},{m.Speed:F4},{c.speed:F4},{c.rate:F4},{m.Lift:F5},{m.Curl:F5},{edge.x:F4},{edge.y:F4},{edge.z:F4},{m.HeelHeight:F4},{m.LeftN:F1},{m.RightN:F1},{c.slip:F4},{c.advance:F4},{c.estimate:F2},{bucket:F2},{Hopper.Kg:F2},{Hopper.RawKg:F2},{Hopper.InsideKg:F2},{Hopper.FreeHeight:F4},{c.hopper_gain:F2},{c.delivered},{c.solves},{c.error:F5},{c.ref_x:F4},{c.ref_y:F4},{Hits},{m.LiftSplit:F6},{carried:F2}")+(Rig?c.Log()+c.Avoidance()+Rig.AuditTraffic():""));
                 }
                 if(c.hold || c.done || Hits>0 || EmergencyStop) {
                     Drive.Hold();
@@ -208,6 +219,9 @@ namespace ShantuiYard
                 GUI.Box(new Rect(Screen.width-w-16,16+w/1.5f,w,55),
                     $"LiDAR  {last.inliers}  /  {last.match_m*1000:F1} mm   Tag  {last.marker}\nX  {last.est_x:F2}   Z  {last.est_y:F2}   Free  {last.depth_m:F2} m");
                 if(Done && !Success) GUI.Box(new Rect(16,180,600,40),result);
+                else if(Rig.CrossTraffic) GUI.Box(new Rect(16,180,325,54),
+                    $"{(last.waiting ? "YIELD" : last.detour ? "DETOUR" : "GLOBAL")}    Replans {last.replans}\n"+
+                    (last.obs_r>0 ? $"Track ({last.obs_x:F1}, {last.obs_y:F1}) m    V ({last.obs_vx:F2}, {last.obs_vy:F2})" : "No aisle track"));
             }
             if(GUI.Button(new Rect(16,142,154,32),FollowCamera?"View yard":"Follow vehicle")) FollowCamera=!FollowCamera;
             if(!Done && GUI.Button(new Rect(174,142,167,32),"STOP")) EmergencyStop=true;
