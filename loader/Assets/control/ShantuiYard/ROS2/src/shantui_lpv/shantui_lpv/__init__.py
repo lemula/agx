@@ -4,6 +4,8 @@ from math import atan2, cos, sin
 import numpy as np
 from shantui_planning import ACCEL, CRUISE, braking_speed, lane
 
+CONTROL_DT = .01
+
 try:
     from .model import DT, N, Vehicle
     from .tracking import LinearMPC
@@ -46,6 +48,30 @@ class Tracker:
         self.reference = np.zeros(4)
         self._hold = 0
         self._leg = None
+        # Smooth each MPC update before it reaches the 100 Hz vehicle command.
+        self.applied_v = 0.
+        self.applied_rate = 0.
+        self.max_accel = 1.80
+        self.max_rate_accel = 1.40
+
+    def _slew(self, speed, rate):
+        speed = float(np.clip(speed, -2., 2.))
+        rate = float(np.clip(rate, -.30, .30))
+        self.applied_v += float(np.clip(speed-self.applied_v,
+                                        -self.max_accel*CONTROL_DT,
+                                        self.max_accel*CONTROL_DT))
+        self.applied_rate += float(np.clip(rate-self.applied_rate,
+                                           -self.max_rate_accel*CONTROL_DT,
+                                           self.max_rate_accel*CONTROL_DT))
+        return self.applied_v, self.applied_rate
+
+    def hold(self):
+        """Decay the internal command while a local planner yields."""
+        return self._slew(0., 0.)
+
+    def reset_command(self):
+        """Reset a stopped route hand-off without affecting solver state."""
+        self.applied_v = self.applied_rate = 0.
 
     def _solve(self, solver, actual, segment, period=20):
         v, w = solver.solve(actual, segment, 0)
@@ -73,7 +99,10 @@ class Tracker:
         self.error = float(offset)
         cap = min(limit, max(minimum, abs(remaining)*taper))
         v, rate = self._cmd
-        return (max(-cap, min(v, cap)) if v*remaining > 0 else 0.), rate
+        desired = max(-cap, min(v, cap)) if v*remaining > 0 else 0.
+        if new_leg:
+            self.applied_v = self.applied_rate = 0.
+        return self._slew(desired, rate)
 
     def start(self, leg):
         self._leg = leg
@@ -126,7 +155,8 @@ class Tracker:
         left = self._leg.s[-1]-s
         precision = self._leg.forward and left <= 2.4
         if not self._hold or (precision and self._hold > 5):
-            self._solve(self.approach if precision else self.turn, actual, self._window(s, speed),
+            self._solve(self.approach if precision else self.turn, actual,
+                        self._window(s, self.applied_v),
                         5 if precision else 20)
         self._hold -= 1
         v, rate = self._cmd
@@ -150,5 +180,7 @@ class Tracker:
             yaw = actual[2]-end[2]
             if np.linalg.norm(actual[:2]-end[:2]) > .14 or abs(atan2(sin(yaw),cos(yaw))) > .06:
                 raise RuntimeError("Travel endpoint error")
+            self.applied_v = self.applied_rate = 0.
             return 0., 0., True
+        v, rate = self._slew(v, rate)
         return v, rate, False

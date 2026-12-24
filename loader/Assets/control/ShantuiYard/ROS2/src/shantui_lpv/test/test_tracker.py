@@ -48,6 +48,36 @@ def test_failure_and_switch():
     assert -.42 <= v < 0.
 
 
+def test_mpc_output_is_slew_limited_between_solver_updates():
+    tracker = Tracker()
+    values = []
+    for i in range(80):
+        speed, rate = tracker.straight(4., .49, 1.6, .105, 0., 0., 0., i == 0,
+                                       precision=True)
+        values.append((speed, rate))
+    delta_v = np.diff(np.asarray(values)[:, 0])
+    delta_rate = np.diff(np.asarray(values)[:, 1])
+    assert np.max(np.abs(delta_v)) <= tracker.max_accel*.01 + 1e-9
+    assert np.max(np.abs(delta_rate)) <= tracker.max_rate_accel*.01 + 1e-9
+    switched, _ = tracker.straight(-1., .49, 1.6, .105, 0., 0., 0., True,
+                                   precision=True)
+    assert switched < 0.
+
+
+def test_hold_decays_internal_command_before_resume():
+    tracker = Tracker()
+    for i in range(20):
+        tracker.straight(4., .49, 1.6, .105, 0., 0., 0., i == 0,
+                         precision=True)
+    before = abs(tracker.applied_v)
+    for _ in range(10):
+        speed, rate = tracker.hold()
+        assert abs(speed) < before and abs(rate) <= tracker.max_rate_accel*.01
+        before = abs(speed)
+    tracker.reset_command()
+    assert tracker.applied_v == tracker.applied_rate == 0.
+
+
 @pytest.mark.parametrize('axis,delta', [(0, -.006), (1, .012), (2, -.006)])
 def test_no_lift_with_stopped_wheels_and_body_drift(axis, delta):
     # Like the old H03 failure, both wheel speed and hinge feedback look settled.

@@ -179,7 +179,8 @@ class Scoop:
             remaining = self.contact_rear - self.position - 1.75
             if remaining < 0:
                 v, w = self._track(m, remaining, cap, 1.9, .16)
-            elif self._at(m, CARRY):
+            elif self._stable(self._at(m, CARRY) and abs(m.speed) < .025
+                              and abs(m.wheel_speed) < .045, 12):
                 self._change('Weigh')
         elif self.stage == 'Weigh':
             if not self._at(m, CARRY) or abs(m.speed) > .025:

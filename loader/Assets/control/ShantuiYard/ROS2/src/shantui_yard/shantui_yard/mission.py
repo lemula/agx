@@ -79,6 +79,8 @@ class Mission:
         self.legs = self.route(*args)
         if self.local:
             self.local.start(self.legs, *args)
+        if hasattr(self.tracker, 'reset_command'):
+            self.tracker.reset_command()
         self.tracker.start(self.legs[0])
         self._change('ExitBay' if outbound else 'ExitDock')
 
@@ -90,6 +92,7 @@ class Mission:
             decision = self.local.update(m.tick, m.obstacle_tick, pose, m.speed, index, tracks)
             self.legs = self.local.active
             if decision.waiting:
+                self.tracker.hold()
                 return 0., 0., False
             if decision.replace is not None:
                 self.tracker.start(decision.replace)

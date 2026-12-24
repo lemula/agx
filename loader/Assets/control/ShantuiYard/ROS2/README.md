@@ -53,6 +53,8 @@ bash test.sh
 
 [协同单元测试](src/shantui_yard/test/test_coordination.py)覆盖换向稳定时间、行程滞后、轮速、净空、偏航和回卷联锁。复测命令见[批量复测](AVOIDANCE.md#批量复测)。
 
+跟踪器还对 LPV-MPC 每次求解结果做统一输出整形。后轴速度的命令斜率限制为 1.80 m/s²，铰接角速度命令斜率限制为 1.40 rad/s²，求解器的 5 Hz 或 20 Hz 更新不会直接变成 100 Hz 车辆指令跳变。靠近终点仍使用路径制动包络，达到连续停稳窗口后才结束运输段。装载器在达到运输姿态后需连续 12 个反馈周期满足车速和轮速阈值，才从 Reverse 切到 Weigh。该限幅保留了路径端点误差约束，属于平顺性与响应速度的折中，实际车辆需要按制动性能重新标定。
+
 LPV-MPC 使用[共享模型和求解器](../../LPV_MPC/Python)。构建时将 `model.py` 和 `tracking.py` 安装到算法包，避免运行机依赖 Unity 的目录结构。独立部署时同步这两个文件，确保 `LinearMPC` 支持 `yaw_weight`。替代跟踪器需在 `straight` 中接收 `precision=True` 以区分靠斗和入砂。见[末段控制与复测](AVOIDANCE.md)。重新编译时可以通过 CMake 指定源文件目录。
 
 ```bash
