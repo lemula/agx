@@ -22,7 +22,7 @@ git lfs fsck
 
 | 任务 | 说明 |
 | --- | --- |
-| 山推室内铲运 | [三斗演示与对照试验](loader/Assets/control/ShantuiYard/README.md) · [靠斗误差对比](loader/Assets/control/ShantuiYard/Reports/docking.png) · [局部规划、AGX 避障与复测](loader/Assets/control/ShantuiYard/ROS2/AVOIDANCE.md) · [激光、视觉与 ROS 2 接口](loader/Assets/control/ShantuiYard/ROS2/INDOOR.md) |
+| 山推室内铲运 | [行驶与动臂协同演示](loader/Assets/control/ShantuiYard/Reports/Media~/coordination.mp4) · [三斗演示与对照试验](loader/Assets/control/ShantuiYard/README.md) · [靠斗误差对比](loader/Assets/control/ShantuiYard/Reports/docking.png) · [局部规划、AGX 避障与复测](loader/Assets/control/ShantuiYard/ROS2/AVOIDANCE.md) · [激光、视觉与 ROS 2 接口](loader/Assets/control/ShantuiYard/ROS2/INDOOR.md) |
 | LPV-MPC | [轨迹规划与跟踪](loader/Assets/control/LPV_MPC/README.md) |
 | Deep Koopman MPC | [控制器](loader/Assets/control/kooman_mpc/README.md) · [数据与训练](loader/Assets/control/kooman_mpc/Training.md) |
 | 铲装与转运 | [入箱控制](loader/Assets/control/loader/README.md) |

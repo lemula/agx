@@ -46,6 +46,8 @@ def run_cycle(mission, m, cmd, gain=900., residual=0.):
     phases = []
     for _ in range(15000):
         stage = mission.stage
+        m.heel_height = .42+6.*m.lift
+        m.lip_height = m.heel_height+2.*m.curl
         if not phases or phases[-1] != stage:
             phases.append(stage)
         if stage in ('ExitBay', 'EnterDock', 'ExitDock', 'EnterBay'):
@@ -175,6 +177,9 @@ def test_tip_requires_pose_stability_even_when_wheels_stop():
     job, m, c = rig()
     job.fill = MeasuredBite()
     job.stage = 'Dock'
+    job.lift = m.lift = .40
+    job.curl = m.curl = .095
+    m.lip_height = m.heel_height = 2.85
     m.x, m.y, m.yaw = 8.685, -7.8, 0.
     for _ in range(40):
         m.yaw += .00015

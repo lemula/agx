@@ -128,3 +128,21 @@ def test_braking_preview_accounts_for_approach_speed():
     a = arrival(x, 3., 1.32, True)
     b = arrival(x, 3., -1.32, False)
     assert a[-1] > b[-1] and (np.diff(a) >= 0.).all()
+
+
+def test_recheck_detour_before_leaving_common_reverse_prefix():
+    # Recorded S02 exit. Lidar velocity converges as the pallet enters the aisle.
+    local = LocalPlanner()
+    local.start(plan(True, -4.356, .05), True, -4.356, .05)
+    for t, z, v, x, vx in [(0, -4.662, -.696, 1.526, -.228),
+                           (10, -4.738, -.793, 1.484, -.300),
+                           (20, -4.823, -.878, 1.451, -.355),
+                           (30, -4.917, -.969, 1.426, -.383)]:
+        pose = (.05, z, np.pi/2, 0.)
+        tracks = [(x, -15.265, vx, 0., .868)]
+        before = local.active
+        choice = local.update(t, t, pose, v, 0, tracks)
+        assert local.detour and not choice.waiting
+    i = int(np.argmin(abs(before[0].states[:, 1]-z)))
+    assert 0. < predict(before, 0, i, v, tracks) < .10
+    assert choice.replace is not None and predict(local.active, 0, i, v, tracks) > .5

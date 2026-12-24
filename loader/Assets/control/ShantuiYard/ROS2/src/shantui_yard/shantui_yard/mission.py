@@ -6,18 +6,20 @@ from statistics import fmean
 from shantui_lpv import Standstill, Tracker
 from shantui_planning import plan
 from shantui_planning.local import LocalPlanner
-from shantui_scoop import Scoop, CARRY, move
+from shantui_scoop import Scoop, CARRY, Coordination, move
 from shantui_perception import estimate_kg
 
 
 class Mission:
-    def __init__(self, tracker=None, route=plan, scoop=None, indoor=False, local=None):
+    def __init__(self, tracker=None, route=plan, scoop=None, indoor=False, local=None, coordination=None):
         self.indoor = indoor
         self.local = (local or LocalPlanner()) if indoor else None
         self.tracker = tracker or Tracker()
         self.route = route
         # Leave some freeboard in the dry-sand bucket during the two tight turns.
-        self.scoop_factory = scoop or (partial(Scoop, max_advance=1.31) if indoor else Scoop)
+        self.coordination = coordination or Coordination()
+        self.scoop_factory = scoop or partial(Scoop, max_advance=1.25 if indoor else 1.39,
+                                               coordination=self.coordination)
         self.cycle, self.delivered = 1, 0
         # Spread three passes across the face. Rescan each lane before contact.
         # Keep the returning wheels off the central spill strip, with a clear bucket width.
@@ -61,9 +63,12 @@ class Mission:
         return self.tracker.straight(remaining, limit, taper, minimum,
                                      self.lanes[self.cycle-1]-m.x, m.yaw-pi/2, m.gamma, new_leg)
 
-    def _axes(self, m, lift, curl):
+    def _move_axes(self, m, lift, curl):
         self.lift = move(max(m.lift-.009, min(m.lift+.009, self.lift)), lift, .084)
         self.curl = move(max(m.curl-.014, min(m.curl+.014, self.curl)), curl, .115)
+
+    def _axes(self, m, lift, curl):
+        self._move_axes(m, lift, curl)
         self.dwell = self.dwell+1 if (abs(m.lift-lift) < .0015 and
                      abs(m.curl-curl) < .002 and abs(m.speed) < .025) else 0
         return self.dwell >= 25
@@ -104,6 +109,13 @@ class Mission:
         v = w = 0.
         if abs(m.y+7.8) > .18 or abs(m.yaw) > .09 or abs(m.gamma) > .07:
             raise RuntimeError('H03 corridor error')
+        if forward:
+            self.coordination.check_over_rim(m)
+            self._move_axes(m, *self.coordination.raised)
+            if m.x > 8.25 and m.lift < .375:
+                raise RuntimeError('Lift lag on approach')
+        else:
+            self._move_axes(m, *self.coordination.withdrawal(m, self.withdraw_x))
         if dist * (1 if forward else -1) > .025:
             v, w = self.tracker.straight(dist, .49, 1.6, .105, m.y+7.8, m.yaw, m.gamma,
                                          self.ticks == 1, precision=True)
@@ -112,9 +124,13 @@ class Mission:
             if forward:
                 if abs(m.y+7.8) > .10 or abs(m.yaw) > pi/60 or not self._room(m):
                     raise RuntimeError('H03 alignment or remaining capacity')
+                if abs(m.lift-.40) > .0015 or abs(m.curl-.095) > .002:
+                    raise RuntimeError('H03 discharge posture')
                 self.base = m.hopper_kg
                 self._change('Tip')
             else:
+                if not self.coordination.clear_of_rim(m):
+                    raise RuntimeError('Bucket not clear of rim')
                 self._change('LowerClear')
         return move(self.v, v, .85), w
 
@@ -167,20 +183,24 @@ class Mission:
                 raise RuntimeError('Insufficient headroom')
             if not self._aligned(m):
                 raise RuntimeError('H03 alignment lost during lift')
-            if self._axes(m, .40, .095):
+            self._move_axes(m, *self.coordination.raised)
+            if self.coordination.can_enter(m) and abs(m.speed) < .025:
                 self._change('Dock')
         elif self.stage in ('Dock', 'BackClear'):
             v, w = self._dock(m, self.stage == 'Dock')
         elif self.stage == 'Tip':
+            self.coordination.check_over_rim(m)
             if abs(m.speed) > .04 or m.free_height < .07:
                 raise RuntimeError('Unsafe discharge')
             if self._axes(m, .40, -.14) and self.dwell >= 165:
                 self._change('RollBack')
         elif self.stage == 'RollBack':
-            if self._axes(m, .40, .055):
+            self._move_axes(m, *self.coordination.raised)
+            if self.coordination.can_withdraw(m):
+                self.withdraw_x = m.x
                 self._change('BackClear')
         elif self.stage == 'LowerClear':
-            if m.x > 7.12:
+            if not self.coordination.clear_of_rim(m):
                 raise RuntimeError('Bucket not clear of rim')
             if self._axes(m, *CARRY):
                 self._change('Verify')

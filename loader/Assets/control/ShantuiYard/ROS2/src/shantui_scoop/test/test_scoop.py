@@ -23,11 +23,17 @@ def test_bite_and_retreat():
 
     scoop, m = Scoop(travel), measurement()
     stages = set()
+    overlap = 0
     for _ in range(3000):
         stages.add(scoop.stage)
         if scoop.position >= 2.9:
             m.left_n = m.right_n = (46780. + 900. * 66.8) / 2.
+        old = m.lift
         m.speed, _, m.lift, m.curl = scoop.step(m)
+        m.heel_height = .05+6.7*(m.lift+.048)
+        m.lip_height = m.heel_height+2.5*(m.curl+.035)
+        if m.speed < -.08 and m.lift-old > .0001:
+            overlap += 1
         m.wheel_speed = m.speed
         if scoop.done:
             break
@@ -35,6 +41,7 @@ def test_bite_and_retreat():
     assert stages == {'Lower', 'Scan', 'Approach', 'Probe', 'Cut',
                       'Fill', 'Breakout', 'Reverse', 'Weigh'}
     assert legs == [1, -1]
+    assert overlap >= 80
     assert scoop.contact_rear - scoop.position >= 1.75
     assert scoop.step(m) == (0., 0., *CARRY)
 

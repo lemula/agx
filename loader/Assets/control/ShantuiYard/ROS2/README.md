@@ -32,10 +32,26 @@ bash test.sh
 | [shantui_perception](src/shantui_perception/shantui_perception/__init__.py) | 五列坡脚检测、滑移及缸力滤波、静态估重 | `SandSensor`、`toe_range`、`estimate_kg` |
 | [shantui_planning](src/shantui_planning/shantui_planning/__init__.py) | 生成铰接车的分段 V 形路径、直线速度预览 | `plan` 和 `lane` |
 | [shantui_lpv](src/shantui_lpv/shantui_lpv/__init__.py) | 按实测进度投影，滚动求解速度和铰接角速度 | `Tracker.start/step/straight` |
-| [shantui_scoop](src/shantui_scoop/shantui_scoop/__init__.py) | 探料、切入、提臂、卷斗、退出、称重 | `Scoop(travel, law=..., sensor=..., max_advance=...)` |
-| [shantui_yard](src/shantui_yard/shantui_yard) | 作业编排、卸料、联锁、唯一指令发布和仿真适配 | `Mission(tracker=..., route=..., scoop=...)` |
+| [shantui_scoop](src/shantui_scoop/shantui_scoop/__init__.py) | 探料、切入、提臂、卷斗、退出、称重及行驶协同 | `Scoop(travel, law=..., sensor=..., max_advance=..., coordination=...)` |
+| [shantui_yard](src/shantui_yard/shantui_yard) | 作业编排、卸料、联锁、唯一指令发布和仿真适配 | `Mission(tracker=..., route=..., scoop=..., coordination=...)` |
 
 [任务状态机](src/shantui_yard/shantui_yard/mission.py) 在铲装和运输阶段切换同一个底层车辆控制出口。可以用工厂函数传入不同铲装律，或者以独立的 `Tracker` 替换跟踪控制器。要实验替代实现，只需在 [Controller](src/shantui_yard/shantui_yard/node.py) 构造 `Mission` 时传入对应参数。所有模块以米、秒、弧度、牛顿、千克为单位。
+
+### 行驶与动臂协同
+
+[Coordination](src/shantui_scoop/shantui_scoop/coordination.py) 是无状态策略。默认 `Mission` 和它创建的 `Scoop` 共用该策略。给 `Mission(coordination=...)` 传入替代实现即可比较不同升降规律。若同时自定义 `scoop` 工厂，需由工厂把策略传给铲装器。LPV-MPC 仍输出行驶速度与铰接角速度，协同策略提供速度上限、姿态目标与动作许可。每个 10 ms 控制周期只发布一次组合命令。
+
+| 阶段 | 行驶与机构配合 | 禁止条件 |
+| --- | --- | --- |
+| Breakout → Reverse | 驶入结束，继续举升和收斗。连续 4 帧满足换向条件后开始退车。在前 1.45 m 实际退距内把举升缸从起始目标（至少 36 mm）逐步升至 70 mm，收斗至 95 mm。按举升实测行程放宽退速上限，最高 0.68 m/s | 换向要求车速与轮速绝对值分别低于 0.035、0.045 m/s，指令速度低于 0.03 m/s。举升与收斗至少 28、82 mm，斗刃和斗底至少 0.82、0.53 m。退车中抬升不足、收斗滞后或丢失离地间隙会停车 |
+| Weigh → Seal | 后退越过接触点 1.75 m 后停稳，在固定姿态称重 1 s，进一步收斗至 112 mm 后运输 | 称重不稳定时重新累计，估重不足 600 kg 禁止发车 |
+| Raise → Dock | 核验 H03、车姿和余量，先原地升到至少 255 mm，斗底和斗刃均高于 1.85 m 或与其齐平。随后限速 0.49 m/s 靠斗并继续举升到 400 mm | 斗沿高 1.45 m，靠斗至退离期间垂直余量不足 0.30 m 或举升低于 240 mm 时停车。后轴越过 X = 8.25 m 时举升至少 375 mm |
+| Tip → RollBack → BackClear | 停稳翻斗，卸完先回卷。当翻斗缸回到 −55 mm 以上、斗刃高于 2.40 m 且车速低于 0.025 m/s 时退车，同时继续回卷到 95 mm。按后轴实际退距每米降低举升缸 105 mm，最低 255 mm | 翻斗时车速绝对值不得超过 0.04 m/s。退过 0.70 m 时翻斗缸仍未回到 45 mm 则停车 |
+| LowerClear → Verify | 后轴回到 X ≈ 7 m，停稳后降至 70 mm，复测料位、称重和残留。第三斗结束停车 | 回卷至少 90 mm，X ≤ 7.12 m，斗齿和外侧角均退至近沿外 8 cm。每帧重新检查，禁止提前降到底 |
+
+退堆距离由后轴速度积分，退离料斗距离取回卷完成到可退车时记录的 X 减去当前 X。以 X = 12.80 m 为 H03 近沿，下降过程中用 `X + max(5.36, 伸距) + 0.24 + 1.20 × |sin(航向 + 铰接角)|` 保守估算斗齿前缘。以上运动范围和阈值按本模型与场地设置，换车、换斗或改变料斗高度后都要重测。仿真使用几何反馈，未经实机标定。
+
+[协同单元测试](src/shantui_yard/test/test_coordination.py)覆盖换向稳定时间、行程滞后、轮速、净空、偏航和回卷联锁。复测命令见[批量复测](AVOIDANCE.md#批量复测)。
 
 LPV-MPC 使用[共享模型和求解器](../../LPV_MPC/Python)。构建时将 `model.py` 和 `tracking.py` 安装到算法包，避免运行机依赖 Unity 的目录结构。独立部署时同步这两个文件，确保 `LinearMPC` 支持 `yaw_weight`。替代跟踪器需在 `straight` 中接收 `precision=True` 以区分靠斗和入砂。见[末段控制与复测](AVOIDANCE.md)。重新编译时可以通过 CMake 指定源文件目录。
 

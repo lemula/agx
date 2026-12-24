@@ -76,20 +76,32 @@ namespace ShantuiYard.Editor
             EditorApplication.isPlaying=true;
         }
 
-        static void Capture(YardDriver job,string label) {
+        static void Capture(YardDriver job,string label, bool video=false) {
             var camera=Camera.main;
             var active=RenderTexture.active;
             var target=camera.targetTexture;
-            var texture=RenderTexture.GetTemporary(1440,810,24);
-            var image=new Texture2D(1440,810,TextureFormat.RGB24,false);
+            int width=video?1280:1440, height=video?720:810;
+            var texture=RenderTexture.GetTemporary(width,height,24);
+            var image=new Texture2D(width,height,TextureFormat.RGB24,false);
             try {
                 job.Frame();
+                // Keep the extraction visible below the S02 overhead sign.
+                if(video && job.Tick<1900) {
+                    var rear=job.Drive.Rear;
+                    var f=Vector3.ProjectOnPlane(rear.forward,Vector3.up).normalized;
+                    var side=rear.position+Vector3.Cross(Vector3.up,f)*8.3f+Vector3.up*4.4f-f*3.9f;
+                    var focus=rear.position+f*2.15f+Vector3.up*1.05f;
+                    float blend=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1500,1900,job.Tick));
+                    camera.transform.position=Vector3.Lerp(side,camera.transform.position,blend);
+                    camera.transform.LookAt(Vector3.Lerp(focus,rear.position+f*2.65f+Vector3.up*.96f,blend));
+                }
                 camera.targetTexture=texture;
                 camera.Render();
                 RenderTexture.active=texture;
-                image.ReadPixels(new Rect(0,0,1440,810),0,0);
+                image.ReadPixels(new Rect(0,0,width,height),0,0);
                 image.Apply();
-                File.WriteAllBytes(job.Output+"_"+label+".png",image.EncodeToPNG());
+                if(video) File.WriteAllBytes(job.Output+"_"+label+".jpg",image.EncodeToJPG(93));
+                else File.WriteAllBytes(job.Output+"_"+label+".png",image.EncodeToPNG());
             } finally {
                 RenderTexture.active=active;
                 camera.targetTexture=target;
@@ -159,6 +171,7 @@ namespace ShantuiYard.Editor
                 sim.AutoSteppingMode=Simulation.AutoSteppingModes.Disabled;
                 int steps=0;
                 bool capture=Environment.GetEnvironmentVariable("YARD_CAPTURE")=="1";
+                bool video=Environment.GetEnvironmentVariable("YARD_CLIP")=="1";
                 bool probe=Environment.GetEnvironmentVariable("YARD_PROBE")=="1";
                 int tips=0;
                 bool capturedDetour=false;
@@ -169,6 +182,9 @@ namespace ShantuiYard.Editor
                         for(int i=0;i<40&&!job.Done;i++) {
                             sim.DoStep();
                             steps++;
+                            if(video && job.Stage=="Verify") video=false;
+                            if(video && steps%5==0 && !job.Done)
+                                Capture(job,"frame_"+(steps/5).ToString("D5"),true);
                             if(probe && steps==31) {
                                 var rig=job.Rig;
                                 bool passed=!job.Done && rig && rig.TrafficReady && rig.ProbeContacts>0 &&
@@ -189,6 +205,13 @@ namespace ShantuiYard.Editor
                                 job.FollowCamera=true;
                             }
                             if(steps==2100) Capture(job,"loaded");
+                            if(tips==0 && job.Stage=="Reverse" && job.Drive.Speed<-.25f &&
+                               !File.Exists(job.Output+"_extract.png")) Capture(job,"extract");
+                            if(tips==0 && job.Stage=="Dock" && job.Drive.Speed>.3f &&
+                               !File.Exists(job.Output+"_approach.png")) Capture(job,"approach");
+                            if(tips==1 && job.Stage=="BackClear" && job.Drive.Speed<-.30f &&
+                               job.Drive.Lift<.32f && !File.Exists(job.Output+"_withdraw.png"))
+                                Capture(job,"withdraw");
                             if(!job.Detouring) capturedDetour=false;
                             if(!capturedDetour && job.Detouring && job.Stage=="EnterDock") {
                                 capturedDetour=true;

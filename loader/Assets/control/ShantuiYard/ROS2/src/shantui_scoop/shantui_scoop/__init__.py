@@ -1,6 +1,7 @@
 """One 100 Hz dry-sand bite, from blade lowering to stationary weighing."""
 from math import isfinite
 from shantui_perception import SandSensor, estimate_kg, toe_range
+from .coordination import Coordination
 
 DT = .01
 CUT = (-.048, -.035)
@@ -31,10 +32,12 @@ def admittance(advance, resistance, slip, stalled, filling):
 class Scoop:
     """Compose a travel tracker and interchangeable force-feedback policy."""
 
-    def __init__(self, travel, lift=0., curl=0., law=admittance, sensor=None, *, max_advance=1.39):
+    def __init__(self, travel, lift=0., curl=0., law=admittance, sensor=None, *,
+                 max_advance=1.39, coordination=None):
         if not 0.80 <= max_advance <= 1.39:
             raise ValueError("Invalid bite depth limit")
         self.max_advance = max_advance
+        self.coordination = coordination or Coordination()
         self.travel, self.law = travel, law
         self.sensor = sensor if sensor is not None else SandSensor()
         self.lift, self.curl = lift, curl
@@ -166,13 +169,17 @@ class Scoop:
         elif self.stage == 'Breakout':
             self.advance = max(self.advance, self.lip - self.contact_lip)
             self._axes(m, CARRY, .046, .075)
-            if self._stable(self._at(m, CARRY) and abs(m.speed) < .035, 42):
+            if self._stable(self.coordination.can_reverse(m) and abs(self.speed) < .03, 4):
+                self.pullout = self.position
+                self.pullout_lift = self.lift
                 self._change('Reverse')
         elif self.stage == 'Reverse':
+            target, cap = self.coordination.extraction(m, self.pullout-self.position, self.pullout_lift)
+            self._axes(m, (target, CARRY[1]), .029, .075)
             remaining = self.contact_rear - self.position - 1.75
             if remaining < 0:
-                v, w = self._track(m, remaining, .81, 1.9, .16)
-            else:
+                v, w = self._track(m, remaining, cap, 1.9, .16)
+            elif self._at(m, CARRY):
                 self._change('Weigh')
         elif self.stage == 'Weigh':
             if not self._at(m, CARRY) or abs(m.speed) > .025:

@@ -170,7 +170,10 @@ class LocalPlanner:
                 i, leg = j, target
 
         gap = predict(self.active, leg_index, i, speed, tracks) if len(tracks) else np.inf
-        if gap < (.14 if self.waiting else 0.):
+        # Before steering, a detour can still switch to a wider common branch.
+        # Reconsider it while velocity estimates settle after leaving the pile.
+        early = self.detour and leg_index == 0 and abs(anchor[3]) < .001
+        if gap < (.14 if self.waiting else .10 if early else 0.):
             alt = self._alternative(pose, speed, tracks, anchor) if leg_index == 0 else None
             if alt is not None:
                 _, self.active, i = alt
@@ -178,7 +181,7 @@ class LocalPlanner:
                 self.replans += 1
                 leg = self.active[0]
                 replace = tail(leg, i)
-            else:
+            elif self.waiting or gap < 0.:
                 if not self.waiting:
                     self.blocked = tick
                 self.safe_frames = 0

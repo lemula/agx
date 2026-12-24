@@ -1,8 +1,39 @@
 # 山推电缸装载机 · 从 S02 干砂舱到 H03 固定料斗
 
-## 默认演示 · ROS 2 动态绕行、AGX 碰撞与靠斗控制
+## 默认演示 · ROS 2 行驶与动臂协同
 
 先在本目录执行 `bash ROS2/test.sh`，更新已有工作区的求解器和控制代码。在 Unity 选择 **Tools → Shantui Yard → Open indoor perception**，或双击 [ShantuiIndoor.unity](Scenes/ShantuiIndoor.unity)。切换至 Game，点击 Play。选择 **View yard** 观察通道内红色移动托盘与装载机的相对运动。默认勾选 **Cross Traffic** 和 **Return Traffic**。运行环境、ROS 2 话题、算法替换和批处理复测命令见[动态避障说明](ROS2/AVOIDANCE.md)。
+
+[查看 28 秒仿真片段](Reports/Media~/coordination.mp4) · [首斗新旧曲线](Reports/coordination.png) · [协同控制策略](ROS2/src/shantui_scoop/shantui_scoop/coordination.py) · [参数和替换方法](ROS2/README.md#行驶与动臂协同)
+
+参考[网易灵动装载机的动作顺序](https://dong.163.com/productSummary/loader)。砂堆前，先确认斗刃脱离、轮速和车速接近零，随后边退边举升。转运时保持低位，到达 H03 后先举到能越过斗沿的高度，再边前进边举升。停车卸料并稍作回卷后，后轴每退 1 m，举升缸目标行程减小 105 mm。确认斗齿和外侧角已经离开斗沿，才把最后一段降到运输位。高位动作只在靠斗直线内进行。
+
+### 第一斗实测对照
+
+| 动作 | 原版用时 | 协同用时 | 同时动作时间 | 同时动作时行驶距离 | 同时动作时斗底高差 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 退离砂堆并举升 | 6.37 s | 6.35 s | 2.20 s | 1.13 m | +0.17 m |
+| 靠近 H03 并举升 | 9.14 s | 7.16 s | 1.65 s | 0.71 m | +0.83 m |
+| 卸后后退并下降 | 11.07 s | 8.14 s | 3.05 s | 1.42 m | −0.76 m |
+
+相同噪声种子 1173，比较[原版](Reports/docking_run1.csv)与[协同版](Reports/coordination_run1.csv)首斗。三个阶段合计从 26.58 s 缩至 21.65 s，节省 4.93 s。整段运输、称重和翻斗均未计入。视频取自同一工况的单独录制，省略途中转运，按仿真原速播放。字幕使用后轴速度、举升缸相对行程和斗底高度。
+
+![车辆速度与举升电缸行程曲线，绿色区间是同步动作](Reports/coordination.png)
+
+### 连续作业验收
+
+[验收脚本](Python/check_coordination.py)在原有称重、相机与雷达、AGX 接触、绕行并线和末端姿态检查上，增加实测同向动作、斗沿净空及停稳复核。相邻记录平均车速绝对值超过 0.08 m/s 且举升缸速率绝对值超过 0.01 m/s，方向同时符合本阶段才计时。三个区间分别从 Breakout 到 Weigh、Raise 到 Tip、RollBack 到 Verify，最低重叠时长分别为 0.70、1.00、2.00 s。旧版九斗用相同规则统计，三个阶段的重叠时长均为零。
+
+从本目录复核已保存的记录。
+
+```bash
+python3 -B Python/check_coordination.py
+/usr/bin/python3 -B Python/plot_coordination.py Reports/coordination_run1.csv --output Reports/coordination.png
+```
+
+调试阶段，过早出舱触发了托盘近场停车，另有回程姿态超限。保留原保护和托盘运动时序，改用电缸反馈限速，室内切入进尺上限调至 1.25 m，绕行路线在直线倒车时提前复核。并行批处理曾遇到 Unity Mono 异常退出及停顿。中断记录只用于诊断和视频展示，验收要求独立启动后一次连续完成三斗。未做硬件在环或实机验证。
+
+## 历史对照 · 动态绕行、AGX 碰撞与靠斗控制
 
 ### 三次独立启动，每次连续三斗
 
