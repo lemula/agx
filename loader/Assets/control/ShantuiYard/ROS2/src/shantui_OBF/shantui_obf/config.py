@@ -24,6 +24,10 @@ class OBFConfig:
     command_lift_high: float = 0.070
     command_curl_low: float = -0.035
     command_curl_high: float = 0.095
+    # Keep policy-generated cylinder rates below the AGX electric-cylinder
+    # envelope. The force shield in policy.py takes over gradually near 90 kN.
+    policy_lift_rate_limit: float = 0.046
+    policy_curl_rate_limit: float = 0.075
 
     @property
     def horizon(self) -> int:

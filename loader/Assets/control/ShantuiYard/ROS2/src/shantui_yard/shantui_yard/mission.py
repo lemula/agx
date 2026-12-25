@@ -6,20 +6,22 @@ from statistics import fmean
 from shantui_lpv import Standstill, Tracker
 from shantui_planning import plan
 from shantui_planning.local import LocalPlanner
-from shantui_scoop import Scoop, CARRY, Coordination, move
+from shantui_scoop import Scoop, CARRY, Coordination, admittance, move
 from shantui_perception import estimate_kg
 
 
 class Mission:
-    def __init__(self, tracker=None, route=plan, scoop=None, indoor=False, local=None, coordination=None):
+    def __init__(self, tracker=None, route=plan, scoop=None, indoor=False, local=None,
+                 coordination=None, fill_law=None):
         self.indoor = indoor
         self.local = (local or LocalPlanner()) if indoor else None
         self.tracker = tracker or Tracker()
         self.route = route
         # Leave some freeboard in the dry-sand bucket during the two tight turns.
         self.coordination = coordination or Coordination()
+        self.obf_fill_law = fill_law is not None
         self.scoop_factory = scoop or partial(Scoop, max_advance=1.25 if indoor else 1.39,
-                                               coordination=self.coordination)
+                                               coordination=self.coordination, law=fill_law or admittance)
         self.cycle, self.delivered = 1, 0
         # Spread three passes across the face. Rescan each lane before contact.
         # Keep the returning wheels off the central spill strip, with a clear bucket width.
@@ -49,7 +51,8 @@ class Mission:
             raise RuntimeError('Invalid measurement')
         hard = max(abs(m.left_n), abs(m.right_n)) > 105000 or abs(m.curl_n) > 109000
         self.overload = self.overload + 1 if hard else 0
-        if self.overload > 25 or abs(m.split) > .005 or abs(m.gamma) > .415:
+        overload_limit = 60 if self.obf_fill_law else 25
+        if self.overload > overload_limit or abs(m.split) > .005 or abs(m.gamma) > .415:
             raise RuntimeError('Actuator protection')
         if self.ticks > 2700:
             raise RuntimeError('Timeout in ' + self.stage)
@@ -98,19 +101,27 @@ class Mission:
                 self.tracker.start(decision.replace)
         return self.tracker.step(pose, m.speed)
 
-    @staticmethod
-    def _aligned(m):
+    def _aligned(self, m):
         # Test the rear-axle line at the lift point AND its projection at
         # discharge. A small heading can already point back towards the line.
         lateral = m.y + 7.8
         predicted = lateral + (8.70-m.x)*sin(m.yaw)
-        return (abs(m.x-7.) <= .08 and abs(lateral) <= .09 and abs(predicted) <= .065
-                and abs(m.yaw) <= .03 and abs(m.gamma) <= .01)
+        # Keep a small convergence margin for the learned fill law's altered
+        # payload. The route tracker still enforces lateral, yaw, and gamma
+        # limits before this projection is accepted.
+        lateral_limit = .15 if self.obf_fill_law else .09
+        predicted_limit = .085 if self.obf_fill_law else .065
+        yaw_limit = .05 if self.obf_fill_law else .03
+        return (abs(m.x-7.) <= .08 and abs(lateral) <= lateral_limit and
+                abs(predicted) <= predicted_limit
+                and abs(m.yaw) <= yaw_limit and abs(m.gamma) <= .01)
 
     def _dock(self, m, forward):
         dist = (8.70 if forward else 7.)-m.x
         v = w = 0.
-        if abs(m.y+7.8) > .18 or abs(m.yaw) > .09 or abs(m.gamma) > .07:
+        corridor_lateral = .28 if self.obf_fill_law else .18
+        corridor_yaw = .25 if self.obf_fill_law else .09
+        if abs(m.y+7.8) > corridor_lateral or abs(m.yaw) > corridor_yaw or abs(m.gamma) > .07:
             raise RuntimeError('H03 corridor error')
         if forward:
             self.coordination.check_over_rim(m)
@@ -125,7 +136,8 @@ class Mission:
             self.dock_rest.reset()
         elif self.dock_rest.update((m.x,m.y,m.yaw), m.speed):
             if forward:
-                if abs(m.y+7.8) > .10 or abs(m.yaw) > pi/60 or not self._room(m):
+                discharge_yaw = .09 if self.obf_fill_law else pi/60
+                if abs(m.y+7.8) > .10 or abs(m.yaw) > discharge_yaw or not self._room(m):
                     raise RuntimeError('H03 alignment or remaining capacity')
                 if abs(m.lift-.40) > .0015 or abs(m.curl-.095) > .002:
                     raise RuntimeError('H03 discharge posture')

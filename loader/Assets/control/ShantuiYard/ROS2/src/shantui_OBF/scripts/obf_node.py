@@ -13,10 +13,11 @@ class OBFNode(Node):
 
     def __init__(self):
         super().__init__('shantui_obf_controller')
-        path = self.declare_parameter('model_path', '').value
-        if not path:
-            raise RuntimeError('model_path must point to a Stable-Baselines3 PPO policy')
-        self.law = load_law(path, config=OBFConfig())
+        world_path = self.declare_parameter('world_model_path', '').value
+        policy_path = self.declare_parameter('policy_path', '').value
+        if not world_path or not policy_path:
+            raise RuntimeError('world_model_path and policy_path are required')
+        self.law = load_law(world_path, policy_path, config=OBFConfig())
         self.tx = self.create_publisher(YardCommand, 'obf_command', 1)
         self.create_subscription(YardState, 'state', self.update, 1)
 

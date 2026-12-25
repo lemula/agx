@@ -1,5 +1,10 @@
 # Optional training and inference dependencies for shantui_obf.
 # ROS 2 and numpy remain provided by the system installation.
-torch>=2.2
-gymnasium>=0.29
-stable-baselines3>=2.3
+# The CPU wheel keeps this ROS 2 workstation independent of CUDA libraries.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.7.1+cpu
+gymnasium==1.0.0
+stable-baselines3==2.5.0
+numpy>=1.26,<2
+pandas>=2.2,<3
+matplotlib>=3.6,<4

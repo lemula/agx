@@ -29,6 +29,13 @@ ros2 run shantui_obf collect_dataset.py \
 
 The collector uses the public `coordination_run*.csv` Unity reports. New AGX runs can be added to the same directory before collection. The output contains one resampled trajectory per cycle, the reconstructed normalized actions, and the measured bucket mass label.
 
+To collect physically simulated expert trajectories with controlled action
+perturbations, leave the OBF model paths unset and put
+`SHANTUI_OBF_ACTION_NOISE=0.05` in `ROS2/.env`. The yard controller then wraps
+the existing admittance law with deterministic multiplicative noise while the
+AGX vehicle and sand remain in the loop. `SHANTUI_OBF_ACTION_SEED` selects the
+repeatable noise sequence.
+
 ## Train the world model and PPO policy
 
 ```bash
@@ -38,8 +45,10 @@ ros2 run shantui_obf train_policy.py models/obf_world.pt data/obf_expert.npz \
   --output models/obf_policy
 ```
 
-The PPO defaults follow the paper. The first Unity validation uses a shorter training budget and a single Loading episode. A full paper-scale run can increase `--timesteps` after the model error and closed-loop behavior have been checked.
+The PPO defaults follow the paper. The first Unity validation uses a shorter training budget and a single Loading episode. With a small simulation-only dataset, `--bc-epochs` provides an optional expert-action warm start before PPO. This is a bootstrap for the Shantui prototype, while the default `0` keeps the paper's random-policy initialization. A full paper-scale run can increase `--timesteps` after the model error and closed-loop behavior have been checked.
 
 ## Runtime boundary
 
-The standalone node publishes `obf_command` for a Loading-only integration test. Production integration should inject `OBFLaw` into the existing `Scoop` factory so that the current Mission remains the sole owner of phase transitions and safety checks. The policy output is always passed through the existing 100 Hz command limits.
+The standalone node publishes `obf_command` for a Loading-only integration test. Production integration uses the existing `yard_controller` parameters `obf_world_model` and `obf_policy`, which inject `OBFLaw` into the `Scoop` factory. The current Mission remains the sole owner of phase transitions and safety checks. The policy output is always passed through the existing 100 Hz command limits.
+
+For a local Unity run, place model paths in the ignored `ROS2/.env` file. Set `SHANTUI_OBF_WORLD=/absolute/path/obf_world.pt` and `SHANTUI_OBF_POLICY=/absolute/path/obf_policy.zip`. `sim.sh` loads this file before starting the ROS 2 bridge.

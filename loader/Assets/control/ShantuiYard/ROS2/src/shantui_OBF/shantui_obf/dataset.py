@@ -86,7 +86,11 @@ def _resample(rows: list[dict[str, str]], config: OBFConfig) -> tuple[np.ndarray
     actions = np.column_stack((curl_rate / config.curl_rate_mps,
                                lift_rate / config.lift_rate_mps,
                                command_speed / config.command_speed_limit_mps))
-    return values, np.clip(actions, -1., 1.).astype(np.float32)
+    # World-model features use the same bounded encoding as the runtime
+    # controller.  Actions remain in the paper's normalized convention.
+    encoder = ObservationEncoder(config)
+    encoded = np.asarray([encoder.encode(row) for row in values], dtype=np.float32)
+    return encoded, np.clip(actions, -1., 1.).astype(np.float32)
 
 
 def load_csv(path: str | Path, config: OBFConfig | None = None) -> list[Trajectory]:

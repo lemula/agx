@@ -1,5 +1,6 @@
 """Sole ROS 2 command publisher. Live input is disarmed unless explicitly enabled."""
 import math
+import os
 import time
 import rclpy
 from geometry_msgs.msg import PoseStamped
@@ -29,7 +30,24 @@ class Controller(Node):
         super().__init__('yard_controller', namespace=namespace)
         self.sim = simulation
         self.armed = simulation or self.declare_parameter('armed', False).value
-        self.mission = Mission(indoor=indoor or self.declare_parameter('indoor', False).value)
+        obf_world = self.declare_parameter('obf_world_model',
+                                           os.environ.get('SHANTUI_OBF_WORLD', '')).value
+        obf_policy = self.declare_parameter('obf_policy',
+                                            os.environ.get('SHANTUI_OBF_POLICY', '')).value
+        fill_law = None
+        if obf_world or obf_policy:
+            if not obf_world or not obf_policy:
+                raise RuntimeError('obf_world_model and obf_policy must be provided together')
+            from shantui_obf.policy import load_law
+            fill_law = load_law(obf_world, obf_policy)
+        else:
+            noise = float(os.environ.get('SHANTUI_OBF_ACTION_NOISE', '0') or 0.)
+            if noise > 0.:
+                from shantui_obf.perturb import NoisyAdmittance
+                seed = int(os.environ.get('SHANTUI_OBF_ACTION_SEED', '1173'))
+                fill_law = NoisyAdmittance(noise, seed)
+        self.mission = Mission(indoor=indoor or self.declare_parameter('indoor', False).value,
+                               fill_law=fill_law)
         self.tx = self.create_publisher(YardCommand, 'command', 1)
         self.routes = {}
         if self.mission.indoor:

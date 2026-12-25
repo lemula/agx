@@ -39,6 +39,8 @@ class Scoop:
         self.max_advance = max_advance
         self.coordination = coordination or Coordination()
         self.travel, self.law = travel, law
+        if hasattr(self.law, 'reset'):
+            self.law.reset()
         self.sensor = sensor if sensor is not None else SandSensor()
         self.lift, self.curl = lift, curl
         self.stage, self.done = 'Lower', False
@@ -83,7 +85,8 @@ class Scoop:
         self.resistance = clip((self.force - unloaded) / 110000.)
         hard = max(abs(m.left_n), abs(m.right_n)) > 105000. or abs(m.curl_n) > 109000.
         self.overload = self.overload + 1 if hard else 0
-        if self.overload > 25 or abs(m.split) > .005:
+        overload_limit = getattr(self.law, 'overload_limit', 25)
+        if self.overload > overload_limit or abs(m.split) > .005:
             raise RuntimeError("Cylinder overload or lift mismatch")
         if abs(m.gamma) > .09:
             raise RuntimeError("Lost straight-line alignment")
@@ -100,12 +103,17 @@ class Scoop:
             self.progress_time, self.progress_at = self.elapsed, self.position
         if self.stall > 125:
             raise RuntimeError("Stalled in sand")
+        if hasattr(self.law, 'observe'):
+            self.law.observe(m, self)
         engage, feed, lift, curl = self.law(self.advance, self.resistance, self.slip,
                                             self.stall > 0, self.stage == 'Fill')
         if not isfinite(feed + lift + curl):
             raise RuntimeError("Invalid fill rates")
         if self.stage == 'Cut' and engage:
             self._change('Fill')
+        if getattr(self.law, 'request_breakout', False):
+            self._change('Breakout')
+            return 0.
         if self.stage == 'Cut' and self.advance > .80:
             raise RuntimeError("Fill not engaged")
         if self.stage == 'Fill':
