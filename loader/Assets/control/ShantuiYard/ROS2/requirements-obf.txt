@@ -1,0 +1,5 @@
+# Optional training and inference dependencies for shantui_obf.
+# ROS 2 and numpy remain provided by the system installation.
+torch>=2.2
+gymnasium>=0.29
+stable-baselines3>=2.3
