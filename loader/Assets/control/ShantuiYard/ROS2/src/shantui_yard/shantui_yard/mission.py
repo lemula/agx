@@ -1,4 +1,4 @@
-"""100 Hz S02 -> H03 cycle. All inputs are driver measurements in SI."""
+"""100 Hz loader cycles from an approved station sequence. All inputs are driver measurements in SI."""
 from collections import deque
 from functools import partial
 from math import pi, isfinite, sin
@@ -12,7 +12,10 @@ from shantui_perception import estimate_kg
 
 class Mission:
     def __init__(self, tracker=None, route=plan, scoop=None, indoor=False, local=None,
-                 coordination=None, fill_law=None):
+                 coordination=None, fill_law=None, steps=None):
+        if steps is not None and (not indoor or len(steps) != 4):
+            raise ValueError("Dispatch requires four validated indoor steps")
+        self.steps = steps
         self.indoor = indoor
         self.coordination = coordination or Coordination()
         self.local = (local or LocalPlanner(through=self.coordination.gate_speed)) if indoor else None
@@ -23,9 +26,11 @@ class Mission:
         self.scoop_factory = scoop or partial(Scoop, max_advance=1.25 if indoor else 1.39,
                                                coordination=self.coordination, law=fill_law or admittance)
         self.cycle, self.delivered = 1, 0
-        # Spread three passes across the face. Rescan each lane before contact.
+        # Spread the legacy three passes across the face. Rescan every assigned lane.
         # Keep the returning wheels off the central spill strip, with a clear bucket width.
         self.lanes = (.05, -2.55, 2.55) if indoor else (.05, -1.70, 1.70)
+        if self.steps:
+            self.lanes = tuple(s['lane_x'] for s in self.steps)
         self.stage = 'Start'
         self.ticks = self.overload = self.dwell = 0
         self.gain = self.base = self.load = self.v = 0.
@@ -33,6 +38,14 @@ class Mission:
         self.fill = None
         self.window = deque(maxlen=100)
         self.dock_rest = Standstill(30)
+
+    @property
+    def receiver(self):
+        return self.steps[self.cycle-1]['hopper'] if self.steps else 'H03'
+
+    @property
+    def dock_y(self):
+        return self.steps[self.cycle-1]['dock_y'] if self.steps else -7.8
 
     def _change(self, stage):
         self.stage = stage
@@ -43,7 +56,7 @@ class Mission:
     def _check(self, m):
         awaiting_id = self.indoor and self.stage in ('Start', 'Scoop', 'Seal', 'ExitBay', 'EnterDock')
         if not m.enabled or not m.valid or not m.clear or m.stop or (
-                m.hopper_id != 'H03' and not (awaiting_id and not m.hopper_id)):
+                m.hopper_id != self.receiver and not (awaiting_id and not m.hopper_id)):
             raise RuntimeError('Drive permission, route clearance, feedback or hopper ID')
         if not all(isfinite(v) for v in (m.x, m.y, m.yaw, m.gamma, m.speed, m.wheel_speed,
                 m.lift, m.curl, m.split, m.left_n, m.right_n, m.curl_n, m.lip_height,
@@ -54,7 +67,10 @@ class Mission:
         overload_limit = 60 if self.obf_fill_law else 25
         if self.overload > overload_limit or abs(m.split) > .005 or abs(m.gamma) > .415:
             raise RuntimeError('Actuator protection')
-        if self.ticks > 2700:
+        limit = 2700
+        if self.steps and self.stage in ('ExitBay','EnterDock','ExitDock','EnterBay'):
+            limit += 800  # Longer cross-bay travel, still bounded if the vehicle stalls.
+        if self.ticks > limit:
             raise RuntimeError('Timeout in ' + self.stage)
 
     @staticmethod
@@ -79,7 +95,9 @@ class Mission:
     def _navigate(self, m, outbound):
         args = (outbound, m.y if outbound else -5.58,
                 self.lanes[self.cycle-1 if outbound else self.cycle])
-        self.legs = self.route(*args)
+        # The return leg still originates at the current receiver, even
+        # when its destination is the next material's bay.
+        self.legs = self.route(*args, dock_y=self.dock_y) if self.steps else self.route(*args)
         if self.local:
             self.local.start(self.legs, *args)
         if hasattr(self.tracker, 'reset_command'):
@@ -112,7 +130,7 @@ class Mission:
                 through = self.coordination.gate_speed
         elif self.stage == 'EnterBay':
             if min(m.lip_height, m.heel_height) < .004:
-                raise RuntimeError('Ground clearance on S02 return')
+                raise RuntimeError('Ground clearance on bay return')
             target = self.coordination.prepare_bay(m, self.lanes[self.cycle])
             if target:
                 self._move_axes(m, *target)
@@ -122,7 +140,7 @@ class Mission:
     def _aligned(self, m):
         # Test the rear-axle line at the lift point AND its projection at
         # discharge. A small heading can already point back towards the line.
-        lateral = m.y + 7.8
+        lateral = m.y - self.dock_y
         predicted = lateral + (8.70-m.x)*sin(m.yaw)
         # Keep a small convergence margin for the learned fill law's altered
         # payload. The route tracker still enforces lateral, yaw, and gamma
@@ -138,8 +156,8 @@ class Mission:
         v = w = 0.
         corridor_lateral = .28 if self.obf_fill_law else .18
         corridor_yaw = .25 if self.obf_fill_law else .09
-        if abs(m.y+7.8) > corridor_lateral or abs(m.yaw) > corridor_yaw or abs(m.gamma) > .07:
-            raise RuntimeError('H03 corridor error')
+        if abs(m.y-self.dock_y) > corridor_lateral or abs(m.yaw) > corridor_yaw or abs(m.gamma) > .07:
+            raise RuntimeError(f'{self.receiver} corridor error')
         limit, taper = .49, 1.6
         if forward:
             dist = 8.70-m.x
@@ -164,16 +182,16 @@ class Mission:
             limit = .26
             self._move_axes(m, *CARRY)
         if dist * (1 if forward else -1) > .025:
-            v, w = self.tracker.straight(dist, limit, taper, .105, m.y+7.8, m.yaw, m.gamma,
+            v, w = self.tracker.straight(dist, limit, taper, .105, m.y-self.dock_y, m.yaw, m.gamma,
                                          self.ticks == 1 and self.v == 0., precision=True)
             self.dock_rest.reset()
         elif self.dock_rest.update((m.x,m.y,m.yaw), m.speed):
             if forward:
                 discharge_yaw = .09 if self.obf_fill_law else pi/60
-                if abs(m.y+7.8) > .10 or abs(m.yaw) > discharge_yaw or not self._room(m):
-                    raise RuntimeError('H03 alignment or remaining capacity')
+                if abs(m.y-self.dock_y) > .10 or abs(m.yaw) > discharge_yaw or not self._room(m):
+                    raise RuntimeError(f'{self.receiver} alignment or remaining capacity')
                 if abs(m.lift-.40) > .0015 or abs(m.curl-.095) > .002:
-                    raise RuntimeError('H03 discharge posture')
+                    raise RuntimeError(f'{self.receiver} discharge posture')
                 self.base = m.hopper_kg
                 self._change('Tip')
             elif self.stage == 'BackClear':
@@ -193,9 +211,11 @@ class Mission:
         v = w = 0.
         if self.stage == 'Start':
             if not self._room(m):
-                raise RuntimeError('H03 full')
+                raise RuntimeError(f'{self.receiver} full')
             if abs(m.x-self.lanes[self.cycle-1]) > .20 or abs(m.y+5.58) > .30 or abs(m.yaw-pi/2) > .07:
-                raise RuntimeError('S02 scan pose')
+                raise RuntimeError('Bay scan pose')
+            if self.steps:
+                self.coordination.dock_y = self.dock_y
             self.fill = self.scoop_factory(self._scoop_lane, m.lift, m.curl)
             self.fill.speed = self.v
             if self.indoor and self.cycle > 1:
@@ -204,12 +224,12 @@ class Mission:
             self._change('Scoop')
         if self.stage == 'Scoop':
             if self.fill.stage == 'Scan' and not self._room(m):
-                raise RuntimeError('H03 unavailable before approach')
+                raise RuntimeError(f'{self.receiver} unavailable before approach')
             v, w, self.lift, self.curl = self.fill.step(m)
             if self.fill.done:
                 self.load = self.fill.estimate
                 if not self._room(m):
-                    raise RuntimeError('H03 unavailable after weighing')
+                    raise RuntimeError(f'{self.receiver} unavailable after weighing')
                 self._change('Seal')
         elif self.stage == 'Seal':
             if self._axes(m, .070, .112):
@@ -222,7 +242,7 @@ class Mission:
                     self._change('EnterDock' if self.stage == 'ExitBay' else 'EnterBay')
                 elif self.stage == 'EnterDock':
                     if not self._aligned(m):
-                        raise RuntimeError('H03 unstable pre-lift alignment')
+                        raise RuntimeError(f'{self.receiver} unstable pre-lift alignment')
                     self._change('Raise')
                 else:
                     self.cycle += 1
@@ -231,7 +251,7 @@ class Mission:
             if not self._room(m):
                 raise RuntimeError('Insufficient headroom')
             if not self._aligned(m):
-                raise RuntimeError('H03 alignment lost during lift')
+                raise RuntimeError(f'{self.receiver} alignment lost during lift')
             rolling = self.v > 0. and 0. < m.speed <= .60
             if self.coordination.can_enter(m) and (rolling or abs(m.speed) < .025):
                 self._change('Dock')
@@ -264,9 +284,9 @@ class Mission:
                     if self.gain < .90*self.load or residual > .05*self.load:
                         raise RuntimeError(f'Unload check: gain {self.gain:.1f}, residual {residual:.1f}')
                     self.delivered += 1
-                    if self.delivered == 3:
+                    if self.delivered == len(self.lanes):
                         self._change('Complete')
-                    elif self._room(m):
+                    elif self._room(m) or (self.steps and self.steps[self.cycle]['hopper'] != self.receiver):
                         self._navigate(m, False)
                     else:
                         self._change('Full')

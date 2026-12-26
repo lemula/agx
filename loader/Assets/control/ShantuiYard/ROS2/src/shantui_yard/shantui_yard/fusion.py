@@ -18,7 +18,7 @@ DEPTH = 'hopper/depth'
 
 
 class Fusion(Node):
-    def __init__(self, ns):
+    def __init__(self, ns, steps=None):
         super().__init__('indoor_perception', namespace=ns)
         self.frames = {}
         self.times = {}
@@ -26,15 +26,29 @@ class Fusion(Node):
             self.create_subscription(msg, name, lambda data, k=name: self.receive(k, data), 1)
         self.state = self.create_publisher(YardState, 'state', 1)
         self.odom = self.create_publisher(Odometry, 'localization', 1)
-        self.loc = Localization()
+        self.steps, self.cycle = steps, 1
+        self.loc = (Localization(prior=(steps[0]['lane_x'], -5.58, math.pi/2))
+                    if steps else Localization())
         self.objects = Obstacles()
         self.tracks = []
         self.marker = -1
         self.clearance = 0.
+        self.toe_x = self.toe_y = 0.
         self.toe = self.face = self.center = self.depth = 0.
         self.level_tick = -100
         self.destination = ''
         self.last_stage = ''
+
+    def select(self, cycle):
+        if cycle == self.cycle:
+            return
+        if cycle != self.cycle + 1 or cycle > len(self.steps):
+            raise RuntimeError('Unexpected dispatch sequence')
+        self.cycle = cycle
+        self.toe = self.toe_x = self.toe_y = 0.
+        self.destination = ''
+        # A fresh overhead sample is compulsory at each change of channel.
+        self.level_tick = -1000
 
     def receive(self, channel, msg):
         stamp = msg.header.stamp
@@ -48,10 +62,12 @@ class Fusion(Node):
                     est_x=l.x, est_y=l.y, est_yaw=l.yaw, est_speed=l.speed,
                     match_m=l.rmse if math.isfinite(l.rmse) else -1., inliers=l.inliers,
                     scan_tick=self.times.get('scan',-1), cloud_tick=self.times.get('points',-1),
-                    image_tick=self.times.get(IMAGE,-1), marker=self.marker, toe_m=self.toe,
+                    image_tick=self.times.get(IMAGE,-1), marker=self.marker, toe_m=self.toe, toe_x=self.toe_x, toe_y=self.toe_y,
                     face_m=self.face, center_m=self.center, clearance_m=self.clearance, depth_m=self.depth)
 
     def process(self, m, stage):
+        step = self.steps[self.cycle-1] if self.steps else None
+        source, receiver = (step['source'], step['hopper']) if step else ('S02', 'H03')
         t = m.tick
         f, times = self.frames, self.times
         for k, age in [('scan',15), ('points',15), (IMAGE,55), (DEPTH,35), ('imu',0)]:
@@ -81,7 +97,7 @@ class Fusion(Node):
         if stage == 'LowerClear' and self.last_stage == 'BackClear' and self.level_tick != t:
             raise RuntimeError('Missing post-discharge depth frame')
         if t-self.level_tick > (1800 if occluded else 100):
-            raise RuntimeError('H03 level expired')
+            raise RuntimeError(f'{receiver} level expired')
         m.free_height = self.depth
 
         scan = stage == 'Scan'
@@ -94,26 +110,34 @@ class Fusion(Node):
             self.marker = placard(pixels, pile=scan)
         if times['points'] == t:
             p = np.frombuffer(f['points'].data, '<f4').reshape(-1,3)
-            self.clearance = hazard(p, pose, m.speed, m.gamma, stage)
+            self.clearance = hazard(p, pose, m.speed, m.gamma, stage,
+                                    bay_x=-12.3 if source == 'S01' else 0.,
+                                    dock_y=step['dock_y'] if step else -7.8)
             if self.clearance <= 0.:
                 raise RuntimeError(f'Obstacle in swept path: {self.clearance:.2f} m stopping margin')
             self.tracks = self.objects.update(t, p, pose)
             if scan:
                 self.destination = ''
                 self.face = self.center = 0.
-                if self.marker != 2:
-                    raise RuntimeError(f'S02: invalid or ambiguous tag {self.marker}')
+                if self.marker != int(source[1:]):
+                    raise RuntimeError(f'{source}: invalid or ambiguous tag {self.marker}')
                 color = sand_color(pixels)
-                if color < .04:
+                if source == 'S01':
+                    if color > .18:
+                        raise RuntimeError('S01: unexpected sand appearance')
+                elif color < .04:
                     raise RuntimeError(f'S02: dry sand colour not confirmed ({color:.4f})')
                 m.scan = sand_ranges(p,m.reach)
                 self.toe = toe_range(m.scan)
+                # Rear-axle map coordinates of this pass's measured contact line.
+                self.toe_x = m.x + (m.reach+self.toe)*math.cos(m.yaw)
+                self.toe_y = m.y + (m.reach+self.toe)*math.sin(m.yaw)
             if docking:
-                if self.marker != 13:
-                    raise RuntimeError(f'H03: invalid or ambiguous tag {self.marker}')
+                if self.marker != 10 + int(receiver[1:]):
+                    raise RuntimeError(f'{receiver}: invalid or ambiguous tag {self.marker}')
                 self.face, self.center = hopper(p)
                 if abs(self.face-5.8) > .22 or abs(self.center) > .20:
-                    raise RuntimeError('H03 measured docking pose outside tolerance')
+                    raise RuntimeError(f'{receiver} measured docking pose outside tolerance')
                 self.destination = f'H{self.marker-10:02d}'
         m.clear = self.clearance > 0.
         m.obstacle_tick = times['points']

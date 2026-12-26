@@ -8,6 +8,7 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>ament_cmake_python</buildtool_depend>
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>shantui_agent</exec_depend>
   <exec_depend>shantui_interfaces</exec_depend>
   <exec_depend>shantui_perception</exec_depend>
   <exec_depend>shantui_scoop</exec_depend>

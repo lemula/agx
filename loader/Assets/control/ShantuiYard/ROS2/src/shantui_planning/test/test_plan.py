@@ -38,3 +38,31 @@ def test_shifted_entry(lane_x):
         assert not legs[0].forward and legs[1].forward
     np.testing.assert_allclose(outbound[1].states[-1], [7.,-7.8,0.,0.],atol=1e-5)
     np.testing.assert_allclose(inbound[1].states[-1], [lane_x,-5.58,pi/2,0.])
+
+
+@pytest.mark.parametrize("bay_x", [-12.3, 0.])
+@pytest.mark.parametrize("offset", [.05, -2.55, 2.55])
+@pytest.mark.parametrize("dock_y", [-7.8, -12.8])
+def test_dual_bay_routes(bay_x, offset, dock_y):
+    lane_x = bay_x + offset
+    a, b = plan(True, -4.37, lane_x, dock_y=dock_y)
+    c, d = plan(False, -5.58, lane_x, dock_y=dock_y)
+    np.testing.assert_allclose(a.states[0], [lane_x, -4.37, pi/2, 0.])
+    np.testing.assert_allclose(b.states[-1], [7., dock_y, 0., 0.])
+    np.testing.assert_allclose(d.states[-1], [lane_x, -5.58, pi/2, 0.])
+    for first, second in [(a, b), (b, c), (c, d)]:
+        np.testing.assert_allclose(first.states[-1], second.states[0])
+        assert first.forward != second.forward
+    for leg in (a, b, c, d):
+        assert np.all(np.diff(leg.s) > 0)
+        assert np.max(abs(leg.states[:, 3])) <= .35
+        assert np.max(abs(np.diff(leg.states[:, 3])/np.diff(leg.s)*1.32)) < .24
+    if dock_y == -12.8:
+        np.testing.assert_allclose(b.at(b.s[-1]-1.1), [5.9, dock_y, 0., 0.], atol=1e-5)
+
+
+def test_unknown_stations_and_wide_turns_are_rejected():
+    for args in (dict(lane_x=-6.15), dict(dock_y=-10.3),
+                 dict(lane_x=-14.85, dock_y=-12.8, split=.9)):
+        with pytest.raises(ValueError):
+            plan(**args)

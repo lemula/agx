@@ -63,8 +63,21 @@ def main():
     rclpy.init(args=[])
     ns = '/simulation/yard_' + str(os.getpid())
     driver = rclpy.create_node('unity', namespace=ns)
-    fusion = Fusion(ns)
-    ctrl = Controller(ns, simulation=True, indoor=True)
+    steps = None
+    if '--dispatch' in sys.argv:
+        from shantui_agent import validate_plan
+        from shantui_agent.contract import decode
+        steps = validate_plan(decode(os.environ.pop('YARD_APPROVED_PLAN')))['steps']
+        # Reject infeasible station pairs before arming. Mission recomputes
+        # the actual departure from the measured pose after each bite.
+        from shantui_planning import plan
+        for i, step in enumerate(steps):
+            plan(True, -4.32, step['lane_x'], dock_y=step['dock_y'])
+            if i+1 < len(steps):
+                nxt = steps[i+1]
+                plan(False, nxt['scan_y'], nxt['lane_x'], dock_y=step['dock_y'])
+    fusion = Fusion(ns, steps=steps)
+    ctrl = Controller(ns, simulation=True, indoor=True, steps=steps)
     executor = SingleThreadedExecutor()
     for node in (driver,fusion,ctrl):
         executor.add_node(node)
@@ -92,6 +105,10 @@ def main():
                 for k, msg in frames.items():
                     tx[k].publish(msg)
                 wait(lambda: all(fusion.times.get(k) == m.tick for k in frames), 1.)
+                if steps:
+                    fusion.select(ctrl.mission.cycle)
+                    if packet.get('scale_id') != ctrl.mission.receiver:
+                        raise RuntimeError('Receiver scale channel mismatch')
                 fusion.process(m, stage)
                 wait(lambda: replies,.75)
                 cmd = replies.pop()

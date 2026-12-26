@@ -91,3 +91,43 @@ def test_external_inputs_ignore_sim_truth_and_latch_faults(fault):
     finally:
         node.destroy_node()
         rclpy.try_shutdown()
+
+
+def test_dispatch_switch_requires_new_overhead_and_station():
+    from shantui_agent.contract import POINTS
+    from shantui_yard.fusion import Fusion, DEPTH
+    rclpy.init(args=[])
+    node = Fusion('/simulation/switch_'+str(os.getpid()),
+                  steps=[POINTS[3], POINTS[4], POINTS[0], POINTS[1]])
+    try:
+        state, frames = unpack(packet())
+        for key, frame in frames.items():
+            node.receive(key, frame)
+        node.process(state, 'Start')
+        assert node.depth == pytest.approx(1.21)
+        node.destination, node.toe = 'H03', 2.3
+        with pytest.raises(RuntimeError, match='sequence'):
+            node.select(3)
+        node.select(2)
+        node.select(3)
+        assert not node.destination and node.toe == 0
+        state.tick = 1
+        frames['imu'].header.stamp.nanosec = 10_000_000
+        node.receive('imu', frames['imu'])
+        assert node.times[DEPTH] == 0
+        with pytest.raises(RuntimeError, match='H04 level expired'):
+            node.process(state, 'Start')
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
+@pytest.mark.parametrize('receiver,other', [(-7.8,-12.8),(-12.8,-7.8)])
+def test_lidar_only_exempts_the_active_hopper(receiver, other):
+    from shantui_perception.cloud import hazard
+    # Local wall return at map X=12.8, inside the bucket sweep at the rim.
+    cloud = [[4.1, 0., 1.38]]
+    pose = (8.70, receiver, 0.)
+    assert hazard(cloud, pose, 0., 0., 'Tip', dock_y=receiver) > 0
+    assert hazard(cloud, pose, 0., 0., 'Tip', dock_y=other) < 0
+    assert hazard(cloud, pose, 0., 0., 'ExitBay', dock_y=receiver) < 0

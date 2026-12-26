@@ -108,7 +108,7 @@ namespace ShantuiYard.Editor
             return go.transform;
         }
 
-        static Renderer Board(Transform hall, Material metal, Vector3 at, float yaw, Material tag)
+        internal static Renderer Board(Transform hall, Material metal, Vector3 at, float yaw, Material tag)
         {
             var t = Child(hall,tag.name,at);
             t.localRotation = Quaternion.Euler(0,yaw,0);
@@ -121,7 +121,7 @@ namespace ShantuiYard.Editor
             return r;
         }
 
-        static Material Tag(int id, string bits)
+        internal static Material Tag(int id, string bits)
         {
             string stem = Folder + "ArUco " + id;
             var t = AssetDatabase.LoadAssetAtPath<Texture2D>(stem+".asset");

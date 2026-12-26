@@ -48,6 +48,8 @@ namespace ShantuiYard
         public float ProbeVelocity => probe ? probe.LinearVelocity.x : 0;
         int scans, lifts;
         string previous;
+        int observedCycle;
+        Camera rockView;
         bool save;
         public Texture Preview => view;
         public Transform Hall;
@@ -77,6 +79,11 @@ namespace ShantuiYard
             depth=new Texture2D(62,82,TextureFormat.RFloat,false,true);
             Front.targetTexture=view=new RenderTexture(480,320,24);
             Overhead.targetTexture=distance=new RenderTexture(62,82,24,RenderTextureFormat.RFloat,RenderTextureReadWrite.Linear);
+            if(job.Dual) {
+                rockView=job.Dual.RockOverhead;
+                rockView.targetTexture=distance;
+                if(WrongTag) job.Dual.RockDestination.sharedMaterial=WrongMaterial;
+            }
             Physics.SyncTransforms();
         }
 
@@ -210,7 +217,7 @@ namespace ShantuiYard
             public int tick;
             public float wheel_speed,gyro,gamma,lift,curl,split,left_n,right_n,curl_n,
                          lip_height,heel_height,reach,hopper_kg;
-            public string laser,cloud,rgb,depth;
+            public string laser,cloud,rgb,depth,scale_id;
             public bool stop,enabled=true,valid;
         }
 
@@ -235,7 +242,7 @@ namespace ShantuiYard
                 wheel_speed=-(drive.Wheels[2].GetCurrentSpeed()+drive.Wheels[3].GetCurrentSpeed())*drive.Radius*.5f,
                 gamma=m.Angle,lift=m.Lift,curl=m.Curl,split=m.LiftSplit,left_n=m.LeftN,right_n=m.RightN,
                 curl_n=m.CurlN,lip_height=m.LipHeight,heel_height=m.HeelHeight,reach=m.LipReach,
-                hopper_kg=job.Hopper.Kg,valid=tick<80||job.Hopper.Ready,stop=job.EmergencyStop
+                scale_id=job.ReceiverId,hopper_kg=job.Receiver.Kg,valid=tick<80||job.Receiver.Ready,stop=job.EmergencyStop
             };
             if(tick%10==0||detail) Lidar(f,p,detail);
             if(tick%40==0||detail) {
@@ -245,8 +252,9 @@ namespace ShantuiYard
                 if(save && (detail || tick==0))
                     File.WriteAllBytes(job.Output+"_"+(source?"sand"+(++scans):target?"hopper"+(++lifts):"start")+".jpg",frame);
             }
-            if(tick%25==0||detail||uncovered||check) {
-                Capture(Overhead,depth,true);
+            if(tick%25==0||detail||uncovered||check||(job.Dual && observedCycle!=job.Cycle)) {
+                observedCycle=job.Cycle;
+                Capture(job.Rock ? rockView : Overhead,depth,true);
                 p.depth=Convert.ToBase64String(depth.GetRawTextureData());
             }
             var json=JsonUtility.ToJson(p);
@@ -263,6 +271,7 @@ namespace ShantuiYard
             }
             if(Front) Front.targetTexture=null;
             if(Overhead) Overhead.targetTexture=null;
+            if(rockView) rockView.targetTexture=null;
             if(view) Destroy(view);
             if(distance) Destroy(distance);
             if(color) Destroy(color);

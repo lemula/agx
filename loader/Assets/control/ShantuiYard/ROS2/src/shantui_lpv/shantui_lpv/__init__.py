@@ -165,7 +165,8 @@ class Tracker:
         if not 0. <= through <= CRUISE or (through and not self._leg.forward):
             raise ValueError("Invalid handoff speed")
         self._ticks += 1
-        if self._ticks > 2200 or abs(actual[3]) > .414:
+        timeout = max(2200, int((self._leg.s[-1] / CRUISE + 5.) / CONTROL_DT))
+        if self._ticks > timeout or abs(actual[3]) > .414:
             raise RuntimeError("Travel timeout or excessive articulation")
         s = self._project(actual)
         left = self._leg.s[-1]-s

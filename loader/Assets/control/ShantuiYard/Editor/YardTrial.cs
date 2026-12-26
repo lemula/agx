@@ -64,7 +64,11 @@ namespace ShantuiYard.Editor
 
         public static void Run() {
             if(!Application.isBatchMode) throw new InvalidOperationException("Batch only");
-            if(Environment.GetEnvironmentVariable("YARD_INDOOR")=="1") {
+            if(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("YARD_DISPATCH_PLAN"))) {
+                if(!File.Exists(DualYardBuilder.Scene)||Environment.GetEnvironmentVariable("YARD_BUILD")=="1")
+                    DualYardBuilder.Build();
+                else EditorSceneManager.OpenScene(DualYardBuilder.Scene);
+            } else if(Environment.GetEnvironmentVariable("YARD_INDOOR")=="1") {
                 if(!File.Exists(IndoorBuilder.Scene)||Environment.GetEnvironmentVariable("YARD_BUILD")=="1")
                     IndoorBuilder.Build();
                 else EditorSceneManager.OpenScene(IndoorBuilder.Scene);
@@ -222,7 +226,7 @@ namespace ShantuiYard.Editor
                             if(job.Done && !job.Success) Capture(job,"stop");
                             if(job.Success) Capture(job,"parked");
                         }
-                        if(!job.Done && steps<42000) return;
+                        if(!job.Done && steps<(job.Dual?60000:42000)) return;
                         EditorApplication.update-=run;
                         if(job.Done && !job.Success && job.Rig && job.Rig.BlockRoute) {
                             CheckBraking(job,sim,capture);

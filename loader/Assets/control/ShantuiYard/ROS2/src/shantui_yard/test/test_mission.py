@@ -208,6 +208,122 @@ def advance_chassis(m, cmd):
     m.gamma += .01*cmd.rate
 
 
+def dispatch_job(stone_first=True, east=False, lpv=False):
+    """Use only the approved station coordinates from the agent contract."""
+    from shantui_agent.contract import compile_choices
+
+    rock = [('S01', 'H04', -12.25), ('S01', 'H04', -9.75 if east else -14.85)]
+    sand = [('S02', 'H03', .05), ('S02', 'H03', 2.55 if east else -2.55)]
+    order = rock + sand if stone_first else sand + rock
+    steps = compile_choices('碎石和干砂各装两斗到对应料斗', {
+        'steps': [dict(source=s, hopper=h, lane_x=x) for s, h, x in order]
+    })['steps']
+    return Mission(indoor=True, steps=steps, scoop=MeasuredBite,
+                   tracker=None if lpv else IdealTracker())
+
+
+def run_dispatch(job, scales, *, wrong_at=None, gains=(900.,)*4):
+    """Simulate independent receiver scales. Keep the old ID until the bay handoff."""
+    _, m, cmd = rig()
+    m.x = job.steps[0]['lane_x']
+    m.obstacles = []
+    receipts = []
+    ideal = isinstance(job.tracker, IdealTracker)
+    for tick in range(50000):
+        i, stage = job.cycle - 1, job.stage
+        step = job.steps[i]
+        receiver = step['hopper']
+        m.tick, m.obstacle_tick = tick, tick - tick % 10
+        m.heel_height = .047 + 6.7*(m.lift+.048)
+        m.lip_height = m.heel_height + 2.5*(m.curl+.035)
+        if ideal and stage in ('ExitBay', 'EnterDock', 'ExitDock', 'EnterBay'):
+            m.x, m.y, m.yaw, m.gamma = job.tracker.reference
+        if stage == 'Start':
+            assert i == len(receipts) == job.delivered
+            assert (m.x, m.y, m.yaw) == pytest.approx((step['lane_x'], -5.58, pi/2), abs=.05)
+        m.hopper_kg = scales[receiver]
+        m.hopper_id = '' if stage in ('Start', 'Scoop', 'Seal', 'ExitBay') else receiver
+        if wrong_at == (i+1, stage):
+            m.hopper_id = 'H03' if receiver == 'H04' else 'H04'
+        job.update(m, cmd)
+        if stage == 'Verify' and cmd.stage == 'ExitDock':
+            # Returning from the second load must start at the old receiver,
+            # then align to the first cut of the other material.
+            reverse, approach = job.legs
+            assert reverse.states[0] == pytest.approx((7., step['dock_y'], 0., 0.))
+            assert approach.states[-1] == pytest.approx((job.steps[i+1]['lane_x'], -5.58, pi/2, 0.))
+        if stage == 'Tip' and cmd.stage == 'RollBack':
+            assert m.hopper_id == receiver and abs(m.speed) < .04
+            assert m.y == pytest.approx(step['dock_y'], abs=.05)
+            if not ideal:  # Only the LPV tracker tapers longitudinal approach speed.
+                assert m.x == pytest.approx(8.70, abs=.05)
+            assert job.base == scales[receiver]
+            scales[receiver] += gains[i]
+            receipts.append(receiver)
+        if cmd.done:
+            return cmd, receipts
+        if ideal:
+            m.speed = cmd.speed
+            m.x += m.speed * .01
+        else:
+            advance_chassis(m, cmd)
+        m.wheel_speed, m.lift, m.curl = m.speed, cmd.lift, cmd.curl
+    pytest.fail(f'Dispatch did not terminate in {job.stage} on load {job.cycle}')
+
+
+@pytest.mark.parametrize('stone_first', [True, False])
+@pytest.mark.parametrize('east', [False, True])
+def test_four_load_dispatch_with_lpv_and_independent_scales(stone_first, east):
+    job = dispatch_job(stone_first, east, lpv=True)
+    scales = {'H03': 70., 'H04': 420.}
+    cmd, receipts = run_dispatch(job, scales)
+    assert receipts == (['H04']*2 + ['H03']*2 if stone_first else ['H03']*2 + ['H04']*2)
+    assert scales == {'H03': 1870., 'H04': 2220.}
+    assert cmd.success and cmd.hold and cmd.stage == 'Complete'
+    assert cmd.cycle == cmd.delivered == 4 and cmd.solves > 0
+
+
+def test_dispatch_cannot_fall_back_to_three_load_demo():
+    steps = dispatch_job().steps
+    with pytest.raises(ValueError, match='four validated indoor steps'):
+        Mission(indoor=True, steps=steps[:3])
+    with pytest.raises(ValueError, match='four validated indoor steps'):
+        Mission(indoor=False, steps=steps)
+
+
+@pytest.mark.parametrize('stone_first', [True, False])
+@pytest.mark.parametrize('stage', ['Raise', 'Tip', 'Verify'])
+def test_dispatch_rejects_previous_receiver_after_switch(stone_first, stage):
+    job = dispatch_job(stone_first)
+    with pytest.raises(RuntimeError, match='hopper ID'):
+        run_dispatch(job, {'H03': 0., 'H04': 0.}, wrong_at=(3, stage))
+    assert job.stage == stage and job.delivered == 2
+
+
+@pytest.mark.parametrize('short_load', [1, 2, 3, 4])
+def test_dispatch_insufficient_gain_stops_before_counting(short_load):
+    job = dispatch_job()
+    gains = [900.]*4
+    gains[short_load-1] = 809.  # Below 90% of the measured 900 kg payload.
+    with pytest.raises(RuntimeError, match='Unload check'):
+        run_dispatch(job, {'H03': 880., 'H04': 200.}, gains=gains)
+    assert job.stage == 'Verify' and job.delivered == short_load-1
+
+
+def test_dispatch_capacity_is_specific_to_the_next_receiver():
+    job = dispatch_job()
+    cmd, receipts = run_dispatch(job, {'H04': 2400., 'H03': 0.})
+    assert receipts == ['H04'] and cmd.stage == 'Full' and not cmd.success
+    # When only the second load fills H04, work can continue at H03.
+    job = dispatch_job()
+    cmd, receipts = run_dispatch(job, {'H04': 1500., 'H03': 0.})
+    assert cmd.success and receipts == ['H04', 'H04', 'H03', 'H03']
+    job = dispatch_job()
+    with pytest.raises(RuntimeError, match='H03 full'):
+        run_dispatch(job, {'H04': 0., 'H03': 3300.})
+    assert job.stage == 'Start' and job.delivered == 2
+
+
 @pytest.mark.parametrize('outbound', [True, False], ids=['H03', 'S02'])
 def test_lpv_overlaps_bucket_motion_and_station_approach(outbound):
     # Start at the reversing cusp on the lane with the shortest final straight.

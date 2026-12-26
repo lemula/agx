@@ -4,6 +4,7 @@ from math import pi, sin
 
 class Coordination:
     """Stateless policy. The mission owns transitions and the MPC owns steering."""
+    dock_y = -7.8
     rim = 1.45
     face = 12.80
     raised = (.40, .095)
@@ -21,7 +22,7 @@ class Coordination:
 
     def prepare_dock(self, m):
         """Pre-lift on the last bend. Save full extension for verified H03."""
-        if (m.x < 4.35 or abs(m.y+7.8) > .50 or abs(m.yaw) > .26 or
+        if (m.x < 4.35 or abs(m.y-self.dock_y) > .50 or abs(m.yaw) > .26 or
                 abs(m.gamma) > .34):
             return None
         progress = min(1., (m.x-4.35)/2.65)

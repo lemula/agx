@@ -26,7 +26,7 @@ def path_message(pair, stamp):
 
 
 class Controller(Node):
-    def __init__(self, namespace='/shantui', simulation=False, indoor=False):
+    def __init__(self, namespace='/shantui', simulation=False, indoor=False, steps=None):
         super().__init__('yard_controller', namespace=namespace)
         self.sim = simulation
         self.armed = simulation or self.declare_parameter('armed', False).value
@@ -35,6 +35,8 @@ class Controller(Node):
         obf_policy = self.declare_parameter('obf_policy',
                                             os.environ.get('SHANTUI_OBF_POLICY', '')).value
         fill_law = None
+        if steps and (obf_world or obf_policy or float(os.environ.get('SHANTUI_OBF_ACTION_NOISE') or 0)):
+            raise RuntimeError('Dispatch requires the deterministic admittance backend')
         if obf_world or obf_policy:
             if not obf_world or not obf_policy:
                 raise RuntimeError('obf_world_model and obf_policy must be provided together')
@@ -47,7 +49,7 @@ class Controller(Node):
                 seed = int(os.environ.get('SHANTUI_OBF_ACTION_SEED', '1173'))
                 fill_law = NoisyAdmittance(noise, seed)
         self.mission = Mission(indoor=indoor or self.declare_parameter('indoor', False).value,
-                               fill_law=fill_law)
+                               fill_law=fill_law, steps=steps)
         self.tx = self.create_publisher(YardCommand, 'command', 1)
         self.routes = {}
         if self.mission.indoor:

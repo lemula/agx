@@ -82,14 +82,14 @@ def predict(legs, index, start, speed, tracks, through=0.):
     return best
 
 
-def lattice(outbound, entry_z, lane):
+def lattice(outbound, entry_z, lane, dock_y=-7.8):
     """Vary both the reversing angle and radius. Endpoints are fixed."""
     for peak in (.35, .31, .27):
         for split in np.arange(.30, 1.11, .04):
             try:
-                pair = plan(outbound, entry_z, lane, split=split, peak=peak)
+                pair = plan(outbound, entry_z, lane, dock_y=dock_y, split=split, peak=peak)
             except ValueError:
-                continue  # not enough straight distance before or after the turn
+                continue  # infeasible runway or yard boundary
             yield pair
 
 
@@ -119,6 +119,10 @@ class LocalPlanner:
         self.reference = self.active = reference
         self.candidates = None
         self.params = outbound, entry_z, lane
+        # Replan to/from the same hopper even on a cross-bay return.
+        dock = reference[1].states[-1] if outbound else reference[0].states[0]
+        if dock[1] != -7.8:
+            self.params += (dock[1],)
         self.detour = self.waiting = False
         self.last = self.blocked = None
         self.safe_frames = 0

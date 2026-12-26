@@ -2,7 +2,7 @@
 
 [现有算法与流程](../ALGORITHMS.md) · [控制工程](README.md) · [传感器](INDOOR.md) · [路径与避障](AVOIDANCE.md)
 
-**设计状态**　以下为拟议扩展，尚未实现。当前 [ShantuiIndoor](../Scenes/ShantuiIndoor.unity) 仍由原有状态机执行 S02 干砂至 H03 的三斗任务。本页约定如何接入可替换的指令解析、斗间决策和无模型铲装策略，并保持已有车辆控制接口。
+**设计状态**　已在独立场景 [ShantuiDual](DISPATCH.md) 实现启动前指令解析、计划校验和双仓四斗闭环。下文保留后续研究草案，所列 Action、斗间模型决策和残差 SAC 尚未实现。原 [ShantuiIndoor](../Scenes/ShantuiIndoor.unity) 仍由原有状态机执行 S02 干砂至 H03 的三斗任务。
 
 ## 1. 控制权
 

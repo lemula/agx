@@ -1,4 +1,4 @@
-"""Fixed S02/H03 manoeuvre. Horizontal map axes (x,z), yaw CCW from +x."""
+"""Two-bay V cycles. Horizontal map axes (x,z), yaw CCW from +x."""
 from dataclasses import dataclass
 from math import pi, sqrt
 import numpy as np
@@ -65,16 +65,27 @@ def _leg(start, samples, end, forward):
     return Leg(s, poses, forward)
 
 
-def plan(outbound=True, entry_z=-4.1, lane_x=.05, *, split=None, peak=.35):
-    """Two signed legs separated by a full stop. Reproject the weighed start on S02."""
+def plan(outbound=True, entry_z=-4.1, lane_x=.05, *, dock_y=-7.8, split=None, peak=.35):
+    """Connect an absolute cut lane and a surveyed hopper, stopping at the cusp.
+
+    Outbound starts at the weighed position. On return, use the hopper just
+    served and the next cut's lane, which may belong to a different bay.
+    """
     if not np.isfinite(entry_z) or not -6.8 <= entry_z <= -2.0:
-        raise ValueError("Departure outside reserved S02 lane")
-    if not -2.6 <= lane_x <= 2.60:
+        raise ValueError("Departure outside reserved cut lane")
+    rock = -14.9 <= lane_x <= -9.7
+    if not rock and not -2.6 <= lane_x <= 2.60:
         raise ValueError("Cut outside tested bay corridor")
+    if dock_y not in (-7.8, -12.8):
+        raise ValueError("Unknown hopper approach")
     start = np.array([lane_x, entry_z if outbound else -5.58, pi/2, 0.])
-    dock = np.array([7., -7.8, 0., 0.])
+    dock = np.array([7., dock_y, 0., 0.])
     if split is None:
-        split = .58 + .05 * (lane_x-.05)
+        # S01 has ample eastbound runway but limited space behind the west cut.
+        split = .46 if rock else .58 + .05 * (lane_x-.05)
+        if not rock and dock_y == -12.8:
+            # H04 is farther south. Use that space to straighten before docking.
+            split += .09
     if not .29 <= split <= 1.28 or not .26 <= peak <= .35:
         raise ValueError('Infeasible turn profile')
     reverse = _bend(start, split, -1, peak)
@@ -86,6 +97,12 @@ def plan(outbound=True, entry_z=-4.1, lane_x=.05, *, split=None, peak=.35):
     reverse[:, 1] += dz
     forward[:, 1] += dz
     cusp = reverse[-1]
+    # Reserve 3.5 m from the rear axle to the west wall (x=-21) and
+    # south edge of the terrain (z=-25.6), including the 2.57 m rear
+    # corner radius. Wide detour candidates can otherwise leave the yard.
+    if (min(reverse[:, 0].min(), forward[:, 0].min()) < -17.5 or
+            min(reverse[:, 1].min(), forward[:, 1].min()) < -22.1):
+        raise ValueError("Turn outside transfer aisle")
     if outbound:
         return _leg(start, reverse, cusp, False), _leg(cusp, forward, dock, True)
     return _leg(dock, forward[::-1], cusp, False), _leg(cusp, reverse[::-1], start, True)

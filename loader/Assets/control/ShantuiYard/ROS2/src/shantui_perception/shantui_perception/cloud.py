@@ -47,7 +47,7 @@ def sand_ranges(points, reach):
                 ranges[i] = float(toe-reach)
             break
     if sum(v > 0 for v in ranges) < 3:
-        raise RuntimeError('S02: no continuous diggable slope')
+        raise RuntimeError('No continuous diggable slope')
     return ranges
 
 
@@ -84,7 +84,7 @@ _BIN = {'EnterDock', 'Raise', 'Dock', 'Tip', 'RollBack', 'BackClear', 'LowerClea
         'Verify', 'Complete', 'Full', 'ExitDock'}
 
 
-def hazard(points, pose, speed, gamma, stage):
+def hazard(points, pose, speed, gamma, stage, *, bay_x=0., dock_y=-7.8):
     """Return signed remaining stopping margin, 99 for a clear local corridor.
 
     Test both frame footprints at all times; extend the leading one by
@@ -108,12 +108,12 @@ def hazard(points, pose, speed, gamma, stage):
     north = py + x*sin(yaw) + y*cos(yaw)
     permitted = np.zeros(len(x), dtype=bool)
     if stage in _BAY:
-        # The mapped S02 material envelope permits only a sloping surface.
+        # The mapped material envelope permits only a sloping surface.
         # A vertical crate or divider rising above it remains an obstacle.
-        inset = np.minimum(4.6-np.abs(east), np.minimum(north-2.2, 11.6-north))
+        inset = np.minimum(4.6-np.abs(east-bay_x), np.minimum(north-2.2, 11.6-north))
         permitted |= (inset > -.20) & (z <= np.minimum(2.5, .75*inset+.32))
-    if stage in _BIN and abs(yaw) < .14 and abs(py+7.8) < .28:
-        permitted |= ((east > 12.72) & (east < 16.28) & (np.abs(north+7.8) < 2.28)
+    if stage in _BIN and abs(yaw) < .14 and abs(py-dock_y) < .28:
+        permitted |= ((east > 12.72) & (east < 16.28) & (np.abs(north-dock_y) < 2.28)
                       & (z < 1.52))
     x, y = x[~permitted], y[~permitted]
     # Hinge 1.48 m in front of the rear axle. Front coordinates rotate about

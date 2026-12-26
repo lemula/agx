@@ -35,6 +35,24 @@ def test_kinematic_branches(outbound, lane):
             assert np.max(np.abs(np.diff(g)/np.diff(leg.s)))*1.32 < .24
 
 
+@pytest.mark.parametrize("outbound", [True, False])
+@pytest.mark.parametrize("lane_x", [-14.85, -12.25, -9.75, -2.55, .05, 2.55])
+def test_h04_branches_keep_endpoints_and_yard_clearance(outbound, lane_x):
+    pair = plan(outbound, -4.37, lane_x, dock_y=-12.8)
+    local = LocalPlanner(through=.45)
+    local.start(pair, outbound, -4.37, lane_x)
+    # Blocking the initial pose forces candidate generation in both directions.
+    pose = pair[0].states[0]
+    assert local.update(0, 0, pose, 0., 0, [(*pose[:2], 0., 0., .9)]).waiting
+    assert local.candidates
+    for first, second in local.candidates:
+        np.testing.assert_allclose(first.states[0], pose)
+        np.testing.assert_allclose(second.states[-1], pair[1].states[-1])
+        for leg in (first, second):
+            assert leg.states[:, 0].min() >= -17.5
+            assert leg.states[:, 1].min() >= -22.1
+
+
 def test_approaching_vs_receding_same_position():
     local, route = start()
     p = route[0].states[0]
