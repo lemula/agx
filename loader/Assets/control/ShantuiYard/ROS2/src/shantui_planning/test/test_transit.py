@@ -3,7 +3,7 @@ from math import pi
 import numpy as np
 import pytest
 
-from shantui_planning.transit import PARK, transit
+from shantui_planning.transit import PARK, _can_brake, _clear, transit
 
 
 @pytest.mark.parametrize("start", [PARK, (1.,-17.5,pi/2), (4.,-15.5,.45), (-2.8,-14.,-pi/2), (2.,-17.,pi)])
@@ -77,6 +77,32 @@ def test_wrong_side_of_angle_wrap_and_fallback():
             assert abs(np.diff(leg.states[:,2])).max() < .01
         for leg,nxt in zip(legs,legs[1:]):
             np.testing.assert_allclose(leg.states[-1],nxt.states[0],atol=1e-7)
+
+
+@pytest.mark.parametrize("lane", [-12.25, .05])
+@pytest.mark.parametrize("start", [
+    (9.904472073149396, -19.65152575203153, -2.3626597413028874),  # sample seed 3221
+    (9.91, -19.65, -2.362),
+])
+def test_open_departure_angle_in_a_tight_corner(start, lane):
+    goal = (lane, -5.58, pi/2)
+    legs = transit(start, goal)
+    np.testing.assert_allclose(legs[0].states[0], (*start, 0.), atol=1e-8)
+    x, y, yaw, joint = legs[-1].states[-1]
+    np.testing.assert_allclose([x, y, joint], [lane, -5.58, 0.], atol=1e-7)
+    assert abs(np.exp(1j*yaw)-1j) < 1e-7
+    shunts = [leg for leg in legs if leg.speed_limit == .65]
+    assert 2 <= len(shunts) <= 6 and len(shunts) % 2 == 0
+    assert all(leg.speed_limit == .65 for leg in legs[:len(shunts)])
+    for leg in legs:
+        assert leg.s[-1] >= 1. and np.all(np.diff(leg.s) > 0.)
+        assert _clear(leg.states) and _can_brake(leg)
+        assert np.max(np.abs(leg.states[:, 3])) <= .36
+        assert np.max(abs(np.diff(leg.states[:, 3])/np.diff(leg.s))*1.32) < .24
+    for a,b in zip(legs, legs[1:]):
+        assert a.forward != b.forward
+        np.testing.assert_allclose(a.states[-1], b.states[0], atol=1e-8)
+        assert abs(a.states[-1, 3]) < 1e-10
 
 
 @pytest.mark.parametrize("bad", [(0.,float("nan"),0.), (0.,-10.), (-19.,-10.,0.),

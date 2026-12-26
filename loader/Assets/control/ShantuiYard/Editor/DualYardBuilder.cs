@@ -35,7 +35,8 @@ namespace ShantuiYard.Editor
             job.name = "S01 + S02 | ROS 2 dispatch";
             job.enabled = false;
             job.gameObject.AddComponent<DispatchPanel>();
-            job.Rig.CrossTraffic = job.Rig.ReturnTraffic = false;
+            job.Rig.CrossTraffic = true;
+            job.Rig.ReturnTraffic = false;
             var inventory = job.Rig.Hall.Find("S01 | inventory");
             if (!inventory) throw new InvalidDataException("Cannot replace S01 stock mesh.");
             Object.DestroyImmediate(inventory.gameObject);

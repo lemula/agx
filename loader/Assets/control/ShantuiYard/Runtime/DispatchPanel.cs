@@ -250,6 +250,8 @@ namespace ShantuiYard
             GUI.color=prior;
             GUI.Label(new Rect(22,14,660,38),"山推电缸装载机   /   自主铲运调度",head);
             GUI.enabled=model==null && checker==null;
+            job.Rig.CrossTraffic=GUI.Toggle(new Rect(730,516,300,36),job.Rig.CrossTraffic,
+                job.Rig.CrossTraffic ? "动态托盘横穿    已开启" : "动态托盘横穿    已关闭",button);
             string oldX=startX, oldZ=startZ, oldYaw=degrees;
             DispatchMap.Draw(route,body,head,ref startX,ref startZ);
             string edit=GUI.TextField(new Rect(22,60,660,40),instruction,160,input);

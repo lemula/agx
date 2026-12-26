@@ -2,6 +2,7 @@
 
 Run with /usr/bin/python3 after sourcing ROS2/env.sh.
 """
+import argparse
 import json
 from math import cos, hypot, pi, remainder, sin, tau
 import random
@@ -72,6 +73,8 @@ def sample(seed=1173):
 
 
 if __name__ == '__main__':
-    result = sample()
-    print(json.dumps(result, indent=2))
-    raise SystemExit(int(bool(result['failures'])))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--seeds', type=int, nargs='+', default=[1173])
+    results = [sample(seed) for seed in parser.parse_args().seeds]
+    print(json.dumps(results[0] if len(results) == 1 else results, indent=2))
+    raise SystemExit(int(any(r['failures'] for r in results)))

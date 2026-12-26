@@ -35,6 +35,7 @@ namespace ShantuiYard
         AGXUnity.Collide.Box palletBox;
         AGXUnity.Simulation sim;
         YardDriver driver;
+        AisleTraffic aisle;
         // Ground truth for the trial log only. No traffic data is added to Packet.
         public bool TrafficReady => pallet && pallet.Native!=null && pallet.Native.getEnable() &&
             pallet.Native.getMotionControl()==agx.RigidBody.MotionControl.KINEMATICS &&
@@ -69,10 +70,12 @@ namespace ShantuiYard
             BlockRoute |= Environment.GetEnvironmentVariable("YARD_CRATE")=="1";
             WrongTag |= Environment.GetEnvironmentVariable("YARD_WRONG")=="1";
             var traffic=Environment.GetEnvironmentVariable("YARD_TRAFFIC");
-            if(traffic!=null && traffic!="0" && traffic!="1" && traffic!="return")
+            if(traffic!=null && traffic!="0" && traffic!="1" && traffic!="return" && !(job.Dual && traffic=="mixed"))
                 throw new InvalidOperationException("Unknown YARD_TRAFFIC mode");
             if(traffic!=null) ReturnTraffic=traffic=="return";
             CrossTraffic=!WrongTag && !BlockRoute && (traffic==null ? CrossTraffic : traffic!="0");
+            if(job.Dual && CrossTraffic && (traffic==null || traffic=="mixed"))
+                aisle=new AisleTraffic(job.Rock);
             TestCrate.gameObject.SetActive(BlockRoute || CrossTraffic);
             if(CrossTraffic || BlockRoute) BeginTraffic(job);
             if(WrongTag)
@@ -137,6 +140,7 @@ namespace ShantuiYard
         Vector3 TrafficTarget(int tick)
         {
             if(BlockRoute) return new Vector3(Mathf.Clamp(6.3f-.025f*tick,0,4.5f),.7f,.75f);
+            if(aisle!=null) return aisle.Target(tick,driver.Rock,driver.Stage);
             float x=9.5f-.0046f*tick;
             if(ReturnTraffic)
                 x=tick<8280 ? 1.8f-.0046f*Mathf.Max(0,tick-1766) : -16.5f+.0046f*(tick-8280);

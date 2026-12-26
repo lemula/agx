@@ -205,3 +205,50 @@ def test_empty_route_yields_then_resumes_without_splicing_a_v_cycle():
     resume = policy.update(30, 30, pose, 0., 0, [])
     assert not resume.waiting
     np.testing.assert_allclose(resume.replace.states[-1,:3], PARK)
+
+
+def test_mixed_replan_accounts_for_initial_velocity_lag():
+    # S02 after unloading at H04. When first braking is still optional, the
+    # lidar track has accelerated to only 0.19 m/s of the eventual 0.46 m/s.
+    planner = LocalPlanner(through=.45)
+    route = plan(True, -4.315, .05)
+    planner.start(route, True, -4.315, .05)
+    pose = (.04966, -4.55467, 1.570686, -.00134)
+    track = (1.549, -15.2663, -.1892, -.0019, .8705)
+    decision = planner.update(14840, 14840, pose, -.5958, 0, [track])
+    assert planner.detour and not decision.waiting
+    np.testing.assert_allclose(planner.active[1].states[-1], route[1].states[-1])
+    stable = [(track[0], track[1], -.46, 0., track[4])]
+    assert predict((decision.replace, planner.active[1]), 0, 0, -.5958, stable, .45) > .4
+
+
+def test_no_early_restart_on_a_partially_cleared_turn():
+    # The chassis alone clears the pallet, but a restart along this curve
+    # crosses its braking corridor. Preserve the independent raw lidar guard.
+    from shantui_planning.local import nearest
+    route = plan(True, -4.315, .05, split=.74)
+    planner = LocalPlanner(through=.45)
+    planner.start(route, True, -4.315, .05)
+    pose = (-.00305, -6.44829, 1.457249, .17404)
+    tracks = [(-1.9971, -15.2638, -.4627, .0006, .8678)]
+    index = nearest(route[0], pose)
+    assert predict(route, 0, index, 0., tracks, .45) > .14
+    assert predict(route, 0, index, 0., tracks, .45, restarting=True) < 0.
+    assert planner.update(0, 0, pose, 0., 0, [(*pose[:2], 0., 0., .8)]).waiting
+    for tick in range(10, 51, 10):
+        assert planner.update(tick, tick, pose, 0., 0, tracks).waiting
+    assert planner.safe_frames == 0
+    for tick in (60, 70):
+        assert planner.update(tick, tick, pose, 0., 0, []).waiting
+    resumed = planner.update(80, 80, pose, 0., 0, [])
+    assert not resumed.waiting and not resumed.replace.forward
+
+
+@pytest.mark.parametrize('direction,obstacle', [(1, 6.2), (-1, -3.1)])
+def test_only_the_leading_end_needs_longitudinal_braking_room(direction, obstacle):
+    poses, time = np.zeros((1, 4)), np.zeros(1)
+    track = [(obstacle, 0., 0., 0., .35)]
+    velocity = np.array([direction*1.32])
+    assert margin(poses, time, track) > 0.
+    assert margin(poses, time, track, velocity) < 0.
+    assert margin(poses, time, track, -velocity) > 0.

@@ -23,12 +23,12 @@ def nearest(leg, pose):
 
 
 def tail(leg, i):
-    return Leg(leg.s[i:] - leg.s[i], leg.states[i:], leg.forward)
+    return Leg(leg.s[i:] - leg.s[i], leg.states[i:], leg.forward, leg.speed_limit)
 
 
-def arrival(s, length, speed, forward=False, through=0.):
+def arrival(s, length, speed, forward=False, through=0., speed_limit=CRUISE):
     """Estimate time along the sampled manoeuvre, stopping only at a cusp or hold."""
-    v, a, b = CRUISE, ACCEL, APPROACH_BRAKE if forward else BRAKE
+    v, a, b = speed_limit, ACCEL, APPROACH_BRAKE if forward else BRAKE
     if forward and through:
         # Integrate the same approach envelope used by LPV on the 10 cm grid.
         distance = np.r_[0., s]
@@ -47,36 +47,53 @@ def arrival(s, length, speed, forward=False, through=0.):
                              (peak-speed)/a+(s-up)/max(.01, peak)))
 
 
-def margin(poses, time, tracks):
+def margin(poses, time, tracks, velocity=None):
     """Signed clearance of predicted circles from both articulated boxes."""
     x, y, yaw, g = poses.T
     c, s, cg, sg = np.cos(yaw), np.sin(yaw), np.cos(g), np.sin(g)
     # Include sampling, tracking uncertainty and growing extrapolation error.
     pad = .23 + .035*time
+    # A stopped machine needs a braking corridor before it accelerates again.
+    # Mirror the raw point-cloud guard at each predicted speed and articulation.
+    back = ahead = back_side = front_side = 0.
+    if velocity is not None:
+        stop = .20*abs(velocity) + velocity**2/1.8
+        turn = np.minimum(.65, abs(sg)*(.65+stop))
+        ahead, back = stop*(velocity > 0), stop*(velocity < 0)
+        front_side, back_side = turn*(velocity >= 0), turn*(velocity < 0)
     best = float('inf')
     for ox, oy, vx, vy, radius in tracks:
         dx = ox+vx*time-x
         dy = oy+vy*time-y
         f, l = c*dx+s*dy, c*dy-s*dx
         u, w = cg*(f-1.48)+sg*l, cg*l-sg*(f-1.48)
-        rear = np.hypot(np.maximum(0., np.abs(f+.17)-1.93), np.maximum(0., abs(l)-1.48))
-        front = np.hypot(np.maximum(0., np.abs(u-1.74)-2.02), np.maximum(0., abs(w)-1.48))
+        rear = np.hypot(np.maximum(0., np.abs(f+.17+back*.5)-1.93-back*.5),
+                        np.maximum(0., abs(l)-1.48-back_side))
+        front = np.hypot(np.maximum(0., np.abs(u-1.74-ahead*.5)-2.02-ahead*.5),
+                         np.maximum(0., abs(w)-1.48-front_side))
         best = min(best, float(np.min(np.minimum(rear, front)-radius-pad)))
     return best
 
 
-def predict(legs, index, start, speed, tracks, through=0.):
+def predict(legs, index, start, speed, tracks, through=0., *, restarting=False):
     """Sample the remaining path to 11 s ahead, including the reversing dwell."""
     offset = 0.
     best = float('inf')
     for leg in legs[index:]:
         length = leg.s[-1] - leg.s[start]
         idx = np.r_[np.arange(start, len(leg.s)-1, 10), len(leg.s)-1]
-        t = offset + arrival(leg.s[idx]-leg.s[start], length, speed, leg.forward, through)
+        t = offset + arrival(leg.s[idx]-leg.s[start], length, speed, leg.forward, through, leg.speed_limit)
         valid = t <= 11.
         if not valid.any():
             break
-        best = min(best, margin(leg.states[idx[valid]], t[valid], tracks))
+        velocity = None
+        if restarting:
+            d = leg.s[idx[valid]]-leg.s[start]
+            brake = APPROACH_BRAKE if leg.forward else BRAKE
+            end = through if leg.forward else 0.
+            v = np.minimum(leg.speed_limit, np.sqrt(speed**2 + 2*ACCEL*d))
+            velocity = (1 if leg.forward else -1)*np.minimum(v, np.sqrt(end**2+2*brake*(length-d)))
+        best = min(best, margin(leg.states[idx[valid]], t[valid], tracks, velocity))
         offset = t[-1]+.25
         speed = start = 0
     return best
@@ -105,6 +122,18 @@ def straight_run(leg):
     if not len(bent):
         return leg.s[-1]
     return leg.s[-1] - leg.s[min(len(leg.s)-1, bent[-1]+1)]
+
+
+def speed_hypotheses(tracks):
+    """Bound the effect of velocity-filter lag when ranking a new branch."""
+    samples = list(tracks)
+    for x, y, vx, vy, radius in tracks:
+        speed = np.hypot(vx, vy)
+        if speed > .065:
+            change = min(.12/speed, 1.)
+            for factor in (1.-change, 1.+change):
+                samples.append((x, y, factor*vx, factor*vy, radius))
+    return samples
 
 
 class LocalPlanner:
@@ -139,11 +168,12 @@ class LocalPlanner:
         if self.candidates is None:
             self.candidates = list(self.generate(*self.params))
         best = None
+        scenarios = speed_hypotheses(tracks)
         for pair in [self.reference] + self.candidates:
             i = nearest(pair[0], pose)
             if not compatible(anchor, pair[0].states[i]):
                 continue
-            gap = predict(pair, 0, i, speed, tracks, self.through)
+            gap = predict(pair, 0, i, speed, tracks, self.through, restarting=self.waiting)
             if gap < .16:
                 continue
             # Leave room for the rear axle to settle after the turn. Never
@@ -151,6 +181,8 @@ class LocalPlanner:
             runway = straight_run(pair[1])
             if runway < 1.10:
                 continue
+            if len(scenarios) > len(tracks):
+                gap = min(gap, predict(pair, 0, i, speed, scenarios[len(tracks):], self.through))
             delta = pair[0].states[-1,:2]-self.reference[0].states[-1,:2]
             cost = (.12*np.linalg.norm(delta) + .04*sum(l.s[-1] for l in pair)
                     + .24*max(0., 2.4-runway)
@@ -191,7 +223,8 @@ class LocalPlanner:
                 i, leg = j, target
 
         gate = self.through if self.params is not None else 0.
-        gap = predict(self.active, leg_index, i, speed, tracks, gate) if len(tracks) else np.inf
+        gap = (predict(self.active, leg_index, i, speed, tracks, gate, restarting=self.waiting)
+               if len(tracks) else np.inf)
         # Before steering, a detour can still switch to a wider common branch.
         # Reconsider it while velocity estimates settle after leaving the pile.
         early = self.detour and leg_index == 0 and abs(anchor[3]) < .001

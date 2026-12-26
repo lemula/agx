@@ -234,3 +234,23 @@ def test_standstill_across_minus_pi():
         ready = stop.update((3., -12., (-1)**i * (pi-.0001)), 0.)
     assert ready
     assert not stop.update((3., -12., -pi+.007), 0.)
+
+
+@pytest.mark.parametrize('forward', [False, True])
+def test_low_speed_leg_keeps_limit_after_local_rejoin(forward):
+    from dataclasses import replace
+    from shantui_planning.local import arrival, tail
+    leg = tail(replace(plan()[int(forward)], speed_limit=.65), 40)
+    assert leg.speed_limit == .65
+    assert arrival(leg.s, leg.s[-1], 0., forward, speed_limit=leg.speed_limit)[-1] > leg.s[-1]/.65
+    tracker = Tracker()
+    tracker.start(leg)
+    assert np.max(abs(tracker._window(0., 0.)[1][:,0])) <= .650001
+    tracker.applied_v = .65 if forward else -.65
+    # Even a large tracking correction at the first sample must respect the cap.
+    for i in range(8):
+        v, _, _ = tracker.step(leg.states[i], tracker.applied_v)
+        assert abs(v) <= .65
+    for bad in (0., -1., np.nan, 2.):
+        with pytest.raises(ValueError):
+            replace(leg, speed_limit=bad)

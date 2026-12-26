@@ -145,7 +145,7 @@ class Tracker:
             bound = braking_speed(left, leg.forward, through)
             if not through:
                 bound = min(bound, left/DT)
-            v = min(CRUISE, v+ACCEL*DT, bound)
+            v = min(leg.speed_limit, v+ACCEL*DT, bound)
             steps.append(steps[-1]+v*DT)
         x = leg.at(steps)
         if through:
@@ -216,5 +216,8 @@ class Tracker:
             if not through:
                 self.reset_command()
                 return 0., 0., True
+        # A confined manoeuvre limits feedback as well as the horizon.
+        if self._leg.speed_limit < CRUISE:
+            v = max(-self._leg.speed_limit, min(self._leg.speed_limit, v))
         v, rate = self._slew(v, rate)
         return v, rate, done

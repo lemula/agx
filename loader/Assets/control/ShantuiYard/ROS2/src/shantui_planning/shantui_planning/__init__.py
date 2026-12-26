@@ -24,6 +24,11 @@ class Leg:
     s: np.ndarray
     states: np.ndarray
     forward: bool
+    speed_limit: float = CRUISE
+
+    def __post_init__(self):
+        if not 0. < self.speed_limit <= CRUISE:
+            raise ValueError('Invalid leg speed limit')
 
     def at(self, distance):
         return np.stack([np.interp(distance, self.s, col)

@@ -5,6 +5,7 @@ For each heading and travel direction the entire bend, including both steering
 ramps, is fixed. Two straight runs can then be solved analytically to close
 the pose constraint. Gears only change with a straight articulation joint.
 """
+from dataclasses import replace
 from functools import lru_cache
 from itertools import product
 from math import atan2, cos, hypot, isfinite, pi, sin
@@ -140,7 +141,7 @@ def _sample(origin, yaw, parts):
     return tuple(legs) if all(map(_can_brake, legs)) else None
 
 
-def _candidates(origin, yaw, dest, target):
+def _candidates(origin, yaw, dest, target, *, tight=False):
     u, w = _unit(yaw), _unit(target)
     delta = dest-origin
     if abs(_wrap(yaw-target)) < 1e-9 and abs(_cross(u, delta)) < 1e-8:
@@ -166,6 +167,7 @@ def _candidates(origin, yaw, dest, target):
 
     # S-C-S-C-S paths: sweep the heading between bends. Fix one run and
     # solve for the other two, allowing both reverse and forward travel.
+    lock, slope = (.36, .18) if tight else (PEAK, SLOPE)
     angles = [k*pi/60 for k in range(-59, 60) if k]
     if abs(angle) < .08:
         # Small pose noise at a parallel dock should not force a gear
@@ -177,7 +179,7 @@ def _candidates(origin, yaw, dest, target):
             continue
         v = _unit(yaw+alpha)
         for first, second in product((-1, 1), repeat=2):
-            a, b = _arc(alpha, first), _arc(beta, second)
+            a, b = _arc(alpha, first, lock, slope), _arc(beta, second, lock, slope)
             p, q = a[0][-1]*u, b[0][-1]*v
             rem = delta-p-q
             for i, j, k0 in ((0, 1, 2), (1, 2, 0), (0, 2, 1)):
@@ -206,12 +208,50 @@ def _candidates(origin, yaw, dest, target):
                     yield cost, ((x, None), (first*a[3], a), (y, None), (second*b[3], b), (z, None))
 
 
-def _connect(origin, yaw, dest, target):
-    candidates = sorted(_candidates(origin, yaw, dest, target), key=lambda item:item[0])
+def _connect(origin, yaw, dest, target, *, tight=False):
+    candidates = sorted(_candidates(origin, yaw, dest, target, tight=tight), key=lambda item:item[0])
     for _, parts in candidates:
         legs = _sample(origin, yaw, parts)
         if legs:
             return legs
+    return None
+
+
+def _shunt(origin, yaw, gear, turn):
+    """One low-speed bend, starting and ending with a straight joint."""
+    low, high = 0., .24
+    best = None
+    # Search for turning room without relaxing the full-speed braking check.
+    for _ in range(11):
+        angle = (low+high)/2
+        bend = _arc(turn*angle, gear, .36, .18)
+        route = _sample(origin, yaw, [(gear*bend[3], bend)])
+        if route:
+            low, best = angle, route[0]
+        else:
+            high = angle
+    if best is None or best.s[-1] < 1.:
+        return None
+    return replace(best, speed_limit=.65)
+
+
+def _leave_corner(origin, yaw, dest, target):
+    """Open the departure angle with at most three forward/reverse pairs."""
+    for gear, turn in product((1, -1), (-1, 1)):
+        p, heading = origin, yaw
+        steps = []
+        for i in range(6):
+            leg = _shunt(p, heading, gear if i%2 == 0 else -gear, turn)
+            if leg is None:
+                break
+            steps.append(leg)
+            x, y, heading, _ = leg.states[-1]
+            p = complex(x, y)
+            if i%2:
+                exit_route = _connect(p, heading, dest, target, tight=True)
+                if (exit_route and exit_route[0].forward != leg.forward
+                        and all(part.s[-1] >= 1. for part in exit_route)):
+                    return tuple(steps) + exit_route
     return None
 
 
@@ -246,4 +286,7 @@ def transit(start, goal):
             second = _connect(middle, first[-1].states[-1, 2], dest, target)
             if second:
                 return first+second
+    escape = _leave_corner(origin, yaw, dest, target)
+    if escape:
+        return escape
     raise ValueError('No feasible smooth transit between these poses')
