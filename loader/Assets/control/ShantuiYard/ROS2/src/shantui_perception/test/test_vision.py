@@ -13,6 +13,26 @@ def test_rendered_code_must_be_readable(code):
     assert placard(frame) == -1
 
 
+@pytest.mark.parametrize('offset', [-130, 130])
+def test_moving_pile_scan_at_outer_lane(offset):
+    frame = np.full((320,480,3), 220, np.uint8)
+    x = 240 + offset - 30
+    frame[32:92,x:x+60] = cv2.aruco.drawMarker(tags, 2, 60)[:,:,None]
+    assert placard(frame, pile=True) == 2
+    assert placard(frame) == -1
+    # Two readable placards must never resolve to the expected one by ID.
+    frame[32:92,210:270] = cv2.aruco.drawMarker(tags, 14, 60)[:,:,None]
+    assert placard(frame, pile=True) == -1
+
+
+def test_pile_scan_preserves_off_axis_and_wrong_id_rejections():
+    frame = np.full((320,480,3), 220, np.uint8)
+    frame[32:92,36:96] = cv2.aruco.drawMarker(tags, 2, 60)[:,:,None]
+    assert placard(frame, pile=True) == -1
+    frame[32:92,340:400] = cv2.aruco.drawMarker(tags, 14, 60)[:,:,None]
+    assert placard(frame, pile=True) == 14
+
+
 def test_ambiguous_or_dark_or_off_axis():
     frame = np.full((320,480,3), 220, np.uint8)
     for x in (15,162,268):

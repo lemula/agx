@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import ACCEL, APPROACH_BRAKE, BRAKE, CRUISE, Leg, plan
+from . import ACCEL, APPROACH_BRAKE, BRAKE, CRUISE, GATE_RUN, Leg, plan
 
 
 @dataclass(frozen=True)
@@ -26,9 +26,15 @@ def tail(leg, i):
     return Leg(leg.s[i:] - leg.s[i], leg.states[i:], leg.forward)
 
 
-def arrival(s, length, speed, forward=False):
-    """Trapezoidal travel-time approximation with acceleration and final stop."""
+def arrival(s, length, speed, forward=False, through=0.):
+    """Estimate time along the sampled manoeuvre, stopping only at a cusp or hold."""
     v, a, b = CRUISE, ACCEL, APPROACH_BRAKE if forward else BRAKE
+    if forward and through:
+        # Integrate the same approach envelope used by LPV on the 10 cm grid.
+        distance = np.r_[0., s]
+        cap = np.sqrt(through**2+2*b*np.maximum(0., length-distance-GATE_RUN))
+        velocity = np.minimum(v, np.minimum(cap, np.sqrt(speed**2+2*a*distance)))
+        return np.cumsum(2*np.diff(distance)/np.maximum(.01, velocity[:-1]+velocity[1:]))
     # At the final few centimetres measured speed can exceed the reference
     # braking envelope. Keep predicted times nonnegative even at the last pose.
     speed = min(abs(speed), v, np.sqrt(2.*b*length))
@@ -59,14 +65,14 @@ def margin(poses, time, tracks):
     return best
 
 
-def predict(legs, index, start, speed, tracks):
+def predict(legs, index, start, speed, tracks, through=0.):
     """Sample the remaining path to 11 s ahead, including the reversing dwell."""
     offset = 0.
     best = float('inf')
     for leg in legs[index:]:
         length = leg.s[-1] - leg.s[start]
         idx = np.r_[np.arange(start, len(leg.s)-1, 10), len(leg.s)-1]
-        t = offset + arrival(leg.s[idx]-leg.s[start], length, speed, leg.forward)
+        t = offset + arrival(leg.s[idx]-leg.s[start], length, speed, leg.forward, through)
         valid = t <= 11.
         if not valid.any():
             break
@@ -103,8 +109,9 @@ def straight_run(leg):
 
 class LocalPlanner:
     """Keep a safe branch until it rejoins the global approach. Retry when blocked."""
-    def __init__(self, generate=lattice):
+    def __init__(self, generate=lattice, *, through=0.):
         self.generate = generate
+        self.through = through
         self.replans = 0
         self.detour = self.waiting = False
 
@@ -124,7 +131,7 @@ class LocalPlanner:
             i = nearest(pair[0], pose)
             if not compatible(anchor, pair[0].states[i]):
                 continue
-            gap = predict(pair, 0, i, speed, tracks)
+            gap = predict(pair, 0, i, speed, tracks, self.through)
             if gap < .16:
                 continue
             # Leave room for the rear axle to settle after the turn. Never
@@ -135,7 +142,9 @@ class LocalPlanner:
             delta = pair[0].states[-1,:2]-self.reference[0].states[-1,:2]
             cost = (.12*np.linalg.norm(delta) + .04*sum(l.s[-1] for l in pair)
                     + .24*max(0., 2.4-runway)
-                    - min(.8, gap))
+                    # Reserve room for a moving pallet's velocity estimate
+                    # to converge before the last common branch is passed.
+                    - min(1.60, gap))
             if best is None or cost < best[0]:
                 best = cost, pair, i
         return best
@@ -169,7 +178,7 @@ class LocalPlanner:
                 replace = tail(target, j)
                 i, leg = j, target
 
-        gap = predict(self.active, leg_index, i, speed, tracks) if len(tracks) else np.inf
+        gap = predict(self.active, leg_index, i, speed, tracks, self.through) if len(tracks) else np.inf
         # Before steering, a detour can still switch to a wider common branch.
         # Reconsider it while velocity estimates settle after leaving the pile.
         early = self.detour and leg_index == 0 and abs(anchor[3]) < .001

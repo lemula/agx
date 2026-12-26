@@ -52,7 +52,7 @@ def sand_ranges(points, reach):
 
 
 def hopper(points):
-    """Find the broad upright feed wall and its upper lip at the pre-lift stop."""
+    """Find the broad upright feed wall and its upper lip at the H03 gate."""
     x, y, z = _cloud(points)
     roi = (x > 4.6) & (x < 6.8) & (np.abs(y) < 2.7) & (z > .25) & (z < 1.53)
     if roi.sum() < 80:
@@ -98,7 +98,7 @@ def hazard(points, pose, speed, gamma, stage):
     # Above the lowered linkage, only the roof mast reaches the S02 overhead
     # sign band. Include its own braking corridor, not the full bucket reach.
     high = ((np.abs(y) < .40) & (np.abs(x) < .40+stop))
-    if stage in {'Raise', 'Dock', 'Tip', 'RollBack', 'BackClear', 'LowerClear'}:
+    if stage in {'EnterDock', 'Raise', 'Dock', 'Tip', 'RollBack', 'BackClear', 'LowerClear'}:
         high |= x > 1.48
     candidate = (z > .145) & ((z < 3.78) | high) & (x > -9.) & (x < 12.) & (np.abs(y) < 5.)
     if not candidate.any():

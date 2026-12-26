@@ -7,7 +7,7 @@ aruco = cv2.aruco
 tags = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
 
 
-def placard(rgb):
+def placard(rgb, *, pile=False):
     """Require a single legible tag near the approaching machine's optical axis."""
     if rgb.shape != (320, 480, 3):
         raise RuntimeError('Front camera calibration mismatch')
@@ -15,8 +15,12 @@ def placard(rgb):
     corners, ids, _ = aruco.detectMarkers(grey, tags)
     if ids is None:
         return -1
+    # The outer S02 lanes are 2.55 m off centre. The moving scan sees the
+    # board at ~4.7 m optical depth (f=237 px), i.e. ~129 px off axis.
+    # Include either lane with alignment margin, keeping H03's original ROI.
+    half_width = 145 if pile else 125
     visible = [int(k) for pts, k in zip(corners, ids.ravel())
-               if abs(pts[0,:,0].mean()-240) < 125 and cv2.contourArea(pts) > 310]
+               if abs(pts[0,:,0].mean()-240) < half_width and cv2.contourArea(pts) > 310]
     return visible[0] if len(visible) == 1 else -1
 
 

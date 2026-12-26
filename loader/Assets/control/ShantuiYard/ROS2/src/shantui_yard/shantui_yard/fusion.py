@@ -91,7 +91,7 @@ class Fusion(Node):
                 raise RuntimeError('Missing synchronized station observations')
         if times[IMAGE] == t:
             pixels = np.frombuffer(f[IMAGE].data, np.uint8).reshape(320,480,3)
-            self.marker = placard(pixels)
+            self.marker = placard(pixels, pile=scan)
         if times['points'] == t:
             p = np.frombuffer(f['points'].data, '<f4').reshape(-1,3)
             self.clearance = hazard(p, pose, m.speed, m.gamma, stage)

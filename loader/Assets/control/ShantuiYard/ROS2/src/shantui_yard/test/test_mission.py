@@ -1,5 +1,5 @@
 """Check mission interlocks with the actual planner and idealized sensor feedback."""
-from math import copysign, pi
+from math import copysign, cos, hypot, pi, sin
 from types import SimpleNamespace
 
 import pytest
@@ -25,7 +25,7 @@ class IdealTracker:
     def start(self, leg):
         self.reference = leg.states[-1]
 
-    def step(self, pose, speed):
+    def step(self, pose, speed, *, through=0.):
         return 0., 0., True
 
     def straight(self, remaining, limit, *args, precision=False):
@@ -199,9 +199,58 @@ def test_raise_rechecks_alignment_before_advancing_lift():
     assert job.lift == .08 and job.delivered == 0
 
 
+def advance_chassis(m, cmd):
+    """Independent 100 Hz articulated kinematics with finite acceleration."""
+    m.speed += max(-.036, min(.036, cmd.speed-m.speed))
+    m.x += .01*m.speed*cos(m.yaw)
+    m.y += .01*m.speed*sin(m.yaw)
+    m.yaw += .01*(m.speed*sin(m.gamma)-1.17*cmd.rate)/(1.17+1.48*cos(m.gamma))
+    m.gamma += .01*cmd.rate
+
+
+@pytest.mark.parametrize('outbound', [True, False], ids=['H03', 'S02'])
+def test_lpv_overlaps_bucket_motion_and_station_approach(outbound):
+    # Start at the reversing cusp on the lane with the shortest final straight.
+    _, m, cmd = rig()
+    job = Mission()
+    job.cycle = 3 if outbound else 2
+    job.fill = MeasuredBite()
+    job.lift = m.lift = CARRY[0]
+    job.curl = m.curl = .112 if outbound else CARRY[1]
+    m.scan = [2.9]*5
+    job._navigate(m, outbound)
+    leg = job.legs[1]
+    job.tracker.start(leg)
+    job._change('EnterDock' if outbound else 'EnterBay')
+    m.x, m.y, m.yaw, m.gamma = leg.states[0]
+    stages, overlap = set(), 0
+    for _ in range(2200):
+        m.heel_height = .047+6.7*(m.lift+.048)
+        m.lip_height = m.heel_height+2.5*(m.curl+.035)
+        job.update(m, cmd)
+        stages.add(cmd.stage)
+        if (7.-m.x if outbound else -5.58-m.y) < 1.:
+            assert min(m.speed, cmd.speed) > .12, cmd.stage
+        if m.speed > .12:
+            if cmd.stage == 'EnterDock' and cmd.lift > m.lift:
+                overlap += 1
+            if cmd.stage == 'EnterBay' and cmd.lift < m.lift and cmd.curl < m.curl:
+                overlap += 1
+        if (outbound and m.x > 8.20) or cmd.stage == 'Probe':
+            break
+        advance_chassis(m, cmd)
+        m.wheel_speed = m.speed
+        m.lift, m.curl = cmd.lift, cmd.curl
+    assert overlap >= 40
+    if outbound:
+        assert {'EnterDock', 'Raise', 'Dock'} <= stages
+        assert m.x > 8.20 and m.lift >= .375
+    else:
+        assert {'EnterBay', 'Start', 'Lower', 'Scan', 'Approach', 'Probe'} <= stages
+
+
 def test_lpv_mid_reverse_replan_and_rejoin():
     """Run the real mission and LPV solver on an independent kinematic plant."""
-    from math import cos, sin, hypot
     from shantui_interfaces.msg import ObstacleTrack, YardCommand, YardState
     from rclpy.serialization import deserialize_message, serialize_message
 
@@ -231,11 +280,7 @@ def test_lpv_mid_reverse_replan_and_rejoin():
             merged = True
         if cmd.stage == 'Raise':
             break
-        m.speed += max(-.036, min(.036, cmd.speed-m.speed))
-        m.x += .01*m.speed*cos(m.yaw)
-        m.y += .01*m.speed*sin(m.yaw)
-        m.yaw += .01*(m.speed*sin(m.gamma)-1.17*cmd.rate)/(1.17+1.48*cos(m.gamma))
-        m.gamma += .01*cmd.rate
+        advance_chassis(m, cmd)
     assert detouring and merged and cmd.stage == 'Raise' and cmd.solves > 70
     assert hypot(m.x-7.,m.y+7.8) < .05 and abs(m.speed) < .025
 

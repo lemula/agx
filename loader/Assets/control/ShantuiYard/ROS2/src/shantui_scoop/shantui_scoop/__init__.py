@@ -1,5 +1,7 @@
 """One 100 Hz dry-sand bite, from blade lowering to stationary weighing."""
+from collections import deque
 from math import isfinite
+from statistics import median
 from shantui_perception import SandSensor, estimate_kg, toe_range
 from .coordination import Coordination
 
@@ -49,6 +51,7 @@ class Scoop:
         self.advance = self.estimate = self.slip = self.force = self.resistance = 0.
         self.speed = self.position = self.tare = self.weight_sum = 0.
         self.samples = 0
+        self.tare_window = deque(maxlen=55)
 
     def _change(self, stage):
         self.stage = stage
@@ -68,7 +71,11 @@ class Scoop:
         return abs(m.lift-posture[0]) < .001 and abs(m.curl-posture[1]) < .0015
 
     def _track(self, m, remaining, limit, taper, minimum):
-        v, w = self.travel(m, remaining, limit, taper, minimum, self.ticks == 1)
+        # Lower -> Scan -> Approach is one lane. Reset the slew limiter only
+        # on an initial start from rest or when actually reversing.
+        start = self.ticks == 1 and (self.stage == 'Reverse' or
+                                    (self.stage == 'Lower' and self.speed == 0.))
+        v, w = self.travel(m, remaining, limit, taper, minimum, start)
         if not isfinite(v+w) or v * remaining < 0.:
             raise RuntimeError("Unsafe travel command")
         cap = min(limit, max(minimum, abs(remaining) * taper))
@@ -92,7 +99,7 @@ class Scoop:
             raise RuntimeError("Lost straight-line alignment")
         if self.ticks > 1700:
             raise RuntimeError("Time limit in " + self.stage)
-        if self.elapsed > 100 and min(m.lip_height, m.heel_height) < .004:
+        if (self.elapsed > 100 or abs(m.speed) > .025) and min(m.lip_height, m.heel_height) < .004:
             raise RuntimeError("Ground clearance")
 
     def _fill(self, m):
@@ -111,7 +118,8 @@ class Scoop:
             raise RuntimeError("Invalid fill rates")
         if self.stage == 'Cut' and engage:
             self._change('Fill')
-        if getattr(self.law, 'request_breakout', False):
+        if (getattr(self.law, 'request_breakout', False) or
+                self.coordination.end_flat_cut(m, self.advance, self.resistance)):
             self._change('Breakout')
             return 0.
         if self.stage == 'Cut' and self.advance > .80:
@@ -138,14 +146,28 @@ class Scoop:
         v, w = 0., clip(-2. * m.gamma, -.08, .08)
         if self.stage == 'Lower':
             self._axes(m, CUT)
-            if self._stable(self._at(m, CUT) and abs(m.speed) < .03, 55):
+            # The first 0.8 m of the entry lane is reserved for blade setup.
+            # Brake inside it if the cylinders lag, never probe without a scan.
+            remaining = .80-self.position
+            if remaining > .025:
+                v, w = self._track(m, remaining, self.coordination.gate_speed, 2., .08)
+            # Discard transient wheel slip instead of restarting the entire
+            # tare interval on every disturbed wheel-speed sample.
+            if not self._at(m, CUT):
+                self.tare_window.clear()
+            else:
+                steady = abs(m.speed-self.speed) < .06 and self.slip < .20
+                self.tare_window.append(self.force if steady else None)
+            valid = [f for f in self.tare_window if f is not None]
+            if len(self.tare_window) == self.tare_window.maxlen and len(valid) >= 30:
                 if m.lip_height > .11 or abs(m.heel_height - m.lip_height) > .04:
                     raise RuntimeError("Cutting posture out of tolerance")
-                self.tare = self.force
+                self.tare = median(valid)
                 self._change('Scan')
         elif self.stage == 'Scan':
             self.scan_distance = toe_range(m.scan)
             self.toe = self.lip + self.scan_distance
+            v, w = self._track(m, self.scan_distance, .83, .7, .41)
             self._change('Approach')
         elif self.stage == 'Approach':
             gap = self.toe - self.lip

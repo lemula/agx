@@ -74,6 +74,7 @@ def test_contact_envelope_excludes_unexpected_obstacles():
 def test_overhead_return_depends_on_implement_and_mast():
     p = [[2., 0., 3.93]]
     assert hazard(p, (1.7, -1.85, pi/2), .4, 0., 'Fill') > 0
+    assert hazard(p, (5., -7.8, 0.), .9, 0., 'EnterDock') <= 0
     assert hazard(p, (7., -7.8, 0.), 0., 0., 'Raise') <= 0
     assert hazard([[.2, 0., 4.1]], (1.7, -1.85, pi/2), .4, 0., 'Fill') <= 0
 

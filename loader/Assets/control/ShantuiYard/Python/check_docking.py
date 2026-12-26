@@ -31,9 +31,9 @@ def impact(path):
                 final_vx=float(d['probe_vx'][-1]), max_position_difference_m=error)
 
 
-def docking(path):
+def docking(path, *, rolling=False):
     # Include weighing, localization, clearance and rejoining checks.
-    report, _ = evaluate(path)
+    report, _ = evaluate(path, rolling=rolling)
     d = read(path)
     error = physical(d)
     require(np.all(d['probe_contacts'] == 0) and np.all(d['probe_vx'] == 0),
@@ -54,8 +54,13 @@ def docking(path):
         rest = (d['tick'] >= d['tick'][lift]-25) & (d['tick'] <= d['tick'][lift])
         drift = np.hypot(np.ptp(d['x'][rest]), np.ptp(d['y'][rest]))
         turn = np.ptp(d['yaw'][rest])
-        require(abs(d['speed'][lift]) < .025 and drift < .005 and turn < .002,
-                'True motion at lift onset')
+        if rolling:
+            require(d['speed'][lift] > .08 and d['lift'][lift] >= .255
+                    and min(d['heel_y'][lift], d['lip_y'][lift]) >= 1.85,
+                    'Invalid moving H03 entry')
+        else:
+            require(abs(d['speed'][lift]) < .025 and drift < .005 and turn < .002,
+                    'True motion at lift onset')
         c['alignment'] = dict(lift_speed_mps=float(d['speed'][lift]),
                               lift_yaw_rad=float(d['yaw'][lift]),
                               pre_lift_motion_m=round(float(drift), 6),
@@ -88,8 +93,8 @@ def braked_contact(prefix):
                 peak_normal_n=float(contact['peak_normal_n'][-1]))
 
 
-def batch(paths, probe, contact):
-    runs = [docking(p) for p in paths]
+def batch(paths, probe, contact, *, rolling=False):
+    runs = [docking(p, rolling=rolling) for p in paths]
     require(len(runs) >= 2 and len({r['sensor_seed'] for r in runs}) == len(runs),
             'Use at least two different lidar seeds')
     cycles = [c for r in runs for c in r['cycles']]
@@ -111,8 +116,9 @@ if __name__ == '__main__':
     parser.add_argument('--probe', type=Path, default=ROOT/'Reports'/'docking_probe.csv')
     parser.add_argument('--contact', type=Path, default=ROOT/'Reports'/'docking_stop')
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--rolling', action='store_true', help='Check moving station handoffs')
     args = parser.parse_args()
-    result = json.dumps(batch(args.traces, args.probe, args.contact), indent=2, allow_nan=False)
+    result = json.dumps(batch(args.traces, args.probe, args.contact, rolling=args.rolling), indent=2, allow_nan=False)
     if args.output:
         args.output.write_text(result+'\n', encoding='utf-8')
     print(result)

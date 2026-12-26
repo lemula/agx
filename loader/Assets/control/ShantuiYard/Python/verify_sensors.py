@@ -53,7 +53,7 @@ def check(folder):
         n = row['cycle']
         source = rgb(f'indoor_sand{n}.jpg')
         target = rgb(f'indoor_hopper{n}.jpg')
-        require(placard(source) == 2 and placard(target) == 13, 'wrong station sign')
+        require(placard(source, pile=True) == 2 and placard(target) == 13, 'wrong station sign')
         ratio = sand_color(source)
         require(ratio >= .04, 'material mismatch')
         toe = toe_range(sand_ranges(data[f'sand{n}'],float(data[f'reach{n}'])))

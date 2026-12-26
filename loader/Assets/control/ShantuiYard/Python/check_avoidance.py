@@ -180,8 +180,8 @@ def journey(d, baseline, n):
     return summary, series
 
 
-def evaluate(source, display_cycle=1):
-    result = indoor_audit(source)
+def evaluate(source, display_cycle=1, *, rolling=False):
+    result = indoor_audit(source, rolling=rolling)
     d, baseline = read(source), read(ROOT/'Reports'/'indoor.csv')
     for key in ('moving', 'detour', 'waiting'):
         require(np.isin(d[key], [0, 1]).all(), 'Invalid '+key+' flag')
@@ -204,8 +204,18 @@ def evaluate(source, display_cycle=1):
     for cycle in result['cycles']:
         n = cycle['cycle']
         cycle['outbound'], series = journey(d, baseline, n)
-        require(cycle['outbound']['detour'] == (n == 1 or (n == 2 and returning)),
-                'Unexpected detour or missed crossing in cycle '+str(n))
+        # A continuous cycle may pass the junction before the returning pallet.
+        # The measured vehicle/pallet gap and route checks still apply throughout.
+        if rolling and n == 2 and returning and not cycle['outbound']['detour']:
+            # Verify the unobstructed reference independently of lateral drift.
+            idx = departure(d, n)
+            planned = xy(d, 'ref_x', 'ref_y', 'yaw', 'gamma')[idx]
+            clear = gaps(planned, xy(d, 'truth_x', 'truth_y')[idx])
+            require(clear.min() >= MARGIN, 'Missed returning pallet on the reference')
+            cycle['outbound']['reference_gap_m'] = round(float(clear.min()), 4)
+        else:
+            require(cycle['outbound']['detour'] == (n == 1 or (n == 2 and returning)),
+                    'Unexpected detour or missed crossing in cycle '+str(n))
         if n == display_cycle:
             selected = series
     require(selected is not None, 'Requested cycle does not have a detour')
@@ -216,8 +226,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('trace', type=Path, nargs='?', default=ROOT/'Reports'/'avoidance.csv')
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--rolling', action='store_true', help='Check moving station handoffs')
     args = parser.parse_args()
-    report = json.dumps(evaluate(args.trace)[0], indent=2)
+    report = json.dumps(evaluate(args.trace, rolling=args.rolling)[0], indent=2)
     if args.output:
         args.output.write_text(report+'\n', encoding='utf-8')
     print(report)

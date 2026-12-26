@@ -1,5 +1,5 @@
 """Measured travel/implement coordination for the Shantui loader (SI units)."""
-from math import sin
+from math import pi, sin
 
 
 class Coordination:
@@ -8,6 +8,32 @@ class Coordination:
     face = 12.80
     raised = (.40, .095)
     intermediate = .255
+    gate_speed = .45
+    rim_exit_x = 7.12
+    weigh_x = 6.45
+    flat_cut_limit = .71
+
+    def end_flat_cut(self, m, advance, resistance):
+        # A loaded, level blade keeps pushing a heap ahead of the bucket.
+        # Reserve space for material picked up during braking and rollback.
+        return (advance >= self.flat_cut_limit and resistance >= .35
+                and m.lift < -.040 and m.curl < -.023)
+
+    def prepare_dock(self, m):
+        """Pre-lift on the last bend. Save full extension for verified H03."""
+        if (m.x < 4.35 or abs(m.y+7.8) > .50 or abs(m.yaw) > .26 or
+                abs(m.gamma) > .34):
+            return None
+        progress = min(1., (m.x-4.35)/2.65)
+        return .070+.216*progress, .112-.017*min(1., 1.6*progress)
+
+    def prepare_bay(self, m, lane):
+        """Uncurl and lower together. Keep the blade off the floor on the bend."""
+        if (m.y < -7.48 or abs(m.x-lane) > .50 or abs(m.yaw-pi/2) > .26 or
+                abs(m.gamma) > .34):
+            return None
+        progress = min(1., (m.y+7.48)/1.90)
+        return .070-.106*progress, .095-.130*progress
 
     def can_reverse(self, m):
         # Do not pull on a buried blade or shift while the wheels are still driving in.
@@ -49,9 +75,11 @@ class Coordination:
             raise RuntimeError('Rollback lag at H03')
         # Limit descent by actual retreat, not by elapsed time. Hold a raised
         # floor until the bucket, teeth and outside corner have all passed.
-        return max(self.intermediate, self.raised[0]-.105*retreat), self.raised[1]
+        span = max(.01, start_x-self.rim_exit_x)
+        drop = (self.raised[0]-self.intermediate)*min(1., retreat/span)
+        return self.raised[0]-drop, self.raised[1]
 
     def clear_of_rim(self, m):
         # Maximum reach through the lowering arc, tooth length and half width.
         corner = m.x+max(5.36, m.reach)+.24+1.20*abs(sin(m.yaw+m.gamma))
-        return m.x <= 7.12 and corner <= self.face-.08 and m.curl >= .09
+        return m.x <= self.rim_exit_x and corner <= self.face-.08 and m.curl >= .09

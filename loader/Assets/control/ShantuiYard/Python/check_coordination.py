@@ -55,7 +55,7 @@ def motion(data, cycle, enforce):
     return result
 
 
-def clearance(data, cycle):
+def clearance(data, cycle, *, rolling=False):
     mask = data['cycle'] == cycle
     for phase in ('Weigh', 'Verify'):
         tail = np.flatnonzero(mask & (data['stage'] == phase))[-20:]
@@ -73,20 +73,23 @@ def clearance(data, cycle):
     front = np.maximum(data['x'][lower]+5.36, data['lip_x'][lower])
     corner = front+.24+1.20*np.abs(np.sin(data['yaw'][lower]+data['gamma'][lower]))
     require(lower.any() and np.all(corner <= 12.72) and np.all(data['x'][lower] <= 7.12)
-            and np.all(data['curl'][lower] >= .09) and np.all(np.abs(data['speed'][lower]) < .025),
-            'Lowering outside safe stop')
+            and np.all(data['curl'][lower] >= .09), 'Lowering before clearing the rim')
+    if rolling:
+        require(np.all(data['speed'][lower] < .025), 'Forward motion during withdrawal')
+    else:
+        require(np.all(np.abs(data['speed'][lower]) < .025), 'Lowering outside safe stop')
     return round(reserve, 4)
 
 
-def batch(paths):
+def batch(paths, *, rolling=False):
     runs = []
     for path in paths:
-        report = docking(path)
+        report = docking(path, rolling=rolling)
         data = read(path)
         for c in report['cycles']:
             n = c['cycle']
             c['motion'] = motion(data, n, True)
-            c['raised_min_margin_m'] = clearance(data, n)
+            c['raised_min_margin_m'] = clearance(data, n, rolling=rolling)
         runs.append(report)
     seeds = {r['sensor_seed'] for r in runs}
     require(len(seeds) == len(runs) and len(runs) > 0, 'Expected distinct sensor seeds')
@@ -105,8 +108,9 @@ if __name__ == '__main__':
     parser.add_argument('traces', type=Path, nargs='*',
                         default=sorted(REPORTS.glob('coordination_run*.csv')))
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--rolling', action='store_true', help='Check moving station handoffs')
     args = parser.parse_args()
-    result = json.dumps(batch(args.traces), indent=2, allow_nan=False)
+    result = json.dumps(batch(args.traces, rolling=args.rolling), indent=2, allow_nan=False)
     if args.output:
         args.output.write_text(result+'\n', encoding='utf-8')
     print(result)

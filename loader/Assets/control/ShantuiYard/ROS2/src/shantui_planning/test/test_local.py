@@ -130,10 +130,23 @@ def test_braking_preview_accounts_for_approach_speed():
     assert a[-1] > b[-1] and (np.diff(a) >= 0.).all()
 
 
-def test_recheck_detour_before_leaving_common_reverse_prefix():
+def test_rolling_preview_holds_the_gate_speed_but_still_stops_in_reverse():
+    s = np.linspace(0., 3., 31)
+    rolling = arrival(s, 3., 1.32, True, through=.45)
+    assert rolling[0] == 0. and np.all(np.diff(rolling) > 0.)
+    assert np.diff(rolling[-8:]) == pytest.approx(np.full(7, .10/.45))
+    assert arrival(s, 3., -.8, False, through=.45) == pytest.approx(arrival(s, 3., -.8))
+
+
+@pytest.mark.parametrize("narrow_start", [False, True])
+def test_recheck_detour_before_leaving_common_reverse_prefix(narrow_start):
     # Recorded S02 exit. Lidar velocity converges as the pallet enters the aisle.
     local = LocalPlanner()
     local.start(plan(True, -4.356, .05), True, -4.356, .05)
+    if narrow_start:
+        # Replay the old narrow branch independently of the initial scoring.
+        local.active = plan(True, -4.356, .05, split=.70)
+        local.detour = True
     for t, z, v, x, vx in [(0, -4.662, -.696, 1.526, -.228),
                            (10, -4.738, -.793, 1.484, -.300),
                            (20, -4.823, -.878, 1.451, -.355),
@@ -144,5 +157,17 @@ def test_recheck_detour_before_leaving_common_reverse_prefix():
         choice = local.update(t, t, pose, v, 0, tracks)
         assert local.detour and not choice.waiting
     i = int(np.argmin(abs(before[0].states[:, 1]-z)))
-    assert 0. < predict(before, 0, i, v, tracks) < .10
-    assert choice.replace is not None and predict(local.active, 0, i, v, tracks) > .5
+    if narrow_start:
+        assert 0. < predict(before, 0, i, v, tracks) < .10
+        assert choice.replace is not None
+    assert predict(local.active, 0, i, v, tracks) > .5
+
+
+def test_earlier_exit_leaves_space_for_a_pallet_accelerating_across_the_aisle():
+    local = LocalPlanner(through=.45)
+    local.start(plan(True, -4.304, .05), True, -4.304, .05)
+    pose = (.05, -5.173, np.pi/2, 0.)
+    decision = local.update(1820, 1820, pose, -1.18, 0, [(1.57, -15.26, -.214, 0., .868)])
+    assert decision.replace is not None and not decision.waiting
+    tracks = [(1.57, -15.26, -.46, 0., .868)]
+    assert predict((decision.replace, local.active[1]), 0, 0, -1.18, tracks, .45) > .16

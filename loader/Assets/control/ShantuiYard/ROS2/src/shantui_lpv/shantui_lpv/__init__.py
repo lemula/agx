@@ -40,6 +40,10 @@ class Tracker:
     def __init__(self):
         self.turn = LinearMPC(Vehicle(1.17, 1.48, 1.46, 1.46, .28, .39, -.39))
         self.approach = LinearMPC(self.turn.car, yaw_weight=3.)
+        # Unwind the hinge while still rolling. Leave feedback margin inside
+        # the 10 mrad entry tolerance, even after a lateral disturbance.
+        self.gate = LinearMPC(Vehicle(1.17, 1.48, 1.46, 1.46, .28, .005, -.005),
+                              yaw_weight=3.)
         self.line = LinearMPC(Vehicle(1.17, 1.48, 2., 2., .08, .025, -.025))
         self.docking = LinearMPC(Vehicle(1.17, 1.48, .49, .49, .08, .040, -.040),
                                  yaw_weight=4.)
@@ -110,6 +114,7 @@ class Tracker:
         self._hold = self._ticks = 0
         self._rest = Standstill()
         self._stopping = False
+        self._recover_yaw = False
         self.reference = leg.states[0]
 
     def _project(self, actual):
@@ -127,45 +132,69 @@ class Tracker:
             raise RuntimeError("V-cycle path deviation")
         return leg.s[self._index]
 
-    def _window(self, s, speed):
+    def _window(self, s, speed, through=0.):
         leg = self._leg
         length = leg.s[-1]
         steps = [s]
         v = abs(speed)
         for _ in range(N):
             left = max(0., length-steps[-1])
-            v = min(CRUISE, v+ACCEL*DT, braking_speed(left, leg.forward), left/DT)
+            bound = braking_speed(left, leg.forward, through)
+            if not through:
+                bound = min(bound, left/DT)
+            v = min(CRUISE, v+ACCEL*DT, bound)
             steps.append(steps[-1]+v*DT)
         x = leg.at(steps)
+        if through:
+            # Continue the reference straight through the station gate. Merely
+            # removing the stop flag still makes MPC brake at a clamped endpoint.
+            yaw = leg.states[-1, 2]
+            extra = np.maximum(0., np.asarray(steps)-length)
+            x[:, :2] += extra[:, None] * np.array([cos(yaw), sin(yaw)])
         u = np.column_stack((np.diff(steps)*(1 if leg.forward else -1),
                              np.diff(x[:, 3]))) / DT
         return x, u, leg.forward
 
-    def step(self, pose, speed):
-        """Return signed speed, hinge rate and stopped flag for the active leg."""
+    def step(self, pose, speed, *, through=0.):
+        """Return speed, hinge rate and leg completion. Only forward gates may roll."""
         actual = np.asarray(pose, dtype=float)
         if actual.shape != (4,) or not np.isfinite(actual).all() or not np.isfinite(speed):
             raise ValueError("Invalid rear axle state")
         if self._leg is None:
             raise RuntimeError("No active travel leg")
+        if not 0. <= through <= CRUISE or (through and not self._leg.forward):
+            raise ValueError("Invalid handoff speed")
         self._ticks += 1
         if self._ticks > 2200 or abs(actual[3]) > .414:
             raise RuntimeError("Travel timeout or excessive articulation")
         s = self._project(actual)
         left = self._leg.s[-1]-s
-        precision = self._leg.forward and left <= 2.4
+        # After a sideways slide, avoid holding full lock to correct the
+        # remaining offset at the cost of missing the reversing cusp heading.
+        if not self._leg.forward and left <= 2.4 and abs(self.error) > .10:
+            self._recover_yaw = True
+        precision = (self._leg.forward or self._recover_yaw) and left <= 2.4
         if not self._hold or (precision and self._hold > 5):
-            self._solve(self.approach if precision else self.turn, actual,
-                        self._window(s, self.applied_v),
+            solver = self.approach if precision else self.turn
+            if (through and left <= .55 and abs(self.reference[3]) < .001
+                    and abs(actual[3]) <= self.gate.car.rate*DT):
+                solver = self.gate
+            # With a large lateral offset, predicting from a declining command
+            # shortens the horizon until steering alone appears optimal. Keep
+            # the bend visible without imposing a lower bound on actual speed.
+            preview_v = self.applied_v
+            if through and left > 2.4 and abs(self.error) > .10:
+                preview_v = max(.80, preview_v)
+            self._solve(solver, actual, self._window(s, preview_v, through),
                         5 if precision else 20)
         self._hold -= 1
         v, rate = self._cmd
-        if precision:
-            v = min(v, braking_speed(left, True))
+        if precision and self._leg.forward:
+            v = min(v, braking_speed(left, True, through))
         # Don't alternate between re-steering and centering on adjacent samples.
         # Resume only on real rollback, never on a single 1 cm projection step.
-        self._stopping = left < (.045 if self._stopping else .025)
-        done = False
+        self._stopping = not through and left < (.045 if self._stopping else .025)
+        done = bool(through and left < .025)
         if self._stopping:
             v = 0.
             rate = max(-.20, min(.20, -5.*actual[3]))
@@ -180,7 +209,8 @@ class Tracker:
             yaw = actual[2]-end[2]
             if np.linalg.norm(actual[:2]-end[:2]) > .14 or abs(atan2(sin(yaw),cos(yaw))) > .06:
                 raise RuntimeError("Travel endpoint error")
-            self.applied_v = self.applied_rate = 0.
-            return 0., 0., True
+            if not through:
+                self.reset_command()
+                return 0., 0., True
         v, rate = self._slew(v, rate)
-        return v, rate, False
+        return v, rate, done

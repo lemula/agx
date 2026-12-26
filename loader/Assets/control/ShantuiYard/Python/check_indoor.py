@@ -28,9 +28,9 @@ def stream(rows, field, limit):
     return dict(observed_frames=len(set(stamps)), peak_age_ms=int(max(ages)*10))
 
 
-def audit(source):
+def audit(source, *, rolling=False):
     # Reuse the 3-cycle state sequence, payload, contact and parking checks.
-    result = audit_haul(source)
+    result = audit_haul(source, rolling=rolling)
     with Path(source).open(encoding='utf-8') as data:
         rows = [{k: v if k == 'stage' else float(v) for k, v in row.items()}
                 for row in csv.DictReader(data)]
@@ -69,6 +69,9 @@ def audit(source):
         cycle = [r for r in rows if r['cycle'] == n]
         scan = next(r for r in cycle if r['stage'] == 'Approach')
         raise_arm = [r for r in cycle if r['stage'] == 'Raise']
+        if rolling:
+            # The image and cloud triggered by Raise arrive one cycle later.
+            raise_arm.append(next(r for r in cycle if r['stage'] == 'Dock'))
         dock = raise_arm[-1]
         require(scan['marker'] == 2 and .4 <= scan['toe_m'] <= 5.8 and
                 scan['cloud_tick'] == scan['image_tick'] == scan['tick'],
@@ -89,8 +92,9 @@ if __name__ == '__main__':
     parser.add_argument('trace', nargs='?', type=Path,
                         default=Path(__file__).resolve().parents[1]/'Reports'/'indoor.csv')
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--rolling', action='store_true', help='Require continuous S02 and H03 handoffs')
     args = parser.parse_args()
-    result = json.dumps(audit(args.trace), indent=2)
+    result = json.dumps(audit(args.trace, rolling=args.rolling), indent=2)
     if args.output:
         args.output.write_text(result+'\n', encoding='utf-8')
     print(result)

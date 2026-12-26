@@ -131,20 +131,57 @@ def test_rollback_overlaps_reverse_but_lowering_needs_actual_retreat(field, unsa
         job.update(m, c)
 
 
-def test_lowering_floor_held_until_stable_stop_and_rechecked_after_release():
-    job, m, c = rig('BackClear', x=7.01, lift=.255)
+def test_lowering_floor_held_until_clear_and_rechecked_while_rolling():
+    job, m, c = rig('BackClear', x=7.13, lift=.255)
     job.withdraw_x = 8.68
-    for speed in [0.]*29 + [-.026] + [0.]*29:
-        m.speed = speed
-        job.update(m, c)
-        assert c.stage == 'BackClear' and c.lift == .255
+    m.speed = -.23
     job.update(m, c)
-    assert c.stage == 'LowerClear'
+    assert c.stage == 'BackClear' and c.lift >= .255
+    m.x = 7.10
     job.update(m, c)
-    assert c.lift < .255
+    assert c.stage == 'LowerClear' and c.speed < 0. and c.lift == pytest.approx(.255)
+    job.update(m, c)
+    assert c.speed < 0. and c.lift < .255
     m.x = 7.13
     with pytest.raises(RuntimeError, match='not clear'):
         job.update(m, c)
+
+
+def test_lowering_reaches_carry_before_the_weighing_stop():
+    job, m, c = rig('RollBack', x=8.68, curl=-.055)
+    overlap = 0
+    for _ in range(950):
+        job.update(m, c)
+        if m.lift > .072 and c.stage == 'LowerClear':
+            assert m.speed < -.08 and c.speed < -.08
+            if c.lift < m.lift:
+                overlap += 1
+        if c.stage == 'Verify':
+            break
+        m.lift, m.curl, m.speed = c.lift, c.curl, c.speed
+        m.x += .01*m.speed
+    assert overlap > 200 and c.stage == 'Verify'
+    assert m.x == pytest.approx(6.45, abs=.03) and abs(m.speed) < .025
+    assert (m.lift, m.curl) == pytest.approx(CARRY)
+
+
+@pytest.mark.parametrize('speed', [-.15, .65])
+def test_previous_forward_command_does_not_authorize_rollback_or_overspeed(speed):
+    job, m, c = rig('Raise', lift=.28)
+    job.v, m.speed = .45, speed
+    job.update(m, c)
+    assert c.stage == 'Raise' and c.speed == 0.
+
+
+@pytest.mark.parametrize('stage', ['EnterBay', 'Lower'])
+def test_moving_blade_has_no_initial_grace_period_for_ground_clearance(stage):
+    job, m, c = rig(stage, lift=-.048, curl=-.035)
+    m.speed, m.heel_height = .42, .003
+    with pytest.raises(RuntimeError, match='Ground clearance'):
+        if stage == 'EnterBay':
+            job.update(m, c)
+        else:
+            Scoop(None, m.lift, m.curl).step(m)
 
 
 @pytest.mark.parametrize('reach,yaw,gamma,curl', [

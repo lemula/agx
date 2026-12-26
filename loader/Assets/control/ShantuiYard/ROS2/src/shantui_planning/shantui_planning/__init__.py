@@ -6,11 +6,14 @@ import numpy as np
 
 # SI. Prediction and reference generation share the braking envelope.
 CRUISE, ACCEL, BRAKE, APPROACH_BRAKE = 1.32, .85, .78, .52
+GATE_RUN = .70  # final straight-line speed zone before a rolling handoff
 
 
-def braking_speed(left, approach):
+def braking_speed(left, approach, through=0.):
     if not approach:
         return sqrt(2*BRAKE*left)
+    if through:
+        return sqrt(through**2 + 2*APPROACH_BRAKE*max(0., left-GATE_RUN))
     # Keep a creeping reference to recover a small rollback at the staging line.
     return min(sqrt(2*APPROACH_BRAKE*left), max(.095, 1.8*left))
 

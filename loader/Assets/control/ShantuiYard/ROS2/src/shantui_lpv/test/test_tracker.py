@@ -48,6 +48,89 @@ def test_failure_and_switch():
     assert -.42 <= v < 0.
 
 
+def test_forward_gate_keeps_speed_when_switching_to_precision_lane():
+    from shantui_planning.local import tail
+    tracker = Tracker()
+    reverse, forward = plan()
+    tracker.start(reverse)
+    with pytest.raises(ValueError):
+        tracker.step(reverse.states[0], 0., through=.45)
+
+    # Include the end of the prediction horizon beyond the staging line.
+    leg = tail(forward, len(forward.s)-75)
+    tracker.start(leg)
+    pose, v = leg.states[0].copy(), 0.
+    for _ in range(300):
+        v, _, done = tracker.step(pose, v, through=.45)
+        if done:
+            break
+        pose[0] += .01*v
+    assert done and abs(pose[0]-7.) < .04
+    assert v == pytest.approx(.45, abs=.03)
+    next_v, _ = tracker.straight(8.70-pose[0], .49, 1.6, .105, 0., 0., 0., precision=True)
+    assert abs(next_v-v) <= .01*tracker.max_accel + 1e-9
+
+
+def test_hinge_unwinds_before_h03_after_lateral_slip():
+    from shantui_planning.local import tail
+    tracker = Tracker()
+    leg = plan(True, -4.28, -1.70)[1]
+    tracker.start(tail(leg, len(leg.s)-56))
+    # Second load in the dry sand demo, 0.495 m before the H03 gate.
+    x, y, yaw, gamma = 6.50507, -7.81769, .04015, -.04307
+    v = tracker.applied_v = .4485
+    for _ in range(150):
+        v, rate, done = tracker.step((x, y, yaw, gamma), v, through=.45)
+        assert v > .3
+        if done:
+            break
+        x += .01*v*cos(yaw)
+        y += .01*v*sin(yaw)
+        yaw += .01*(v*sin(gamma)-1.17*rate)/(1.17+1.48*cos(gamma))
+        gamma += .01*rate
+    assert done and abs(gamma) < .01 and abs(yaw) < .03
+
+
+def test_reverse_recovers_heading_before_the_next_forward_leg():
+    from shantui_planning.local import nearest, tail
+    leg = plan(False, -5.58, 2.55)[0]
+    # Empty return after the second delivery, with lateral slip and full lock.
+    x, y, yaw, gamma, speed = .73719, -10.11346, .85033, -.39013, -1.2941
+    tracker = Tracker()
+    tracker.start(tail(leg, nearest(leg, (x, y))))
+    tracker.applied_v, tracker.applied_rate = -1.3269, .0029
+    for _ in range(500):
+        cmd, rate, done = tracker.step((x, y, yaw, gamma), speed)
+        if done:
+            break
+        speed += max(-.036, min(.036, cmd-speed))
+        x += .01*speed*cos(yaw)
+        y += .01*speed*sin(yaw)
+        yaw += .01*(speed*sin(gamma)-1.17*rate)/(1.17+1.48*cos(gamma))
+        gamma += .01*rate
+    assert done and abs(speed) < .025 and abs(gamma) < .009
+    assert abs(yaw-leg.states[-1, 2]) < .04
+
+
+def test_return_bend_keeps_progress_after_a_displaced_cusp():
+    # Recorded start of the third approach to S02, after lateral slip in reverse.
+    tracker = Tracker()
+    tracker.start(plan(False, -5.58, 2.55)[1])
+    x, y, yaw, gamma, speed = -.70813, -12.04601, .92081, .00138, .0002
+    for i in range(1200):
+        cmd, rate, done = tracker.step((x, y, yaw, gamma), speed, through=.45)
+        if i >= 65:
+            assert cmd > .20
+        if done:
+            break
+        speed += max(-.036, min(.036, cmd-speed))
+        x += .01*speed*cos(yaw)
+        y += .01*speed*sin(yaw)
+        yaw += .01*(speed*sin(gamma)-1.17*rate)/(1.17+1.48*cos(gamma))
+        gamma += .01*rate
+    assert done and abs(x-2.55) < .05 and abs(yaw-pi/2) < .02
+
+
 def test_mpc_output_is_slew_limited_between_solver_updates():
     tracker = Tracker()
     values = []

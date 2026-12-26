@@ -26,6 +26,10 @@ def test_bite_and_retreat():
     overlap = 0
     for _ in range(3000):
         stages.add(scoop.stage)
+        if scoop.stage == 'Scan':
+            # The toe is fixed in the world, the blade has already moved.
+            assert m.speed > .3 and scoop.position > .2
+            m.scan = [2.9-scoop.position]*5
         if scoop.position >= 2.9:
             m.left_n = m.right_n = (46780. + 900. * 66.8) / 2.
         old = m.lift
@@ -69,11 +73,64 @@ def test_overload_and_wrong_direction():
     scoop, m = Scoop(lambda *_: (-.3, 0.)), measurement()
     with pytest.raises(RuntimeError, match='Unsafe travel command'):
         scoop._track(m, 1., .83, .7, .41)
+    scoop = Scoop(lambda *_: (0., 0.))
     m.left_n = 106000.
     for _ in range(25):
         scoop.step(m)
     with pytest.raises(RuntimeError, match='overload'):
         scoop.step(m)
+
+
+def test_late_blade_stops_in_setup_lane_and_invalid_scan_never_enters_pile():
+    m = measurement()
+    scoop = Scoop(lambda m, remaining, limit, *_: (limit, 0.))
+    for _ in range(420):
+        m.speed, _, _, _ = scoop.step(m)  # both cylinders stuck
+        m.wheel_speed = m.speed
+    assert scoop.stage == 'Lower' and m.speed == 0.
+    assert .70 < scoop.position < .80
+    m.lift, m.curl = -.048, -.035
+    for _ in range(55):
+        scoop.step(m)
+    assert scoop.stage == 'Scan'
+    m.scan = [-1.]*5
+    with pytest.raises(RuntimeError, match='sand face'):
+        scoop.step(m)
+
+
+@pytest.mark.parametrize("disturbed,expected", [(25, 'Scan'), (26, 'Lower')])
+def test_rolling_tare_requires_thirty_valid_samples_in_the_last_fifty_five(disturbed, expected):
+    m = measurement()
+    m.lift, m.curl = -.048, -.035
+    scoop = Scoop(lambda *_: (.45, 0.), m.lift, m.curl)
+    scoop.speed = .45
+    for i in range(55):
+        m.speed = m.wheel_speed = .31 if i < disturbed else .45
+        v, _, _, _ = scoop.step(m)
+        assert v > .4
+    assert scoop.stage == expected
+    if expected == 'Scan':
+        assert scoop.tare == pytest.approx(46780., rel=.015)
+
+
+@pytest.mark.parametrize("advance,resistance,lift,curl,release", [
+    (.71, .35, -.048, -.035, True),
+    (.70, .50, -.048, -.035, False),
+    (.76, .34, -.048, -.035, False),
+    (.76, .50, -.039, -.035, False),
+    (.76, .50, -.048, -.021, False),
+])
+def test_flat_cut_limit_reserves_space_only_for_a_loaded_level_blade(
+        advance, resistance, lift, curl, release):
+    m = measurement()
+    m.lift, m.curl = lift, curl
+    s = Scoop(None, lift, curl)
+    s.stage, s.resistance = 'Fill', resistance
+    s.progress_time = s.progress_at = s.contact_lip = s.contact_rear = 0.
+    s.lip = advance
+    feed = s._fill(m)
+    assert (s.stage == 'Breakout') == release
+    assert (feed == 0.) == release
 
 
 def test_unstable_weighing_cannot_complete():
