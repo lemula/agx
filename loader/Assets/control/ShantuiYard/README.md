@@ -1,5 +1,7 @@
 # 山推电缸装载机 · 从 S02 干砂舱到 H03 固定料斗
 
+查看[算法与作业流程](ALGORITHMS.md)，按作业阶段查找控制算法、ROS 2 数据流和源码入口。
+
 ## 默认演示 · ROS 2 行驶与动臂协同
 
 先在本目录执行 `bash ROS2/test.sh`，更新已有工作区的求解器和控制代码。在 Unity 选择 **Tools → Shantui Yard → Open indoor perception**，或双击 [ShantuiIndoor.unity](Scenes/ShantuiIndoor.unity)。切换至 Game，点击 Play。选择 **View yard** 观察通道内红色移动托盘与装载机的相对运动。默认勾选 **Cross Traffic** 和 **Return Traffic**。运行环境、ROS 2 话题、算法替换和批处理复测命令见[动态避障说明](ROS2/AVOIDANCE.md)。
