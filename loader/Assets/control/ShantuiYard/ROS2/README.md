@@ -4,6 +4,8 @@ ShantuiIndoor 默认运行[局部规划和动态绕行](AVOIDANCE.md)，感知�
 
 当前任务固定为从 S02 的干砂堆装入 H03，连续 3 斗后收斗退车、降到运输位并停车。控制算法均在 ROS 2 进程中运行。Unity 驱动与控制节点间只有一对测量和指令话题。100 Hz 控制循环内部组合四个算法库，避免为每个步骤引入进程、转发队列和额外的时钟。
 
+拟议的任务层和可替换铲装策略见[任务智能体接口草案](AGENT.md)。这些接口尚未启用。
+
 ## 本机验证环境
 
 使用 Ubuntu 24.04、ROS 2 Jazzy、Python 3.12、Unity 2022.3.62f3、AGXUnity 5.5.1 和 AGX Dynamics 2.41.1.2。编辑器需要本地 AGX 安装和有效授权。以下命令从 `loader/Assets/control/ShantuiYard/ROS2` 执行。
