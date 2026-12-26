@@ -13,7 +13,7 @@ fi
 source env.sh
 export ROS_DOMAIN_ID="${YARD_SIM_DOMAIN:-84}" ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 if [[ "$1" == dispatch ]]; then
-  exec /usr/bin/python3 -m shantui_yard.indoor_bridge --dispatch
+  exec /usr/bin/python3 -m shantui_yard.indoor_bridge --dispatch --plan-stdin
 fi
 if [[ "$1" == indoor ]]; then
   exec "${SHANTUI_PYTHON:-/usr/bin/python3}" -m shantui_yard.indoor_bridge

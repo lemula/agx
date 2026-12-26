@@ -21,12 +21,12 @@ namespace ShantuiYard
         public bool ReturnTraffic=true;
         public Renderer Destination;
         public Material WrongMaterial;
-        System.Random noise;
+        System.Random noise,profileNoise;
         public int SensorSeed {get;private set;}
         readonly float[] ring = new float[720];
-        readonly float[] returns = new float[3*(360*15+161*105)];
+        readonly float[] returns = new float[3*(360*15+241*105)];
         readonly float[] slopes = {8,12,16,19,22,25,28,31,35,39,43,48,53,59,65};
-        readonly byte[] bytes = new byte[3*(360*15+161*105)*4];
+        readonly byte[] bytes = new byte[3*(360*15+241*105)*4];
         const int Lidars=(1<<22)|(1<<23)|(1<<0);
         Texture2D color, depth;
         RenderTexture view, distance;
@@ -58,6 +58,8 @@ namespace ShantuiYard
             SensorSeed=int.Parse(Environment.GetEnvironmentVariable("YARD_SENSOR_SEED")??"1173",
                                  System.Globalization.CultureInfo.InvariantCulture);
             noise=new System.Random(SensorSeed);
+            // Extra profile rays must not advance the odometry noise stream.
+            profileNoise=new System.Random(SensorSeed^0x51ab);
             Debug.Log($"Yard lidar noise seed={SensorSeed}");
             if(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)
                 throw new InvalidOperationException("Indoor rig needs a GPU. Remove -nographics.");
@@ -162,14 +164,15 @@ namespace ShantuiYard
             return FormattableString.Invariant($",{pos.x:F4},{pos.z:F4},{(CrossTraffic ? 1 : 0)},{(TrafficReady ? 1 : 0)},{native.x:F5},{native.z:F5},{TrafficHits},{ProbeContacts},{ProbePeakN:F3},{ProbeVelocity:F5},{SensorSeed}");
         }
 
-        float Jitter() => (float)((noise.NextDouble()+noise.NextDouble()+noise.NextDouble()-1.5)*.008);
+        float Jitter() => Jitter(noise);
+        static float Jitter(System.Random rng) => (float)((rng.NextDouble()+rng.NextDouble()+rng.NextDouble()-1.5)*.008);
         string Packed(float[] data,int n)
         {
             Buffer.BlockCopy(data,0,bytes,0,n*4);
             return Convert.ToBase64String(bytes,0,n*4);
         }
 
-        int Fan(Vector3 origin,Vector3 f,Vector3 left,int n,float pitch,int count,float start,float step)
+        int Fan(Vector3 origin,Vector3 f,Vector3 left,int n,float pitch,int count,float start,float step,System.Random rng=null)
         {
             float angle=pitch*Mathf.Deg2Rad;
             float c=Mathf.Cos(angle), down=-Mathf.Sin(angle);
@@ -177,7 +180,7 @@ namespace ShantuiYard
                 float az=(start+i*step)*Mathf.Deg2Rad;
                 float x=c*Mathf.Cos(az), y=c*Mathf.Sin(az);
                 if(!Physics.Raycast(origin,x*f+y*left+down*Vector3.up,out var hit,34,Lidars,QueryTriggerInteraction.Ignore)) continue;
-                float r=hit.distance+Jitter();
+                float r=hit.distance+Jitter(rng??noise);
                 returns[n++]=r*x;
                 returns[n++]=r*y;
                 returns[n++]=4.25f+r*down;
@@ -185,7 +188,7 @@ namespace ShantuiYard
             return n;
         }
 
-        void Lidar(Vector3 f,Packet p,bool dense)
+        void Lidar(Vector3 f,Packet p,bool dense,bool dual,bool monitor)
         {
             Vector3 left=Vector3.Cross(f,Vector3.up), origin=Mast.position;
             for(int i=0;i<ring.Length;i++) {
@@ -197,7 +200,10 @@ namespace ShantuiYard
             p.laser=Packed(ring,ring.Length);
             int n=0;
             foreach(float pitch in slopes) n=Fan(origin,f,left,n,pitch,360,0,1);
-            if(dense) for(int j=0;j<105;j++) n=Fan(origin,f,left,n,12+j*.35f,161,-40,.5f);
+            if(dense||monitor) {
+                int half=dual ? 60 : 40;
+                for(int j=0;j<105;j++) n=Fan(origin,f,left,n,12+j*.35f,4*half+1,-half,.5f,monitor?profileNoise:noise);
+            }
             p.cloud=Packed(returns,n);
         }
 
@@ -228,6 +234,7 @@ namespace ShantuiYard
             var rear=job.Drive.Rear;
             var f=Vector3.ProjectOnPlane(rear.forward,Vector3.up).normalized;
             bool source=stage=="Scan", target=stage=="Raise" && previous!="Raise";
+            bool survey=job.Dual && stage=="Seal" && previous!="Seal";
             bool detail=source||target;
             bool uncovered=stage=="LowerClear" && previous!="LowerClear";
             bool check=stage=="Verify" && previous!="Verify";
@@ -244,7 +251,8 @@ namespace ShantuiYard
                 curl_n=m.CurlN,lip_height=m.LipHeight,heel_height=m.HeelHeight,reach=m.LipReach,
                 scale_id=job.ReceiverId,hopper_kg=job.Receiver.Kg,valid=tick<80||job.Receiver.Ready,stop=job.EmergencyStop
             };
-            if(tick%10==0||detail) Lidar(f,p,detail);
+            bool monitor=job.Dual && (stage=="Lower"||stage=="Approach") && tick%20==0;
+            if(tick%10==0||detail||survey) Lidar(f,p,detail||survey,job.Dual,monitor);
             if(tick%40==0||detail) {
                 Capture(Front,color,false);
                 byte[] frame=color.EncodeToJPG(92);
@@ -258,7 +266,7 @@ namespace ShantuiYard
                 p.depth=Convert.ToBase64String(depth.GetRawTextureData());
             }
             var json=JsonUtility.ToJson(p);
-            if(save && (detail||check||uncovered))
+            if(save && (detail||check||uncovered||survey))
                 File.WriteAllText(job.Output+"_frame_"+tick+".json",json);
             return json;
         }

@@ -2,7 +2,7 @@
 
 [现有算法与流程](../ALGORITHMS.md) · [控制工程](README.md) · [传感器](INDOOR.md) · [路径与避障](AVOIDANCE.md)
 
-**设计状态**　已在独立场景 [ShantuiDual](DISPATCH.md) 实现启动前指令解析、可变斗数与顺序、路线预检、双仓铲运和自动泊车。下文保留后续研究草案，所列 Action、斗间模型决策和残差 SAC 尚未实现。原 [ShantuiIndoor](../Scenes/ShantuiIndoor.unity) 仍由原有状态机执行 S02 干砂至 H03 的三斗任务。
+**设计状态**　已在独立场景 [ShantuiDual](DISPATCH.md) 实现启动前指令解析、多斗顺序调度、实时雷达选点、入铲姿态规划、双仓铲运和满仓返场。下文保留后续研究草案，所列 Action、斗间模型决策和残差 SAC 尚未实现。原 [ShantuiIndoor](../Scenes/ShantuiIndoor.unity) 仍由原有状态机执行 S02 干砂至 H03 的三斗任务。
 
 ## 1. 控制权
 
@@ -22,7 +22,7 @@
 
 | 名称与拟增类型 | 必需信息 | 接收规则 |
 |---|---|---|
-| `task/execute` · `ExecuteTask.action` | 目标含 `schema, run_id, task_id, revision, source, material, destination, goal, on_no_room`。反馈含阶段、已验收斗数、实收 kg。结果含终态和原因 | 仅接受 S02、干砂、H03。限定 1 至 3 斗或设定最低实收量及斗数上限。未核准、歧义和不支持的指令不得启动 |
+| `task/execute` · `ExecuteTask.action` | 目标含 `schema, run_id, task_id, revision, source, material, destination, goal, on_no_room`。反馈含阶段、已验收斗数、实收 kg。结果含终态和原因 | 沿用启用的物料和对应料仓，指定正整数斗数或设定最低实收量及斗数上限。未核准、歧义和不支持的指令不得启动 |
 | `agent/evidence` · `EvidenceFrame` | 任务键、`decision_id, snapshot_tick, expires_tick`、测量来源和有效位、阶段、合格回执摘要、可用技能、只读图像引用 | 关键事件可靠传输，按运行和决策编号隔离。过期图像不可证明当前工位和通行条件 |
 | `agent/proposal` · `SkillProposal` | 完整任务与决策键、快照与截止 tick、单一 `skill`、有限原因码、证据编号 | 核对本地签发的有效期与证据，实时复核许可。拒绝重复、跨版本、过期、额外动作参数和未知技能 |
 | `task/events` · `TaskEvent` | 任务键、事件序号、tick、事件类型、接受或拒绝原因、必要时含卸料回执 | 可靠传输，重复接收无副作用。重启后先对账再恢复 |

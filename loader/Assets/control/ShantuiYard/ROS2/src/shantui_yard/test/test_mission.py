@@ -241,7 +241,13 @@ def run_dispatch(job, scales, *, wrong_at=None, gains=(900.,)*6, start=None):
             m.x, m.y, m.yaw, m.gamma = job.tracker.reference
         if stage == 'Start':
             assert i == len(receipts) == job.delivered
-            assert (m.x, m.y, m.yaw) == pytest.approx((step['lane_x'], -5.58, pi/2), abs=.05)
+            assert (m.x, m.y, m.yaw) == pytest.approx((job.lanes[i], -5.58, pi/2), abs=.05)
+        if stage == 'Seal':
+            center = -12.3 if step['source'] == 'S01' else 0.
+            m.face_tick, m.face_source = tick, step['source']
+            m.profile = [SimpleNamespace(x=center+j/5., slope=.66, height=1.5,
+                                         toe_y=2.65 if abs(center+j/5.-m.x) < 1.2 else 2.2)
+                         for j in range(-19, 20)]
         m.hopper_kg = scales[receiver]
         m.hopper_id = '' if stage in ('Start', 'Scoop', 'Seal', 'ExitBay') else receiver
         if wrong_at == (i+1, stage):
@@ -252,7 +258,7 @@ def run_dispatch(job, scales, *, wrong_at=None, gains=(900.,)*6, start=None):
             # then align to the first cut of the other material.
             reverse, approach = job.legs
             assert reverse.states[0] == pytest.approx((7., step['dock_y'], 0., 0.))
-            assert approach.states[-1] == pytest.approx((job.steps[i+1]['lane_x'], -5.58, pi/2, 0.))
+            assert approach.states[-1] == pytest.approx((job.lanes[i+1], -5.58, pi/2, 0.))
         if stage == 'Tip' and cmd.stage == 'RollBack':
             assert m.hopper_id == receiver and abs(m.speed) < .04
             assert m.y == pytest.approx(step['dock_y'], abs=.05)
@@ -262,7 +268,7 @@ def run_dispatch(job, scales, *, wrong_at=None, gains=(900.,)*6, start=None):
             scales[receiver] += gains[i]
             receipts.append(receiver)
         if cmd.done:
-            if cmd.success:
+            if cmd.success or cmd.capacity_stop:
                 assert stage == 'Parking' and job.ticks == 0
                 assert (m.x, m.y, m.yaw) == pytest.approx(PARK, abs=.08)
                 assert abs(m.speed) < .025
@@ -315,18 +321,22 @@ def test_dispatch_insufficient_gain_stops_before_counting(short_load):
     assert job.stage == 'Verify' and job.delivered == short_load-1
 
 
-def test_dispatch_capacity_is_specific_to_the_next_receiver():
+@pytest.mark.parametrize('stone,sand,receipts', [
+    (2400., 0., ['H04']), (1500., 0., ['H04', 'H04']),
+    (0., 3300., ['H04', 'H04']), (3300., 0., []),
+])
+def test_dispatch_parks_when_receiver_cannot_take_next_load(stone, sand, receipts):
     job = dispatch_job()
-    cmd, receipts = run_dispatch(job, {'H04': 2400., 'H03': 0.})
-    assert receipts == ['H04'] and cmd.stage == 'Full' and not cmd.success
-    # When only the second load fills H04, work can continue at H03.
-    job = dispatch_job()
-    cmd, receipts = run_dispatch(job, {'H04': 1500., 'H03': 0.})
-    assert cmd.success and receipts == ['H04', 'H04', 'H03', 'H03']
-    job = dispatch_job()
-    with pytest.raises(RuntimeError, match='H03 full'):
-        run_dispatch(job, {'H04': 0., 'H03': 3300.})
-    assert job.stage == 'Start' and job.delivered == 2
+    cmd, actual = run_dispatch(job, {'H04': stone, 'H03': sand})
+    assert actual == receipts and cmd.delivered == len(receipts)
+    assert cmd.stage == 'Full' and cmd.capacity_stop and not cmd.success and cmd.hold
+
+
+def test_long_dispatch_parks_only_after_fourth_receipt():
+    from shantui_agent.contract import POINTS
+    job = Mission(indoor=True, steps=[POINTS[3]]*300, scoop=MeasuredBite, tracker=IdealTracker())
+    cmd, receipts = run_dispatch(job, {'H03': 0.})
+    assert cmd.stage == 'Full' and cmd.delivered == 4 and receipts == ['H03']*4
 
 
 @pytest.mark.parametrize('outbound', [True, False], ids=['H03', 'S02'])
@@ -455,3 +465,42 @@ def test_parking_is_mandatory_after_receipt():
     with pytest.raises(RuntimeError, match='Parking pose'):
         job.update(m, cmd)
     assert job.stage != 'Complete'
+
+
+def test_depth_alone_stops_dispatch_and_requires_parking():
+    from shantui_planning.transit import PARK
+    job = dispatch_job()
+    _, m, cmd = rig(initial=0.)
+    m.x, m.y, m.yaw = PARK
+    m.hopper_id, m.free_height = '', .25
+    m.tick = m.obstacle_tick = 0
+    for _ in range(250):
+        job.update(m, cmd)
+        m.lift, m.curl = cmd.lift, cmd.curl
+        m.tick += 1
+        assert cmd.stage in ('Prepare', 'Parking', 'Full')
+        if cmd.done:
+            break
+    assert cmd.capacity_stop and cmd.stage == 'Full'
+    assert not cmd.success and cmd.hold and not cmd.delivered
+
+
+def test_emergency_overrides_full_return():
+    job = dispatch_job()
+    _, m, cmd = rig()
+    job.stage, job.capacity_stop, m.stop = 'Parking', True, True
+    with pytest.raises(RuntimeError, match='Drive permission'):
+        job.update(m, cmd)
+    assert job.stage == 'Parking'
+
+
+def test_more_than_six_loads_and_capacity_overrides_pending_other_material():
+    from shantui_agent.contract import compile_choices
+    groups = [dict(source=s, hopper=h, loads=5) for s,h in [('S01','H04'), ('S02','H03')]]
+    plan = compile_choices('先石头后沙子，各五斗，交替执行', dict(groups=groups, alternate=True))
+    job = Mission(indoor=True, steps=plan['steps'], scoop=MeasuredBite, tracker=IdealTracker())
+    scales = {'H04': 0., 'H03': 0.}
+    cmd, receipts = run_dispatch(job, scales, gains=(900.,)*10)
+    assert receipts == ['H04','H03']*3 + ['H04']
+    assert scales == {'H04': 3600., 'H03': 2700.}
+    assert cmd.capacity_stop and cmd.stage == 'Full' and cmd.delivered == 7

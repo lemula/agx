@@ -41,6 +41,7 @@ namespace ShantuiYard
         uint threads;
         public bool Done {get;private set;}
         public bool Success {get;private set;}
+        public bool ParkedFull {get;private set;}
         public string Stage => last?.stage;
         public int Tick {get;private set;}
         public string Output {get;private set;}
@@ -67,7 +68,10 @@ namespace ShantuiYard
             public string stage,reason;
             public float est_x,est_y,est_yaw,est_speed,match_m,toe_m,toe_x,toe_y,face_m,center_m,clearance_m,depth_m;
             public int inliers,scan_tick,cloud_tick,image_tick,marker;
-            public int replans;
+            public int replans,face_tick;
+            public float entry_x,entry_y,entry_yaw,entry_curl,face_slope;
+            public bool capacity_stop;
+            public string Entry(int count) => FormattableString.Invariant($",{entry_x:F5},{entry_y:F5},{entry_yaw:F7},{entry_curl:F7},{face_slope:F6},{face_tick},{(capacity_stop?1:0)},{count}");
             public float obs_x,obs_y,obs_vx,obs_vy,obs_r;
             public bool detour,waiting;
             public string Avoidance() => FormattableString.Invariant($",{obs_x:F4},{obs_y:F4},{obs_vx:F4},{obs_vy:F4},{obs_r:F4},{(detour ? 1 : 0)},{replans},{(waiting ? 1 : 0)}");
@@ -103,7 +107,7 @@ namespace ShantuiYard
                 Directory.CreateDirectory(Path.GetDirectoryName(Output));
                 csv=new StreamWriter(Output+".csv"){ AutoFlush=true };
                 csv.WriteLine("tick,cycle,stage,x,y,yaw,gamma,speed,cmd,rate,lift,curl,lip_x,lip_y,lip_z,heel_y,left_n,right_n,slip,advance,estimate_kg,bucket_kg,scale_kg,raw_kg,inside_kg,free_m,delta_kg,delivered,solves,error_m,ref_x,ref_y,hits,split,carried_kg"+(Rig?Extra:"")+
-                    (Dual?",source,receiver,h03_kg,h04_kg,h03_inside,h04_inside,toe_x,toe_y,start_x,start_y,start_yaw,park_x,park_y,park_yaw":""));
+                    (Dual?",source,receiver,h03_kg,h04_kg,h03_inside,h04_inside,toe_x,toe_y,start_x,start_y,start_yaw,park_x,park_y,park_yaw,entry_x,entry_y,entry_yaw,entry_curl,face_slope,face_tick,capacity_stop,requested":""));
                 var p=new ProcessStartInfo("/bin/bash",Dual?"sim.sh dispatch":Rig?"sim.sh indoor":"sim.sh"){
                     WorkingDirectory=Path.Combine(Application.dataPath,"control/ShantuiYard/ROS2"),
                     UseShellExecute=false,RedirectStandardInput=true,RedirectStandardOutput=true,
@@ -112,13 +116,16 @@ namespace ShantuiYard
                     p.EnvironmentVariables.Remove(k);
                 if(Dual) {
                     p.EnvironmentVariables["YARD_START_POSE"]=panel.StartPose;
-                    p.EnvironmentVariables["YARD_APPROVED_PLAN"]=panel.Approved;
                     File.WriteAllText(Output+".plan.json",panel.Approved);
                 }
                 worker=new Process{StartInfo=p};
                 worker.ErrorDataReceived+=(sender,e)=>{if(!string.IsNullOrWhiteSpace(e.Data)) Debug.LogWarning("Yard ROS "+e.Data);};
                 worker.Start();
                 worker.BeginErrorReadLine();
+                if(Dual) {
+                    worker.StandardInput.WriteLine(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(panel.Approved)));
+                    worker.StandardInput.Flush();
+                }
                 if(Read(90000)!="ready") throw new IOException("ROS setup failed");
                 sim.ContactCallbacks.OnContact(Contact);
                 sim.StepCallbacks.PreStepForward+=Step;
@@ -200,13 +207,15 @@ namespace ShantuiYard
                 if(Tick%5==0 || change || (Rig && (c.marker!=priorTag || c.toe_m!=priorToe || c.face_m!=priorFace))) {
                     float carried=(c.stage=="Weigh"||c.stage=="Verify")?Carried(edge):-1;
                     csv.WriteLine(FormattableString.Invariant($"{Tick},{c.cycle},{c.stage},{s.x:F5},{s.y:F5},{s.yaw:F5},{s.gamma:F5},{m.Speed:F4},{c.speed:F4},{c.rate:F4},{m.Lift:F5},{m.Curl:F5},{edge.x:F4},{edge.y:F4},{edge.z:F4},{m.HeelHeight:F4},{m.LeftN:F1},{m.RightN:F1},{c.slip:F4},{c.advance:F4},{c.estimate:F2},{bucket:F2},{scale.Kg:F2},{scale.RawKg:F2},{scale.InsideKg:F2},{scale.FreeHeight:F4},{c.hopper_gain:F2},{c.delivered},{c.solves},{c.error:F5},{c.ref_x:F4},{c.ref_y:F4},{Hits},{m.LiftSplit:F6},{carried:F2}")+(Rig?c.Log()+c.Avoidance()+Rig.AuditTraffic():"")+
-                        (Dual ? FormattableString.Invariant($",{panel.Current(Cycle).source},{receiver},{Hopper.Kg:F3},{Dual.RockHopper.Kg:F3},{Hopper.InsideKg:F3},{Dual.RockHopper.InsideKg:F3},{c.toe_x:F3},{c.toe_y:F3},{panel.StartPose},-10,-12.8,0") : ""));
+                        (Dual ? FormattableString.Invariant($",{panel.Current(Cycle).source},{receiver},{Hopper.Kg:F3},{Dual.RockHopper.Kg:F3},{Hopper.InsideKg:F3},{Dual.RockHopper.InsideKg:F3},{c.toe_x:F3},{c.toe_y:F3},{panel.StartPose},-10,-12.8,0")+c.Entry(panel.Count) : ""));
                 }
                 bool collision=Hits>0 || (Rig && Rig.TrafficHits>0);
                 if(c.hold || c.done || collision || EmergencyStop) {
                     Drive.Hold();
                     Success=c.success && c.delivered==(Dual?panel.Count:3) && !collision && !EmergencyStop;
-                    result=Success?"Complete":collision?"AGX collision":c.reason;
+                    ParkedFull=Dual && c.done && c.hold && c.capacity_stop && c.stage=="Full" &&
+                        c.delivered<panel.Count && !collision && !EmergencyStop;
+                    result=Success?"Complete":ParkedFull?$"{receiver} full. Parked after {c.delivered}/{panel.Count}.":collision?"AGX collision":c.reason;
                     Done=true;
                     csv.Dispose();
                 } else Drive.Drive(c.speed,c.rate,c.lift,c.curl,Dt);
@@ -232,7 +241,7 @@ namespace ShantuiYard
             if(Dual && Drive.Rear.position.z > -6.2f && f.z>.9f) {
                 // Keep the chase camera inside the current bay to avoid the
                 // dividing walls and overhead sign obscuring the bucket.
-                float offset=panel.Current(Cycle).lane_x+(Rock?12.3f:0);
+                float offset=Drive.Rear.position.x+(Rock?12.3f:0);
                 observer.transform.position=Drive.Rear.position+Vector3.right*(offset>1?-4.9f:4.9f)
                     +Vector3.up*3.65f-f*1.5f;
                 observer.transform.LookAt(Drive.Rear.position+f*3.1f+Vector3.up*.65f);
@@ -261,11 +270,12 @@ namespace ShantuiYard
                     (last.obs_r>0 ? $"Track ({last.obs_x:F1}, {last.obs_y:F1}) m    V ({last.obs_vx:F2}, {last.obs_vy:F2})" : "No aisle track"));
             }
             if(Dual) {
-                string toe=last.toe_m>0 ? $"({last.toe_x:F2}, {last.toe_y:F2})" : "scan pending";
+                string toe=last.face_tick>0 ? $"({last.entry_x:F2}, {last.entry_y:F2})   {last.entry_yaw*Mathf.Rad2Deg:F2}°" : "scan pending";
                 GUI.Box(new Rect(16,240,325,62),
-                    $"H03   {Hopper.Kg:F0} kg      H04   {Dual.RockHopper.Kg:F0} kg\nMeasured toe X/Z   {toe}");
+                    $"H03   {Hopper.Kg:F0} kg      H04   {Dual.RockHopper.Kg:F0} kg\nLiDAR X/Z   {toe}");
             }
             if(GUI.Button(new Rect(16,142,154,32),FollowCamera?"View yard":"Follow vehicle")) FollowCamera=!FollowCamera;
+            if(!Done && last.capacity_stop) GUI.Box(new Rect(16,308,325,32),$"{ReceiverId} full. Returning to parking.");
             if(!Done && GUI.Button(new Rect(174,142,167,32),"STOP")) EmergencyStop=true;
             GUI.Box(new Rect(16,16,325,122),Dual ? $"{panel.Current(Cycle).source}   /   {ReceiverId}      SHANTUI     •     ROS 2" : "S02   /   H03      SHANTUI     •     ROS 2");
             GUI.Label(new Rect(30,45,300,90),

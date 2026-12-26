@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 
-from .contract import MAX_INSTRUCTION, validate_plan
+from .contract import MAX_INSTRUCTION, MAX_PLAN_BYTES, validate_plan
 from .planner import request
 
 
@@ -36,7 +36,9 @@ def main(argv=None):
         if len(raw) > MAX_INSTRUCTION + 1:
             raise ValueError("Instruction is too long")
         plan = validate_plan(request(raw.strip()))
-        text = json.dumps(plan, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+        text = json.dumps(plan, separators=(",", ":"), ensure_ascii=False, allow_nan=False) + "\n"
+        if len(text.encode("utf-8")) > MAX_PLAN_BYTES:
+            raise ValueError("任务文件超过 8 MiB，请分批生成")
         if args.output:
             save(args.output, text)
         if args.preview:

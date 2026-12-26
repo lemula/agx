@@ -66,8 +66,13 @@ def main():
     steps = prior = None
     if '--dispatch' in sys.argv:
         from .preflight import preflight
-        steps, prior, _, _ = preflight(os.environ.pop('YARD_APPROVED_PLAN'),
-                                       os.environ.pop('YARD_START_POSE'))
+        from shantui_agent.contract import MAX_PLAN_BYTES
+        if '--plan-stdin' in sys.argv:
+            wire = sys.stdin.readline(4*((MAX_PLAN_BYTES+2)//3)+2)
+            raw = base64.b64decode(wire.rstrip('\n'), validate=True).decode('utf-8')
+        else:
+            raw = os.environ.pop('YARD_APPROVED_PLAN')
+        steps, prior, _, _ = preflight(raw, os.environ.pop('YARD_START_POSE'))
     fusion = Fusion(ns, steps=steps, prior=prior)
     ctrl = Controller(ns, simulation=True, indoor=True, steps=steps)
     executor = SingleThreadedExecutor()

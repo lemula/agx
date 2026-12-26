@@ -190,3 +190,53 @@ def test_grade_following_clears_debris_then_returns_to_cut():
     m.lip_height = .003
     with pytest.raises(RuntimeError,match='Ground clearance'):
         s.step(m)
+
+
+def test_lidar_entry_rolls_bucket_and_rejects_early_slip():
+    m = measurement()
+    scoop = Scoop(lambda *args: (.4, 0.), -.048, -.035)
+    scoop.stage = 'Scan'
+    scoop.tare = 46780.
+    scoop.set_entry(-.032)
+    scoop.step(m)
+    for _ in range(15):
+        m.speed, _, m.lift, m.curl = scoop.step(m)
+    assert m.curl == pytest.approx(-.032)
+    scoop.stage = 'Probe'
+    scoop.position = scoop.toe - m.reach - .09
+    m.wheel_speed = .41
+    m.speed = .08
+    for _ in range(30):
+        scoop.step(m)
+    assert scoop.stage == 'Probe' and scoop.lip < scoop.toe
+    scoop.position = scoop.toe - m.reach
+    for _ in range(8):
+        scoop.step(m)
+    assert scoop.stage == 'Cut'
+
+
+@pytest.mark.parametrize('stroke', [float('nan'), -.037, -.01])
+def test_invalid_entry_tilt_does_not_actuate(stroke):
+    scoop = Scoop(None)
+    scoop.stage = 'Scan'
+    with pytest.raises(RuntimeError, match='tilt stroke'):
+        scoop.set_entry(stroke)
+
+
+def test_steep_face_relief_precedes_slip_and_preserves_the_stall_stop():
+    scoop = Scoop(None, lift=-.048, curl=-.033)
+    scoop.stage = 'Scan'
+    scoop.set_entry(-.033, .82)
+    m = measurement()
+    m.lift, m.curl = scoop.lift, scoop.curl
+    scoop.stage = 'Cut'
+    scoop.lip = .14
+    scoop.progress_at = scoop.progress_time = scoop.contact_lip = scoop.contact_rear = 0.
+    speed = scoop._fill(m)
+    assert scoop.stage == 'Fill' and .45 < speed <= .62
+    assert scoop.lift > -.048 and scoop.curl > -.033
+    scoop.slip = .56
+    assert scoop._fill(m) < .2
+    scoop.stall = 126
+    with pytest.raises(RuntimeError, match='Stalled'):
+        scoop._fill(m)

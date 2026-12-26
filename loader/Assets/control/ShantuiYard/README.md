@@ -1,6 +1,6 @@
 # 山推电缸装载机 · 室内自主铲运
 
-**中文指令演示**　[自定义斗数、作业顺序和起点](ROS2/DISPATCH.md)使用独立场景 [ShantuiDual](Scenes/ShantuiDual.unity)。先运行 `bash ROS2/test.sh`，进入 **Tools → Shantui Yard → Open dual yard**，点击 Play，生成并确认任务。Codex CLI 需已登录。
+**中文指令演示**　[自定义斗数、作业顺序和起点](ROS2/DISPATCH.md)使用独立场景 [ShantuiDual](Scenes/ShantuiDual.unity)。先运行 `bash ROS2/test.sh`，进入 **Tools → Shantui Yard → Open dual yard**，点击 Play，生成并确认任务。Codex CLI 需已登录。可输入“干砂铲8斗”。系统每斗重新扫描料堆，更新入铲点和角度。当前料仓无法再接收完整一斗时，停止剩余任务并返回停车点。
 
 查看[算法与作业流程](ALGORITHMS.md)，按作业阶段查找控制算法、ROS 2 数据流和源码入口。
 

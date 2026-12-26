@@ -47,6 +47,8 @@ class Scoop:
         self.lift, self.curl = lift, curl
         self.stage, self.done = 'Lower', False
         self.follow_grade = False
+        self.entry_curl = None
+        self.recut = False
         self.elapsed = self.ticks = self.dwell = self.overload = self.stall = 0
         self.advance = self.estimate = self.slip = self.force = self.resistance = 0.
         self.speed = self.position = self.tare = self.weight_sum = 0.
@@ -114,6 +116,14 @@ class Scoop:
             self.law.observe(m, self)
         engage, feed, lift, curl = self.law(self.advance, self.resistance, self.slip,
                                             self.stall > 0, self.stage == 'Fill')
+        if self.recut and self.law is admittance:
+            # A steep recessed face engages the wheels later in the bite.
+            # Relieve horizontal thrust before the tyres reach the old toe.
+            engage |= self.advance >= .12
+            if self.advance < .60 and self.slip < .16:
+                feed = min(.62, feed+.20*clip((.60-self.advance)/.20))
+                lift = max(.032, lift)
+                curl = max(.028, curl)
         if not isfinite(feed + lift + curl):
             raise RuntimeError("Invalid fill rates")
         if self.stage == 'Cut' and engage:
@@ -129,7 +139,13 @@ class Scoop:
             if self.advance > self.max_advance or self.position - self.contact_rear > 1.33 or m.curl > .089:
                 self._change('Breakout')
                 return 0.
-        return clip(feed, 0., .45)
+        return clip(feed, 0., .62 if self.recut else .45)
+
+    def set_entry(self, stroke, slope=.66):
+        if self.stage != 'Scan' or not -.0365 <= stroke <= -.032:
+            raise RuntimeError('Invalid tilt stroke for pile entry')
+        self.entry_curl = stroke
+        self.recut = slope >= .74
 
     def _clearance(self, m, gap):
         # A rear tyre crossing a loose grain pitches the lip down. Raise
@@ -170,23 +186,28 @@ class Scoop:
             v, w = self._track(m, self.scan_distance, .83, .7, .41)
             self._change('Approach')
         elif self.stage == 'Approach':
+            if self.entry_curl is not None:
+                self.curl = move(self.curl, self.entry_curl, .035)
             gap = self.toe - self.lip
             if self.follow_grade:
                 self._clearance(m, gap)
             v, w = self._track(m, gap, .83, .7, .41)
+            if self.recut and gap < 1.1:
+                v = max(v, .62)
             if gap < .78:
                 self._change('Probe')
         elif self.stage == 'Probe':
             if self.follow_grade:
                 self._clearance(m, self.toe-self.lip)
-            v = .41
+            v = .62 if self.recut else .41
             # A wheel crossing spilled grains can produce an early load spike.
             # Require both the lidar toe band and sustained contact, with
             # a separate stop for large resistance before the expected face.
             early = self.lip < self.toe - .11
             if early and (self.force > self.tare + 42000. or self.slip > .65):
                 raise RuntimeError("Unexpected resistance before the measured pile")
-            if self._stable(not early and (self.force > self.tare + 4400. or self.slip > .2), 8):
+            at_face = not early if self.entry_curl is None else self.lip >= self.toe
+            if self._stable(at_face and (self.force > self.tare + 4400. or self.slip > .2), 8):
                 if abs(self.lip - self.toe) > .82:
                     raise RuntimeError("Contact outside scanned face")
                 self.contact_lip, self.contact_rear = self.lip, self.position

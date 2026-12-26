@@ -223,8 +223,8 @@ namespace ShantuiYard.Editor
                                 Capture(job,"detour"+(tips+1));
                                 job.FollowCamera=true;
                             }
-                            if(job.Done && !job.Success) Capture(job,"stop");
-                            if(job.Success) Capture(job,"parked");
+                            if(job.Done && !job.Success && !job.ParkedFull) Capture(job,"stop");
+                            if(job.Success || job.ParkedFull) Capture(job,"parked");
                         }
                         if(!job.Done && steps<(job.Dual?90000:42000)) return;
                         EditorApplication.update-=run;
@@ -235,7 +235,7 @@ namespace ShantuiYard.Editor
                                 return;
                             }
                         }
-                        EditorApplication.Exit(job.Success?0:1);
+                        EditorApplication.Exit(job.Success || job.ParkedFull ? 0 : 1);
                     } catch(System.Exception e) {
                         Debug.LogException(e);
                         EditorApplication.update-=run;

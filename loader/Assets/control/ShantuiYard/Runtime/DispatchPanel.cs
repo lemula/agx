@@ -23,7 +23,9 @@ namespace ShantuiYard
         }
         YardDriver job;
         string instruction="分别将石头和沙子的物料铲两斗放入对应料仓";
-        string status="支持干砂、碎石，每种 1–3 斗。可指定顺序、交替或重复进舱。";
+        string status="支持干砂、碎石，可指定斗数、顺序或交替铲运。逐斗扫描料堆，料仓满时提前返停。";
+        const int MaxPlanBytes=8*1024*1024;
+        Vector2 previewScroll;
         // Map coordinates of the rear axle. 0 degrees faces +X, 90 faces +Z.
         const string ParkX="-10", ParkZ="-12.8", ParkYaw="0";
         string startX=ParkX, startZ=ParkZ, degrees=ParkYaw;
@@ -73,30 +75,30 @@ namespace ShantuiYard
             Approved=null;
             if(string.IsNullOrEmpty(path)||!File.Exists(path))
                 throw new IOException("找不到任务文件 "+path);
-            if(new FileInfo(path).Length>16384) throw new IOException("任务文件过大");
+            if(new FileInfo(path).Length>MaxPlanBytes) throw new IOException("任务文件超过 8 MiB，请分批生成");
             string raw=File.ReadAllText(path);
             var data=JsonUtility.FromJson<Plan>(raw);
-            if(data==null || data.version!="shantui-yard-v1" || data.steps==null || data.steps.Length<1 || data.steps.Length>6 ||
+            if(data==null || data.version!="shantui-yard-v1" || data.steps==null || data.steps.Length<1 ||
                 string.IsNullOrWhiteSpace(data.instruction) || (requireMatch && data.instruction!=instruction))
                 throw new InvalidDataException("任务版本、指令或斗数不匹配");
-            int sand=0, gravel=0;
+            bool seenSand=false, seenGravel=false;
             foreach(var s in data.steps) {
                 if(s==null) throw new InvalidDataException("缺少作业步骤");
                 bool rock=s.source=="S01";
                 float offset=s.lane_x+(rock?12.3f:0);
-                int mask=rock?gravel:sand;
-                int lane=Mathf.Abs(offset-.05f)<.001f?1:Mathf.Abs(offset+2.55f)<.001f?2:
-                         Mathf.Abs(offset-2.55f)<.001f?4:0;
+                bool center=Mathf.Abs(offset-.05f)<.001f;
+                bool side=Mathf.Abs(Mathf.Abs(offset)-2.55f)<.001f;
                 if((!rock && s.source!="S02") || s.hopper!=(rock?"H04":"H03") ||
                     s.material!=(rock?"stone":"sand") || s.scan_y!=-5.58f || s.dock_x!=7 ||
                     s.dock_y!=(rock?-12.8f:-7.8f) || s.hopper_x!=14.5f || s.hopper_y!=s.dock_y ||
-                    lane==0 || (mask==0 && lane!=1) || (mask&lane)!=0)
+                    (!center && !(side && (rock?seenGravel:seenSand))))
                     throw new InvalidDataException("任务工位或坐标不在允许范围");
-                if(rock) gravel|=lane; else sand|=lane;
+                if(rock) seenGravel=true; else seenSand=true;
             }
             // Pass exactly the previewed bytes to the independent ROS validator.
             Approved=raw;
             plan=data;
+            previewScroll=Vector2.zero;
             instruction=data.instruction;
             InvalidateRoute();
         }
@@ -179,7 +181,7 @@ namespace ShantuiYard
                 route=JsonUtility.FromJson<DispatchMap>(output.Result);
                 if(route?.entry?.xz==null || route.home?.xz==null || route.park?.Length!=3)
                     throw new InvalidDataException("本地路线预检响应无效");
-                status=$"已核验 {Count} 斗，逐斗扫描坡脚，完成后返回停车点 ({route.park[0]}, {route.park[1]})。";
+                status=$"计划 {Count} 斗，雷达逐斗确定入铲点和角度。完成或仓满后返回停车点 ({route.park[0]}, {route.park[1]})。";
             } catch(System.Exception e) {
                 route=null;
                 if(checker!=null) { checker.Dispose(); checker=null; }
@@ -275,11 +277,17 @@ namespace ShantuiYard
             GUI.contentColor=Color.white;
             if(plan!=null) {
                 GUI.contentColor=new Color(.72f,.79f,.84f);
-                Row(290,"斗次","取料舱","入铲扫描位 (X, Z)","接收仓","仓口中心 (X, Z)");
+                Row(290,"斗次","取料舱","扫描参考位 (X, Z)","接收仓","仓口中心 (X, Z)");
                 GUI.contentColor=Color.white;
-                for(int i=0;i<Count;i++) {
+                // Virtualize the preview: a long job should not draw every load each frame.
+                const int pitch=37, height=226;
+                previewScroll=GUI.BeginScrollView(new Rect(0,322,704,height),previewScroll,
+                    new Rect(0,0,682,pitch*Count));
+                int first=Mathf.Max(0,Mathf.FloorToInt(previewScroll.y/pitch));
+                int last=Mathf.Min(Count,Mathf.CeilToInt((previewScroll.y+height)/pitch));
+                for(int i=first;i<last;i++) {
                     var s=plan.steps[i];
-                    int row=322+37*i;
+                    int row=pitch*i;
                     GUI.color=new Color(.58f,.71f,.82f,i%2==0?.12f:.055f);
                     GUI.DrawTexture(new Rect(22,row,660,33),Texture2D.whiteTexture);
                     GUI.color=prior;
@@ -287,6 +295,7 @@ namespace ShantuiYard
                         FormattableString.Invariant($"({s.lane_x:F2}, {s.scan_y:F2})"),s.hopper,
                         FormattableString.Invariant($"({s.hopper_x:F2}, {s.hopper_y:F2})"));
                 }
+                GUI.EndScrollView();
             }
             GUI.EndGroup();
             GUI.matrix=old;

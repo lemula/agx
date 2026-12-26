@@ -3,7 +3,7 @@ import argparse
 import csv
 from itertools import groupby
 import json
-from math import cos, degrees, hypot, isfinite, remainder, sin, tau
+from math import atan, cos, degrees, hypot, isfinite, pi, remainder, sin, tan, tau
 from pathlib import Path
 from statistics import fmean
 import sys
@@ -22,6 +22,11 @@ TRANSIT = ('ToBay', 'ReturnPark')
 # Surveyed rear-axle target, checked independently of the controller's CSV.
 PARK = (-10., -12.8, 0.)
 ROUTE_FIELDS = ('start_x','start_y','start_yaw','park_x','park_y','park_yaw')
+FACE_FIELDS = ('entry_x','entry_y','entry_yaw','entry_curl','face_slope','face_tick')
+ADAPTIVE_FIELDS = set(FACE_FIELDS) | {'capacity_stop', 'requested'}
+HOME = ('ReturnPark', 'Parking', 'Complete', 'Full')
+BAY_CENTER = {'S01': -12.3, 'S02': 0.}
+RESERVE_LIMIT_KG, MIN_FREE_M = 4500.-1350., .26
 PHASES = ('Lower Scan Approach Probe Cut Fill Breakout Reverse Weigh Seal ExitBay '
           'EnterDock Raise Dock Tip RollBack BackClear LowerClear Verify').split()
 
@@ -60,7 +65,7 @@ def distance(rows):
     return sum(hypot(b['x']-a['x'], b['y']-a['y']) for a, b in zip(rows, rows[1:]))
 
 
-def audit_transit(rows, first):
+def audit_transit(rows, first, *, prefilled=False):
     require(set(ROUTE_FIELDS).issubset(rows[0]), 'Missing start and parking metadata')
     route = tuple(rows[0][k] for k in ROUTE_FIELDS)
     require(all(tuple(r[k] for k in ROUTE_FIELDS) == route for r in rows),
@@ -78,12 +83,12 @@ def audit_transit(rows, first):
         require(dx <= 2.2*dt and dyaw <= .70*dt, 'Discontinuous chassis pose')
     bay = first['lane_x'], first['scan_y'], first['scan_yaw']
     entry = next((r for r in rows if r['stage']=='Start'), None)
-    require(entry is not None, 'Missing first bay arrival')
-    before = [r for r in rows if r['tick'] <= entry['tick']]
+    require(prefilled or entry is not None, 'Missing first bay arrival')
+    before = [r for r in rows if r['tick'] <= entry['tick']] if entry else []
     inbound = [r for r in before if r['stage']=='ToBay']
     home = [r for r in rows if r['stage']=='ReturnPark']
     initial_gap, initial_yaw = error(rows[0], bay)
-    if not inbound:
+    if not inbound and entry:
         require(initial_gap <= .20 and initial_yaw <= .07, 'Skipped first bay access')
     for leg in (inbound, home):
         if leg:
@@ -91,7 +96,8 @@ def audit_transit(rows, first):
                     f"{leg[0]['stage']}: transit lateral RMSE exceeds 15 cm")
             require(leg[-1]['solves'] > leg[0]['solves'] or distance(leg) < .10,
                     f"{leg[0]['stage']}: missing LPV-MPC solves")
-    require(home and distance(home) > 1., 'Missing drive to parking')
+    require((home and (prefilled or distance(home) > 1.)) or
+            (not entry and error(rows[0], PARK)[0] <= .15), 'Missing drive to parking')
     end = rows[-1]
     stop = [r for r in rows if r['stage'] == 'Parking']
     parked = [r for r in stop + [end] if r['tick'] >= end['tick']-50]
@@ -103,7 +109,7 @@ def audit_transit(rows, first):
             'Chassis drift during parking')
     pos, yaw = error(end, PARK)
     return dict(start_xzyaw=list(start), actual_start_xzyaw=pose(rows[0]),
-                bay_arrival_s=entry['tick']/100, entry_distance_m=round(distance(before), 3),
+                bay_arrival_s=entry['tick']/100 if entry else None, entry_distance_m=round(distance(before), 3),
                 return_distance_m=round(distance(home), 3), total_distance_m=round(distance(rows), 3),
                 park_target_xzyaw=list(PARK), parked_xzyaw=pose(end),
                 parked_speed_mps=end['speed'], park_error_m=round(pos, 5),
@@ -125,7 +131,92 @@ def weighing(part):
     return window
 
 
-def audit_cycle(rows, number, step, count, legacy):
+def audit_stop(rows, steps):
+    """Verify a deliberate capacity cancellation independently of the success flag."""
+    end = rows[-1]
+    fields = ADAPTIVE_FIELDS.intersection(end)
+    if not fields:
+        require(end['stage'] != 'Full', 'Missing capacity evidence')
+        return None
+    require(fields == ADAPTIVE_FIELDS, 'Incomplete adaptive dispatch telemetry')
+    require(all(r['requested'] == len(steps) for r in rows), 'Requested count changed')
+    if end['stage'] != 'Full':
+        require(not any(r['capacity_stop'] for r in rows), 'Unexpected capacity stop latch')
+        return None
+    n = int(end['delivered'])
+    require(0 <= n < len(steps) and end['delivered'] == n, 'Invalid full-stop count')
+    index = next((i for i, r in enumerate(rows) if r['capacity_stop']), None)
+    require(index is not None and all(r['capacity_stop'] == 1 for r in rows[index:]),
+            'Missing or interrupted capacity stop latch')
+    trigger = rows[index]
+    cycle = int(trigger['cycle'])
+    require(trigger['cycle'] == cycle and 1 <= cycle <= len(steps) and cycle in (n,n+1),
+            'Invalid capacity stop cycle')
+    receiver = steps[cycle-1]['hopper']
+    kg, free = trigger[receiver.lower()+'_kg'], trigger['depth_m']
+    require(trigger['receiver'] == receiver and -25. <= kg <= 4500. and free >= 0. and
+            (kg > RESERVE_LIMIT_KG or free < MIN_FREE_M), 'No capacity evidence at return')
+    if cycle == n:
+        require(trigger['stage'] == 'ReturnPark', 'Late or premature capacity return')
+    else:
+        # The receiver may already be full at startup, or when the driver
+        # switches to the other scale after a material change.
+        empty = [r for r in rows if r['cycle'] == cycle]
+        stages = [s for s,_ in groupby(r['stage'] for r in empty)]
+        if 'Start' in stages:
+            inbound = ['Prepare'] + (['ToBay'] if 'ToBay' in stages else []) if not n else []
+            expected = inbound + ['Start','Prepare','ReturnPark','Parking','Full']
+            after = next(i for i,r in enumerate(empty) if r['stage']=='Start') + 1
+            require(after < len(empty) and trigger is empty[after],
+                    'Capacity stop missing on receiver handoff')
+        else:
+            expected = ['Prepare'] + (['ReturnPark'] if 'ReturnPark' in stages else []) + ['Parking','Full']
+            require(not n and trigger['stage'] in ('ReturnPark','Parking'),
+                    'Invalid startup capacity stop')
+        require(stages == expected and
+                all(r['delivered'] == n and r['bucket_kg'] < 10 for r in empty),
+                'Unexpected work with a prefilled receiver')
+    return dict(cycle=cycle, receiver=receiver, trigger_s=trigger['tick']/100, scale_kg=kg, free_m=free,
+                mass_limit_kg=RESERVE_LIMIT_KG, min_free_m=MIN_FREE_M)
+
+
+def audit_bite(part, source):
+    """Compare the fresh lidar target with the AGX cutting edge at the toe plane."""
+    scan = part['Approach'][0]
+    target = tuple(scan[k] for k in FACE_FIELDS)
+    x, y, yaw, curl, slope, tick = target
+    require(tick == scan['cloud_tick'] == scan['tick'], 'Stale pile profile')
+    require(abs(x-BAY_CENTER[source]) <= 2.60 and abs(y-scan['toe_y']) <= .10
+            and abs(y-scan['lip_z']-scan['toe_m']) <= .10 and abs(yaw-pi/2) <= .04
+            and -.05 <= curl <= -.02 and .24 <= slope <= 1.12, 'Implausible entry target')
+    gate = x+(y-scan['y'])*tan(yaw-pi/2)
+    require(abs(gate-scan['x']) <= .20, 'Entry line does not pass through the survey gate')
+    cut = part['Approach'] + part['Probe'] + part['Cut'] + part['Fill']
+    require(all(tuple(r[k] for k in FACE_FIELDS) == target for r in cut),
+            'Entry target changed during the cut')
+    # Project the actual lip onto the planned entry axis. Nearest plane crossing
+    # avoids treating the force-triggered Cut transition as the sensed toe.
+    def along(r):
+        return (r['lip_x']-x)*cos(yaw) + (r['lip_z']-y)*sin(yaw)
+    def lateral(r):
+        return (r['lip_z']-y)*cos(yaw) - (r['lip_x']-x)*sin(yaw)
+    actual = min(part['Probe'] + part['Cut'], key=lambda r: abs(along(r)))
+    heading = actual['yaw'] + actual['gamma']
+    require(abs(along(actual)) <= .12 and abs(lateral(actual)) <= .20 and
+            abs(remainder(heading-yaw, tau)) <= .07 and abs(actual['curl']-curl) <= .003,
+            'Cutting edge missed the assigned entry pose')
+    require(all(abs(lateral(r)) <= .25 for r in part['Cut']+part['Fill']),
+            'Cut deviated from the entry line')
+    return dict(cloud_tick=int(tick), gate_x=round(gate, 4),
+                slope=slope, slope_deg=round(degrees(atan(slope)), 3),
+                target_xz=[x,y], target_yaw_deg=round(degrees(yaw), 4), target_curl_m=curl,
+                lip_xz=[actual['lip_x'],actual['lip_z']], actual_yaw_deg=round(degrees(heading), 4),
+                actual_curl_m=actual['curl'], lateral_error_m=round(abs(lateral(actual)), 4),
+                yaw_error_deg=round(abs(degrees(remainder(heading-yaw, tau))), 4),
+                curl_error_mm=round(1000*abs(actual['curl']-curl), 3))
+
+
+def audit_cycle(rows, number, step, count, legacy, terminal='Complete'):
     source, hopper = step['source'], step['hopper']
     require(rows, 'Missing cycle')
     expected = (['Start'] if number > 1 else []) + PHASES
@@ -135,7 +226,7 @@ def audit_cycle(rows, number, step, count, legacy):
     if number < count:
         expected += ['ExitDock', 'EnterBay']
     else:
-        expected += ['Complete'] if legacy else ['ReturnPark', 'Parking', 'Complete']
+        expected += ['Complete'] if legacy else ['ReturnPark', 'Parking', terminal]
     groups = [(s, list(g)) for s, g in groupby(rows, key=lambda r: r['stage'])]
     require([s for s, _ in groups] == expected, 'Missing or out-of-order stages')
     part = dict(groups)
@@ -144,19 +235,22 @@ def audit_cycle(rows, number, step, count, legacy):
     active = rows[1:] if number > 1 else rows
     require(all(r['source'] == source and r['receiver'] == hopper for r in active),
             'Station channel disagrees with plan')
-    delivered = ('ExitDock','EnterBay','ReturnPark','Parking','Complete')
+    delivered = ('ExitDock','EnterBay') + HOME
     require(all(r['delivered'] == number-1 + int(r['stage'] in delivered) for r in rows),
             'Incorrect delivery counter')
 
     entry, scan = part.get('Start', rows)[0], part['Approach'][0]
-    lane = step['lane_x']
+    adaptive = 'face_tick' in scan
+    bite = audit_bite(part, source) if adaptive else None
+    lane = bite['gate_x'] if adaptive and number > 1 else step['lane_x']
     require(abs(entry['x']-lane) <= .20 and abs(entry['y']-step['scan_y']) <= .30 and
             abs(remainder(entry['yaw']-step['scan_yaw'], tau)) <= .07 and entry['bucket_kg'] < 10,
             'Entry pose or empty bucket check failed')
     require(fresh(scan, int(source[1:])) and .4 <= scan['toe_m'] <= 5.8,
             'Missing synchronized material tag or pile profile')
-    require(all(abs(r['x']-lane) <= .20 for stage in ('Scan','Probe','Cut','Fill')
-                for r in part[stage]), 'Off the assigned loading lane')
+    if not adaptive:
+        require(all(abs(r['x']-lane) <= .20 for stage in ('Scan','Probe','Cut','Fill')
+                    for r in part[stage]), 'Off the assigned loading lane')
 
     for stage in TRAVEL[:4 if number < count else 2]:
         leg = part[stage]
@@ -194,6 +288,13 @@ def audit_cycle(rows, number, step, count, legacy):
     require(residual <= .05*payload, 'Excess residual payload')
     scale, inside = hopper.lower()+'_kg', hopper.lower()+'_inside'
     measured = [r[scale] for r in check]
+    if adaptive:
+        require(all(-25. <= r[scale] <= RESERVE_LIMIT_KG and r['depth_m'] >= MIN_FREE_M
+                    for r in [scan, tip]), 'Started entry or tipping with insufficient capacity')
+        if number < count:
+            released = part['ExitDock'][0]
+            require(released[scale] <= RESERVE_LIMIT_KG and released['depth_m'] >= MIN_FREE_M,
+                    'Started another cycle after reaching receiver capacity')
     gain = fmean(measured)-tip[scale]
     particles = fmean(r[inside] for r in check)-tip[inside]
     # A loose grain may fall into the *correct* receiver as the teeth pass
@@ -215,7 +316,8 @@ def audit_cycle(rows, number, step, count, legacy):
     wrong = max(abs(r[other+'_inside']-entry[other+'_inside']) for r in rows)
     require(wrong < 1. and abs(check[-1][other+'_kg']-tip[other+'_kg']) < 25.,
             'Material appeared in the wrong hopper')
-    return dict(source_image_tick=int(scan['tick']), receiver_image_tick=int(dock['tick']),
+    return dict(**({'entry': bite} if adaptive else {}),
+                source_image_tick=int(scan['tick']), receiver_image_tick=int(dock['tick']),
                 toe_m=scan['toe_m'], measured_toe_xz=[scan['toe_x'],scan['toe_y']],
                 pre_tip_particles_kg=round(early, 3), dock_face_m=dock['face_m'], tip_s=tip['tick']/100,
                 tip_lateral_m=round(abs(tip['y']-step['dock_y']), 4),
@@ -229,25 +331,33 @@ def audit_cycle(rows, number, step, count, legacy):
 def audit(trace, plan, *, legacy=False):
     approved = load_plan(plan)
     rows = read_trace(trace)
-    count = len(approved['steps'])
+    steps = approved['steps']
+    requested = len(steps)
     if legacy:
-        require(count == 4 and not set(ROUTE_FIELDS).intersection(rows[0]),
+        require(requested == 4 and not set(ROUTE_FIELDS).intersection(rows[0]),
                 'Legacy mode is only for the original four-load traces')
     end = rows[-1]
+    stop = audit_stop(rows, steps)
+    count = int(end['delivered']) if stop else requested
+    started = stop['cycle'] if stop else count
+    terminal = 'Full' if stop else 'Complete'
     result = dict(passed=False, instruction=approved['instruction'], version=approved['version'],
+                  requested=requested, delivered=int(end['delivered']), capacity_stop=stop,
+                  remaining=requested-int(end['delivered']),
                   duration_s=end['tick']/100, final_stage=end['stage'], cycles=[], hoppers={})
     errors = []
-    for n, step in enumerate(approved['steps'], 1):
-        cycle = [r for r in rows if r['cycle'] == n]
+    groups = [(n, list(part)) for n, part in groupby(rows, key=lambda r: r['cycle'])]
+    for n, (step, (_, cycle)) in enumerate(zip(steps[:count], groups), 1):
         report = dict(cycle=n, source=step['source'], hopper=step['hopper'],
                       material=step['material'], lane_x=step['lane_x'], passed=False)
         try:
-            report.update(audit_cycle(cycle, n, step, count, legacy))
+            report.update(audit_cycle(cycle, n, step, started, legacy, terminal))
             report['passed'] = True
         except ValueError as exc:
             report['error'] = str(exc)
             errors.append(f'Cycle {n}: {exc}')
         result['cycles'].append(report)
+    initial = next((r for r in rows if r['stage'] != 'Prepare'), rows[0])
     for h in HOPPERS:
         key = h.lower()
         kg, inside = end[key+'_kg'], end[key+'_inside']
@@ -258,11 +368,12 @@ def audit(trace, plan, *, legacy=False):
         result['hoppers'][h] = dict(accepted_loads=len(target), final_scale_kg=kg,
                                     final_particles_kg=inside, pre_tip_particles_kg=round(early, 3),
                                     stable_gain_kg=round(total, 2))
-        if abs(kg-total-early) >= 25. or abs(inside-grains-early) >= 1.:
+        stock = initial[key+'_inside']
+        if abs(kg-stock-total-early) >= 25. or abs(inside-stock-grains-early) >= 1.:
             errors.append(f'{h}: final inventory disagrees with accepted deliveries')
     try:
-        require([k for k, _ in groupby(r['cycle'] for r in rows)] == list(range(1, count+1)) and
-                end['stage'] == 'Complete' and end['delivered'] == count, 'Incomplete dispatch')
+        require([k for k, _ in groups] == list(range(1, started+1)) and
+                end['stage'] == terminal and end['delivered'] == count, 'Incomplete dispatch')
         require(all(r['hits'] == r['traffic_hits'] == 0 and r['clearance_m'] > 0 and
                     abs(r['split']) < .005 and abs(r['gamma']) <= .415 for r in rows),
                 'Contact, obstacle clearance, lift mismatch or steering violation')
@@ -270,17 +381,18 @@ def audit(trace, plan, *, legacy=False):
             require(abs(end['speed']) < .025 and abs(end['x']-6.45) < .10 and
                     abs(end['lift']-.070) < .002 and abs(end['curl']-.095) < .002, 'Not parked')
         else:
-            result['transit'] = audit_transit(rows, approved['steps'][0])
+            result['transit'] = audit_transit(rows, steps[0], prefilled=count == 0)
         result['sensors'] = {s: stream(rows, s+'_tick', limit) for s, limit in
                              [('scan', 15), ('cloud', 15), ('image', 55)]}
         pos = [hypot(r['est_x']-r['x'], r['est_y']-r['y']) for r in rows]
         yaw = [abs(degrees(remainder(r['est_yaw']-r['yaw'], tau))) for r in rows]
         result.update(position_rmse_m=rms(pos), peak_yaw_error_deg=round(max(yaw), 5),
-                      truth_lateral_rmse_m=rms(lateral_errors(rows)), lpv_solves=int(end['solves']))
+                      truth_lateral_rmse_m=rms(lateral_errors(rows) or [0.]), lpv_solves=int(end['solves']))
         require(rms(pos) <= .05 and max(pos) <= .15 and max(yaw) <= 2., 'Localization error')
     except ValueError as exc:
         errors.append(str(exc))
     result['passed'] = not errors
+    result['task_completed'] = result['passed'] and stop is None
     if errors:
         result['errors'] = errors
     return result

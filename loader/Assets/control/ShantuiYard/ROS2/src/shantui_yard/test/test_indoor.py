@@ -176,3 +176,30 @@ def test_prior_is_corrected_from_lidar_before_departure(pose):
     finally:
         node.destroy_node()
         rclpy.try_shutdown()
+
+
+def test_ros_preserves_profile_and_long_dispatch_counts():
+    from shantui_interfaces.msg import PileSlice, YardCommand
+    from rclpy.serialization import deserialize_message, serialize_message
+    m = YardState(tick=1900, face_tick=1900, face_source='S02',
+                  profile=[PileSlice(x=.2, toe_y=2.26, slope=.71, height=1.5)])
+    c = YardCommand(cycle=302, delivered=301, entry_x=.25, entry_y=2.23,
+                    entry_yaw=1.58, entry_curl=-.034, face_slope=.71, face_tick=1900,
+                    capacity_stop=True)
+    for msg in (m,c):
+        assert deserialize_message(serialize_message(msg), type(msg)) == msg
+
+
+def test_long_plan_preflight_reuses_station_pairs(monkeypatch):
+    from shantui_agent.contract import compile_choices
+    from shantui_yard import preflight
+    import json
+    doc = compile_choices('沙子八百斗', dict(groups=[dict(source='S02', hopper='H03', loads=800)],
+                                            alternate=False))
+    raw = json.dumps(doc)
+    assert len(raw) > 131072
+    checks = []
+    monkeypatch.setattr(preflight, 'plan', lambda *args, **kw: checks.append(args))
+    steps, _, _, _ = preflight.preflight(raw, '-10,-12.8,0')
+    assert len(steps) == 800
+    assert len(checks) == 6

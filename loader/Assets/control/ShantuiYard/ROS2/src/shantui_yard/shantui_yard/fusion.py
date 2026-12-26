@@ -4,9 +4,10 @@ import numpy as np
 from rclpy.node import Node
 from sensor_msgs.msg import Image, PointCloud2, LaserScan, Imu
 from nav_msgs.msg import Odometry
-from shantui_interfaces.msg import YardState, ObstacleTrack
+from shantui_interfaces.msg import YardState, ObstacleTrack, PileSlice
 from shantui_perception.obstacles import Obstacles
 from shantui_perception.localization import Localization
+from shantui_perception.face import measure_face
 from shantui_perception.cloud import hazard, sand_ranges, hopper
 from shantui_perception.vision import placard, sand_color, headroom
 from shantui_perception import toe_range
@@ -118,6 +119,11 @@ class Fusion(Node):
             if self.clearance <= 0.:
                 raise RuntimeError(f'Obstacle in swept path: {self.clearance:.2f} m stopping margin')
             self.tracks = self.objects.update(t, p, pose)
+            monitor = stage in ('Lower', 'Approach') and t % 20 == 0
+            if step and (scan or monitor or (stage == 'Seal' and self.last_stage != 'Seal')):
+                m.face_tick, m.face_source = t, source
+                m.profile = [PileSlice(x=x, toe_y=y, slope=s, height=h)
+                             for x,y,s,h in measure_face(p, pose, -12.3 if source == 'S01' else 0.)]
             if scan:
                 self.destination = ''
                 self.face = self.center = 0.

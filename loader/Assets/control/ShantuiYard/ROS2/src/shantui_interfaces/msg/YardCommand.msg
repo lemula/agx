@@ -8,8 +8,8 @@ float64 curl
 bool hold
 bool done
 bool success
-uint8 cycle
-uint8 delivered
+uint32 cycle
+uint32 delivered
 string stage
 string reason
 bool request_scan
@@ -24,3 +24,11 @@ uint32 solves
 bool detour
 bool waiting
 uint32 replans
+# Measured contact target (map metres, radians), entry curl stroke (m) and slope.
+float64 entry_x
+float64 entry_y
+float64 entry_yaw
+float64 entry_curl
+float64 face_slope
+uint64 face_tick
+bool capacity_stop
