@@ -18,7 +18,7 @@ DEPTH = 'hopper/depth'
 
 
 class Fusion(Node):
-    def __init__(self, ns, steps=None):
+    def __init__(self, ns, steps=None, *, prior=None):
         super().__init__('indoor_perception', namespace=ns)
         self.frames = {}
         self.times = {}
@@ -27,8 +27,7 @@ class Fusion(Node):
         self.state = self.create_publisher(YardState, 'state', 1)
         self.odom = self.create_publisher(Odometry, 'localization', 1)
         self.steps, self.cycle = steps, 1
-        self.loc = (Localization(prior=(steps[0]['lane_x'], -5.58, math.pi/2))
-                    if steps else Localization())
+        self.loc = Localization(prior=prior) if prior is not None else Localization()
         self.objects = Obstacles()
         self.tracks = []
         self.marker = -1
@@ -75,6 +74,9 @@ class Fusion(Node):
                 raise RuntimeError(k+' expired')
         ring = f['scan'].ranges if times['scan'] == t else None
         pose = self.loc.update(t, m.wheel_speed, f['imu'].angular_velocity.z, ring)
+        # Keep scan matching continuous, but express outgoing headings in the
+        # canonical map interval even after a U-turn across the branch cut.
+        pose = pose[0], pose[1], math.remainder(pose[2], math.tau)
         m.x, m.y, m.yaw = pose
         m.speed = float(self.loc.speed)
         odom = Odometry()

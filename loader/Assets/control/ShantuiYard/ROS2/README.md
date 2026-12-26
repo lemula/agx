@@ -4,7 +4,7 @@ ShantuiIndoor 默认运行[局部规划和动态绕行](AVOIDANCE.md)，感知�
 
 ShantuiIndoor 任务固定为从 S02 的干砂堆装入 H03，连续 3 斗后收斗退车、降到运输位并停车。控制算法均在 ROS 2 进程中运行。Unity 驱动与控制节点间只有一对测量和指令话题。100 Hz 控制循环内部组合四个算法库，避免为每个步骤引入进程、转发队列和额外的时钟。
 
-ShantuiDual 支持 [Codex 中文任务规划与双料四斗执行](DISPATCH.md)，可使用 Unity 面板或 `ros2 run shantui_agent plan` 生成计划。[接口草案](AGENT.md) 中的斗间模型决策、重量目标和残差 SAC 留待后续实验。
+ShantuiDual 支持 [Codex 中文调度、自选起点与自动返场](DISPATCH.md)，可使用 Unity 面板或 `ros2 run shantui_agent plan` 生成计划。[接口草案](AGENT.md) 中的斗间模型决策、重量目标和残差 SAC 留待后续实验。
 
 ## 本机验证环境
 
@@ -30,12 +30,13 @@ bash test.sh
 
 | ROS 2 功能包 | 作用 | 实验入口 |
 | --- | --- | --- |
+| [shantui_agent](src/shantui_agent/shantui_agent) | 解析指令、匹配工位、校验逐斗顺序 | `request`、`validate_plan` |
 | [shantui_interfaces](src/shantui_interfaces/msg) | 测量、命令和状态的类型定义 | 改驱动时保持消息契约 |
 | [shantui_perception](src/shantui_perception/shantui_perception/__init__.py) | 五列坡脚检测、滑移及缸力滤波、静态估重 | `SandSensor`、`toe_range`、`estimate_kg` |
-| [shantui_planning](src/shantui_planning/shantui_planning/__init__.py) | 生成铰接车的分段 V 形路径、直线速度预览 | `plan` 和 `lane` |
+| [shantui_planning](src/shantui_planning/shantui_planning/__init__.py) | 进返场、分段 V 形路径、直线速度预览 | [transit](src/shantui_planning/shantui_planning/transit.py)、`plan` 和 `lane` |
 | [shantui_lpv](src/shantui_lpv/shantui_lpv/__init__.py) | 按实测进度投影，滚动求解速度和铰接角速度 | `Tracker.start/step/straight` |
 | [shantui_scoop](src/shantui_scoop/shantui_scoop/__init__.py) | 探料、切入、提臂、卷斗、退出、称重及行驶协同 | `Scoop(travel, law=..., sensor=..., max_advance=..., coordination=...)` |
-| [shantui_yard](src/shantui_yard/shantui_yard) | 作业编排、卸料、联锁、唯一指令发布和仿真适配 | `Mission(tracker=..., route=..., scoop=..., coordination=...)` |
+| [shantui_yard](src/shantui_yard/shantui_yard) | 作业编排、卸料、联锁、唯一指令发布和仿真适配 | `Mission(tracker=..., route=..., transfer=..., scoop=..., coordination=...)` |
 
 [任务状态机](src/shantui_yard/shantui_yard/mission.py) 在铲装和运输阶段切换同一个底层车辆控制出口。可以用工厂函数传入不同铲装律，或者以独立的 `Tracker` 替换跟踪控制器。要实验替代实现，只需在 [Controller](src/shantui_yard/shantui_yard/node.py) 构造 `Mission` 时传入对应参数。所有模块以米、秒、弧度、牛顿、千克为单位。
 

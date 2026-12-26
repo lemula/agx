@@ -2,7 +2,7 @@
 <package format="3">
   <name>shantui_yard</name>
   <version>0.1.0</version>
-  <description>Sequencer, ROS 2 controller and Unity adapter for the S02 to H03 cycle</description>
+  <description>Mission sequencer, dispatch preflight, ROS 2 controller and Unity adapter for the Shantui yard</description>
   <maintainer email="105716037+lemula@users.noreply.github.com">lemula</maintainer>
   <license>Proprietary</license>
   <buildtool_depend>ament_cmake</buildtool_depend>

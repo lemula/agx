@@ -103,7 +103,7 @@ namespace ShantuiYard
                 Directory.CreateDirectory(Path.GetDirectoryName(Output));
                 csv=new StreamWriter(Output+".csv"){ AutoFlush=true };
                 csv.WriteLine("tick,cycle,stage,x,y,yaw,gamma,speed,cmd,rate,lift,curl,lip_x,lip_y,lip_z,heel_y,left_n,right_n,slip,advance,estimate_kg,bucket_kg,scale_kg,raw_kg,inside_kg,free_m,delta_kg,delivered,solves,error_m,ref_x,ref_y,hits,split,carried_kg"+(Rig?Extra:"")+
-                    (Dual?",source,receiver,h03_kg,h04_kg,h03_inside,h04_inside,toe_x,toe_y":""));
+                    (Dual?",source,receiver,h03_kg,h04_kg,h03_inside,h04_inside,toe_x,toe_y,start_x,start_y,start_yaw,park_x,park_y,park_yaw":""));
                 var p=new ProcessStartInfo("/bin/bash",Dual?"sim.sh dispatch":Rig?"sim.sh indoor":"sim.sh"){
                     WorkingDirectory=Path.Combine(Application.dataPath,"control/ShantuiYard/ROS2"),
                     UseShellExecute=false,RedirectStandardInput=true,RedirectStandardOutput=true,
@@ -111,6 +111,7 @@ namespace ShantuiYard
                 foreach(string k in new[]{"PYTHONPATH","PYTHONHOME","LD_LIBRARY_PATH","LD_PRELOAD","ROS_DISTRO","AMENT_PREFIX_PATH"})
                     p.EnvironmentVariables.Remove(k);
                 if(Dual) {
+                    p.EnvironmentVariables["YARD_START_POSE"]=panel.StartPose;
                     p.EnvironmentVariables["YARD_APPROVED_PLAN"]=panel.Approved;
                     File.WriteAllText(Output+".plan.json",panel.Approved);
                 }
@@ -191,7 +192,7 @@ namespace ShantuiYard
                 bool change=c.stage!=last?.stage || newRoute;
                 if(Rig && newRoute)
                     Debug.Log(FormattableString.Invariant($"Traffic {Tick*.01:F2}s detour={c.detour} wait={c.waiting} branches={c.replans} track=({c.obs_x:F2},{c.obs_y:F2}) v=({c.obs_vx:F2},{c.obs_vy:F2})"));
-                if(Dual && (!c.done && (c.cycle<Cycle || c.cycle>Cycle+1 || c.cycle>4) ||
+                if(Dual && (!c.done && (c.cycle<Cycle || c.cycle>Cycle+1 || c.cycle>panel.Count) ||
                     (c.cycle!=Cycle && !c.done && c.stage!="Start"))) throw new IOException("Invalid dispatch sequence");
                 last=c;
                 float bucket=(float)Shovel.Native.getInnerSoilMass();
@@ -199,12 +200,12 @@ namespace ShantuiYard
                 if(Tick%5==0 || change || (Rig && (c.marker!=priorTag || c.toe_m!=priorToe || c.face_m!=priorFace))) {
                     float carried=(c.stage=="Weigh"||c.stage=="Verify")?Carried(edge):-1;
                     csv.WriteLine(FormattableString.Invariant($"{Tick},{c.cycle},{c.stage},{s.x:F5},{s.y:F5},{s.yaw:F5},{s.gamma:F5},{m.Speed:F4},{c.speed:F4},{c.rate:F4},{m.Lift:F5},{m.Curl:F5},{edge.x:F4},{edge.y:F4},{edge.z:F4},{m.HeelHeight:F4},{m.LeftN:F1},{m.RightN:F1},{c.slip:F4},{c.advance:F4},{c.estimate:F2},{bucket:F2},{scale.Kg:F2},{scale.RawKg:F2},{scale.InsideKg:F2},{scale.FreeHeight:F4},{c.hopper_gain:F2},{c.delivered},{c.solves},{c.error:F5},{c.ref_x:F4},{c.ref_y:F4},{Hits},{m.LiftSplit:F6},{carried:F2}")+(Rig?c.Log()+c.Avoidance()+Rig.AuditTraffic():"")+
-                        (Dual ? FormattableString.Invariant($",{panel.Current(Cycle).source},{receiver},{Hopper.Kg:F3},{Dual.RockHopper.Kg:F3},{Hopper.InsideKg:F3},{Dual.RockHopper.InsideKg:F3},{c.toe_x:F3},{c.toe_y:F3}") : ""));
+                        (Dual ? FormattableString.Invariant($",{panel.Current(Cycle).source},{receiver},{Hopper.Kg:F3},{Dual.RockHopper.Kg:F3},{Hopper.InsideKg:F3},{Dual.RockHopper.InsideKg:F3},{c.toe_x:F3},{c.toe_y:F3},{panel.StartPose},-10,-12.8,0") : ""));
                 }
                 bool collision=Hits>0 || (Rig && Rig.TrafficHits>0);
                 if(c.hold || c.done || collision || EmergencyStop) {
                     Drive.Hold();
-                    Success=c.success && c.delivered==(Dual?4:3) && !collision && !EmergencyStop;
+                    Success=c.success && c.delivered==(Dual?panel.Count:3) && !collision && !EmergencyStop;
                     result=Success?"Complete":collision?"AGX collision":c.reason;
                     Done=true;
                     csv.Dispose();
@@ -245,7 +246,10 @@ namespace ShantuiYard
         void LateUpdate() => Frame();
 
         void OnGUI() {
-            if(last==null) return;
+            if(last==null) {
+                if(Done) GUI.Box(new Rect(16,16,620,70),"Dispatch failed before arming. Check pose and ROS console.\n"+result);
+                return;
+            }
             if(Rig && Rig.Preview) {
                 float w=Mathf.Min(330,Screen.width*.32f);
                 GUI.DrawTexture(new Rect(Screen.width-w-16,16,w,w/1.5f),Rig.Preview);
@@ -265,7 +269,7 @@ namespace ShantuiYard
             if(!Done && GUI.Button(new Rect(174,142,167,32),"STOP")) EmergencyStop=true;
             GUI.Box(new Rect(16,16,325,122),Dual ? $"{panel.Current(Cycle).source}   /   {ReceiverId}      SHANTUI     •     ROS 2" : "S02   /   H03      SHANTUI     •     ROS 2");
             GUI.Label(new Rect(30,45,300,90),
-                $"Pass {last.cycle}/{(Dual?4:3)}    {last.stage}      {Tick*.01:F1} s\n"+
+                $"Pass {last.cycle}/{(Dual?panel.Count:3)}    {last.stage}      {Tick*.01:F1} s\n"+
                 $"Payload {last.estimate:F0} kg     {ReceiverId} {Receiver.Kg:F0} kg\n"+
                 $"LPV-MPC {last.solves}    Delivered {last.delivered}\n{result}");
         }

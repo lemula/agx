@@ -226,7 +226,7 @@ namespace ShantuiYard.Editor
                             if(job.Done && !job.Success) Capture(job,"stop");
                             if(job.Success) Capture(job,"parked");
                         }
-                        if(!job.Done && steps<(job.Dual?60000:42000)) return;
+                        if(!job.Done && steps<(job.Dual?90000:42000)) return;
                         EditorApplication.update-=run;
                         if(job.Done && !job.Success && job.Rig && job.Rig.BlockRoute) {
                             CheckBraking(job,sim,capture);

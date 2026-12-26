@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Globalization;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using AGXUnity;
@@ -22,15 +23,24 @@ namespace ShantuiYard
         }
         YardDriver job;
         string instruction="分别将石头和沙子的物料铲两斗放入对应料仓";
-        string status="模型选择顺序和入铲车道，预览确认后发车。";
+        string status="支持干砂、碎石，每种 1–3 斗。可指定顺序、交替或重复进舱。";
+        // Map coordinates of the rear axle. 0 degrees faces +X, 90 faces +Z.
+        const string ParkX="-10", ParkZ="-12.8", ParkYaw="0";
+        string startX=ParkX, startZ=ParkZ, degrees=ParkYaw;
+        public string StartPose { get; private set; }
+        public int Count => plan.steps.Length;
         string previewPath, commandPath;
-        Process model;
+        Process model, checker;
+        Task<string> output, checkError;
+        DispatchMap route;
+        string checkedPose;
+        float retryAt;
         Task<string> stderr;
         Plan plan;
         Font font;
         GUIStyle body, head, input, button;
         public string Approved { get; private set; }
-        public Step Current(int cycle) => plan.steps[Mathf.Clamp(cycle-1,0,3)];
+        public Step Current(int cycle) => plan.steps[cycle-1];
 
         void Awake()
         {
@@ -44,6 +54,12 @@ namespace ShantuiYard
             commandPath=Path.Combine(dir,"dispatch.json");
             if(Application.isBatchMode) {
                 try {
+                    string initial=Environment.GetEnvironmentVariable("YARD_SPAWN");
+                    if(!string.IsNullOrEmpty(initial)) {
+                        var fields=initial.Split(',');
+                        if(fields.Length!=3) throw new InvalidDataException("Expected YARD_SPAWN=X,Z,yaw_degrees");
+                        startX=fields[0]; startZ=fields[1]; degrees=fields[2];
+                    }
                     PreviewFile(Environment.GetEnvironmentVariable("YARD_DISPATCH_PLAN"),false);
                     Execute();
                 } catch(System.Exception ex) { Debug.LogException(ex); Application.Quit(2); }
@@ -53,55 +69,142 @@ namespace ShantuiYard
         void PreviewFile(string path, bool requireMatch)
         {
             plan=null;
+            route=null;
             Approved=null;
             if(string.IsNullOrEmpty(path)||!File.Exists(path))
                 throw new IOException("找不到任务文件 "+path);
             if(new FileInfo(path).Length>16384) throw new IOException("任务文件过大");
             string raw=File.ReadAllText(path);
             var data=JsonUtility.FromJson<Plan>(raw);
-            if(data==null || data.version!="shantui-yard-v1" || data.steps?.Length!=4 ||
+            if(data==null || data.version!="shantui-yard-v1" || data.steps==null || data.steps.Length<1 || data.steps.Length>6 ||
                 string.IsNullOrWhiteSpace(data.instruction) || (requireMatch && data.instruction!=instruction))
                 throw new InvalidDataException("任务版本、指令或斗数不匹配");
-            for(int i=0;i<4;i++) {
-                var s=data.steps[i];
+            int sand=0, gravel=0;
+            foreach(var s in data.steps) {
+                if(s==null) throw new InvalidDataException("缺少作业步骤");
                 bool rock=s.source=="S01";
                 float offset=s.lane_x+(rock?12.3f:0);
+                int mask=rock?gravel:sand;
+                int lane=Mathf.Abs(offset-.05f)<.001f?1:Mathf.Abs(offset+2.55f)<.001f?2:
+                         Mathf.Abs(offset-2.55f)<.001f?4:0;
                 if((!rock && s.source!="S02") || s.hopper!=(rock?"H04":"H03") ||
                     s.material!=(rock?"stone":"sand") || s.scan_y!=-5.58f || s.dock_x!=7 ||
                     s.dock_y!=(rock?-12.8f:-7.8f) || s.hopper_x!=14.5f || s.hopper_y!=s.dock_y ||
-                    !(Mathf.Abs((i%2==0?offset-.05f:Mathf.Abs(offset)-2.55f))<.001f) ||
-                    (i%2==1 && data.steps[i-1].source!=s.source) ||
-                    (i==2 && data.steps[0].source==s.source))
+                    lane==0 || (mask==0 && lane!=1) || (mask&lane)!=0)
                     throw new InvalidDataException("任务工位或坐标不在允许范围");
+                if(rock) gravel|=lane; else sand|=lane;
             }
             // Pass exactly the previewed bytes to the independent ROS validator.
             Approved=raw;
             plan=data;
             instruction=data.instruction;
-            status="已生成四斗任务。坐标单位 m，入铲前再次扫描坡脚。";
+            InvalidateRoute();
+        }
+
+        void InvalidateRoute()
+        {
+            route=null;
+            retryAt=Time.realtimeSinceStartup+.3f;
+            if(plan!=null) status=$"已规划 {Count} 斗，正在检查起点和停车路线…";
+        }
+
+        string Pose(out float x,out float z,out float yaw)
+        {
+            float Number(string value) {
+                if(!float.TryParse(value,NumberStyles.Float,CultureInfo.InvariantCulture,out float v)
+                    || float.IsNaN(v) || float.IsInfinity(v))
+                    throw new InvalidDataException("请填写有效的 X、Z 和朝向");
+                return v;
+            }
+            x=Number(startX); z=Number(startZ);
+            float angle=Number(degrees);
+            if(x<=-20.45f || x>=12.78f || z<=-25.6f || z>=0 || Mathf.Abs(angle)>360f)
+                throw new InvalidDataException("起点应在行车通道内，朝向范围为 −360° 至 360°");
+            yaw=Mathf.DeltaAngle(0,angle)*Mathf.Deg2Rad;
+            return FormattableString.Invariant($"{x:R},{z:R},{yaw:R}");
         }
 
         void Execute()
         {
             if(plan==null || instruction!=plan.instruction || job.enabled) return;
-            // Set the initial spawn only once, before AGX initializes any vehicle bodies.
+            StartPose=Pose(out float x,out float z,out float yaw);
+            if(!Application.isBatchMode && (route==null || checkedPose!=StartPose))
+                throw new InvalidOperationException("请等待当前起点通过路线预检");
+            // Only place the uninitialized rigid assembly once. No dependence on
+            // the selected source and no runtime correction using this transform.
             var vehicle=job.Drive.transform;
-            var p=vehicle.position;
-            p.x=plan.steps[0].lane_x;
-            vehicle.position=p;
+            var rear=job.Drive.Rear;
+            Vector3 facing=new Vector3(Mathf.Cos(yaw),0,Mathf.Sin(yaw));
+            float rotation=Vector3.SignedAngle(Vector3.ProjectOnPlane(rear.forward,Vector3.up),facing,Vector3.up);
+            vehicle.RotateAround(rear.position,Vector3.up,rotation);
+            vehicle.position+=new Vector3(x-rear.position.x,0,z-rear.position.z);
             vehicle.gameObject.SetActive(true);
             job.enabled=true;
             if(!Application.isBatchMode)
                 Simulation.Instance.AutoSteppingMode=Simulation.AutoSteppingModes.FixedUpdate;
         }
 
+        // Run a local, read-only preview. Editing the pose never calls Codex.
+        void CheckRoute()
+        {
+            try {
+                if(checker==null) {
+                    if(plan==null || route!=null || Time.realtimeSinceStartup<retryAt) return;
+                    retryAt=float.PositiveInfinity;
+                    checkedPose=Pose(out _,out _,out _);
+                    string src=Path.Combine(Application.dataPath,"control/ShantuiYard/ROS2/src");
+                    var start=Python(src,"-B -m shantui_yard.preflight");
+                    start.RedirectStandardOutput=true;
+                    start.EnvironmentVariables["PYTHONPATH"]=string.Join(":",Array.ConvertAll(
+                        new[]{"shantui_yard","shantui_agent","shantui_planning","shantui_scoop","shantui_perception"},
+                        pkg=>Path.Combine(src,pkg)));
+                    start.EnvironmentVariables["YARD_START_POSE"]=checkedPose;
+                    checker=Process.Start(start);
+                    output=checker.StandardOutput.ReadToEndAsync();
+                    checkError=checker.StandardError.ReadToEndAsync();
+                    checker.StandardInput.Write(Approved);
+                    checker.StandardInput.Close();
+                    return;
+                }
+                if(!checker.HasExited || !output.IsCompleted || !checkError.IsCompleted) return;
+                int exit=checker.ExitCode;
+                checker.Dispose();
+                checker=null;
+                if(plan==null || !float.IsPositiveInfinity(retryAt)) return;
+                if(exit!=0) {
+                    string reason=checkError.Result.Trim();
+                    status=reason.Contains("transit") ? "当前起点或路线净空不足，请移至通道内或调整朝向。" : reason;
+                    return;
+                }
+                route=JsonUtility.FromJson<DispatchMap>(output.Result);
+                if(route?.entry?.xz==null || route.home?.xz==null || route.park?.Length!=3)
+                    throw new InvalidDataException("本地路线预检响应无效");
+                status=$"已核验 {Count} 斗，逐斗扫描坡脚，完成后返回停车点 ({route.park[0]}, {route.park[1]})。";
+            } catch(System.Exception e) {
+                route=null;
+                if(checker!=null) { checker.Dispose(); checker=null; }
+                status=e.Message;
+            }
+        }
+
         void Generate()
         {
             plan=null;
+            route=null;
             Approved=null;
+            var start=Python(Path.Combine(Application.dataPath,"control/ShantuiYard/ROS2/src/shantui_agent"),
+                "-B -m shantui_agent --output \""+previewPath+"\"");
+            model=Process.Start(start);
+            stderr=model.StandardError.ReadToEndAsync();
+            model.StandardInput.WriteLine(instruction);
+            model.StandardInput.Close();
+            status="正在调用 Codex CLI，车辆保持静止…";
+        }
+
+        static ProcessStartInfo Python(string folder,string arguments)
+        {
             var start=new ProcessStartInfo("/usr/bin/python3") {
-                WorkingDirectory=Path.Combine(Application.dataPath,"control/ShantuiYard/ROS2/src/shantui_agent"),
-                Arguments="-B -m shantui_agent --output \""+previewPath+"\"",
+                WorkingDirectory=folder,Arguments=arguments,
                 UseShellExecute=false,RedirectStandardInput=true,RedirectStandardError=true,CreateNoWindow=true
             };
             foreach(string key in new[]{"PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH","LD_PRELOAD"})
@@ -110,15 +213,13 @@ namespace ShantuiYard
             // Unity Hub can put an older snap wrapper ahead of the user's Codex CLI.
             start.EnvironmentVariables["PATH"]=home+"/.npm-global/bin:"+home+"/.local/bin:/usr/local/bin:"+start.EnvironmentVariables["PATH"];
             start.EnvironmentVariables["PYTHONUTF8"]="1";
-            model=Process.Start(start);
-            stderr=model.StandardError.ReadToEndAsync();
-            model.StandardInput.WriteLine(instruction);
-            model.StandardInput.Close();
-            status="正在调用 Codex CLI，车辆保持静止…";
+            return start;
         }
 
         void Update()
         {
+            if(job.enabled || Application.isBatchMode) return;
+            CheckRoute();
             if(model==null || !model.HasExited || !stderr.IsCompleted) return;
             try {
                 if(model.ExitCode!=0) throw new IOException("规划失败  "+stderr.Result.Trim());
@@ -138,34 +239,47 @@ namespace ShantuiYard
                 input=new GUIStyle(GUI.skin.textField){font=font,fontSize=18,alignment=TextAnchor.MiddleLeft};
             }
             Matrix4x4 old=GUI.matrix;
-            float k=Mathf.Min(1f,Screen.width/730f,Screen.height/448f);
+            float k=Mathf.Min(1f,Screen.width/1076f,Screen.height/596f);
             GUI.matrix=Matrix4x4.Scale(Vector3.one*k);
-            GUI.BeginGroup(new Rect((Screen.width/k-704)/2,(Screen.height/k-420)/2,704,420));
+            GUI.BeginGroup(new Rect((Screen.width/k-1050)/2,(Screen.height/k-568)/2,1050,568));
             Color prior=GUI.color;
             GUI.color=new Color(.05f,.09f,.13f,.96f);
-            GUI.DrawTexture(new Rect(0,0,704,420),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0,0,1050,568),Texture2D.whiteTexture);
             GUI.color=prior;
-            GUI.Label(new Rect(22,14,660,38),"山推电缸装载机   /   双料任务调度",head);
-            GUI.enabled=model==null;
+            GUI.Label(new Rect(22,14,660,38),"山推电缸装载机   /   自主铲运调度",head);
+            GUI.enabled=model==null && checker==null;
+            string oldX=startX, oldZ=startZ, oldYaw=degrees;
+            DispatchMap.Draw(route,body,head,ref startX,ref startZ);
             string edit=GUI.TextField(new Rect(22,60,660,40),instruction,160,input);
-            if(edit!=instruction) { plan=null; Approved=null; instruction=edit; status="指令已改变，请重新生成。"; }
+            if(edit!=instruction) { plan=null; route=null; Approved=null; instruction=edit; status="指令已改变，请重新生成。"; }
+            GUI.Label(new Rect(22,109,105,30),"起点 X (m)",body);
+            startX=GUI.TextField(new Rect(112,106,82,34),startX,12,input);
+            GUI.Label(new Rect(209,109,62,30),"Z (m)",body);
+            startZ=GUI.TextField(new Rect(262,106,82,34),startZ,12,input);
+            GUI.Label(new Rect(361,109,75,30),"朝向 (°)",body);
+            degrees=GUI.TextField(new Rect(431,106,82,34),degrees,12,input);
+            if(GUI.Button(new Rect(529,106,153,34),"从停车点出发",button)) {
+                startX=ParkX; startZ=ParkZ; degrees=ParkYaw;
+            }
+            if(startX!=oldX || startZ!=oldZ || degrees!=oldYaw) InvalidateRoute();
+            GUI.Label(new Rect(22,146,660,30),"以后轴为准，0° 朝 +X，90° 朝 +Z。只允许在无障碍通道内起步。",body);
             try {
-                if(GUI.Button(new Rect(22,114,185,40),"生成任务预览",button)) Generate();
-                if(GUI.Button(new Rect(218,114,185,40),"读取 ROS 2 计划",button)) PreviewFile(commandPath,false);
+                if(GUI.Button(new Rect(22,182,185,40),"生成任务预览",button)) Generate();
+                if(GUI.Button(new Rect(218,182,185,40),"读取 ROS 2 计划",button)) PreviewFile(commandPath,false);
+                GUI.enabled=plan!=null && route!=null && model==null && checker==null;
+                if(GUI.Button(new Rect(497,182,185,40),"确认并执行",button)) Execute();
             } catch(System.Exception e) { status=e.Message; }
-            GUI.enabled=plan!=null && model==null;
-            if(GUI.Button(new Rect(497,114,185,40),"确认并执行",button)) Execute();
             GUI.enabled=true;
             GUI.contentColor=plan!=null?new Color(.45f,.92f,.76f):Color.white;
-            GUI.Label(new Rect(22,170,660,58),status,body);
+            GUI.Label(new Rect(22,236,660,55),status,body);
             GUI.contentColor=Color.white;
             if(plan!=null) {
                 GUI.contentColor=new Color(.72f,.79f,.84f);
-                Row(222,"斗次","取料舱","入铲扫描位 (X, Z)","接收仓","仓口中心 (X, Z)");
+                Row(290,"斗次","取料舱","入铲扫描位 (X, Z)","接收仓","仓口中心 (X, Z)");
                 GUI.contentColor=Color.white;
-                for(int i=0;i<4;i++) {
+                for(int i=0;i<Count;i++) {
                     var s=plan.steps[i];
-                    int row=254+37*i;
+                    int row=322+37*i;
                     GUI.color=new Color(.58f,.71f,.82f,i%2==0?.12f:.055f);
                     GUI.DrawTexture(new Rect(22,row,660,33),Texture2D.whiteTexture);
                     GUI.color=prior;
@@ -193,6 +307,7 @@ namespace ShantuiYard
                 if(!model.HasExited) model.Kill();
                 model.Dispose();
             }
+            if(checker!=null) { if(!checker.HasExited) checker.Kill(); checker.Dispose(); }
             if(font) Destroy(font);
         }
     }

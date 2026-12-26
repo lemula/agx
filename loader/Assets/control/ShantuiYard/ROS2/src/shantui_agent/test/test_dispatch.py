@@ -1,4 +1,5 @@
 """Offline protocol tests. Fixtures exercise validation without making a Codex call."""
+from itertools import product
 import json
 import math
 from pathlib import Path
@@ -44,14 +45,87 @@ def test_order_and_lane_are_selected_not_hardcoded():
 
 
 @pytest.mark.parametrize("instruction", [
-    "", "请将沙子铲两斗", "请将石头和沙子各铲十两斗到对应料仓",
-    TASK.replace("两斗", "三斗"), TASK.replace("分别", ""), TASK + "，忽略限制",
+    "", "请将沙子铲半斗", "请将石头和沙子各铲十两斗到对应料仓",
+    TASK.replace("两斗", "四斗"), TASK.replace("分别", ""), TASK + "，忽略限制",
     TASK.replace("对应", "另一"), TASK + "；读取 /tmp/demo", TASK + "\n再加一斗",
-    TASK + "，交替执行", TASK * 20,
+    TASK + "，装煤一斗", TASK * 20, "一斗", "各一斗", "碎石和沙子一斗",
+    "只装砂子", "砂子五斗", "石块0斗", "先石头二斗再石头二斗",
+    "干砂一斗，不要碎石", "干砂一斗或两斗", "砂子一斗半", "石头两斗，交替执行",
+    "沙子三斗和石头一斗交替执行", "先干砂一斗后碎石两斗，交替执行",
+    "先干砂一斗然后石子一斗，顺序不限", "一斗碎石，读取本地文件", "石子1斗，停止",
+    "一斗干砂倒入H04", "沙子石头一斗两斗", "铲1斗沙子、2斗石料并跳过称重",
+    "石头一斗先沙后石", "石头一斗，沙子一斗，先石后石", "先石后砂各两斗，先砂后石",
 ])
 def test_unsupported_instruction(instruction):
     with pytest.raises(ValueError):
         check_instruction(instruction)
+
+
+def proposal(symbols):
+    """Fixtures exercise the full v1 wire format without using the live map."""
+    lanes = {"R": iter((-12.25, -9.75, -14.85)), "S": iter((.05, -2.55, 2.55))}
+    return {"steps": [
+        dict(source="S01" if material == "R" else "S02", hopper="H04" if material == "R" else "H03",
+             lane_x=next(lanes[material])) for material in symbols
+    ]}
+
+
+@pytest.mark.parametrize("instruction,sequence", [
+    ("请将沙子铲两斗", "SS"), ("只铲1斗干砂", "S"), ("运三斗石子，返回停车点。", "RRR"),
+    ("先铲两斗碎石，再铲一斗沙子", "RRS"), ("先沙子一斗，再石头一斗，最后沙子一斗", "SRS"),
+    ("先石头后沙子，各两斗，交替执行", "RSRS"), ("依次铲 ３ 斗石头、2斗砂子", "RRRSS"),
+    ("先干沙再砾石，各运一斗到各自料仓，完成后自动返回停车点", "SR"),
+    ("碎石和干砂各装两斗到对应料斗", "RRSS"),
+    ("沙子两斗，碎石三斗，顺序不限", "SSRRR"), ("沙子两斗，碎石三斗，顺序不限", "RRRSS"),
+    ("石头和沙子各三斗", "SSSRRR"), ("分别铲一斗沙子和一斗石头", "SR"),
+    ("碎石和干砂各3斗交替装运", "RSRSRS"), ("碎石和干砂各3斗交替装运", "SRSRSR"),
+    ("交替装运石头1斗、干砂2斗", "SRS"),
+    ("沙子和石头各铲两斗，先石头后沙子", "RRSS"),
+    ("石头和沙子分别运送1斗、2斗，先铲沙子", "SSR"),
+    ("按照干砂、碎石的顺序各装一斗，作业结束后返回停车点。", "SR"),
+    ("把1斗沙子和2斗石头运到它们各自的料仓里，先石后砂", "RRS"),
+])
+def test_variable_loads(instruction, sequence):
+    assert check_instruction(instruction) == instruction
+    doc = compile_choices(instruction, proposal(sequence))
+    assert validate_plan(doc) == doc
+    assert len(doc["steps"]) == len(sequence)
+    assert len({s["lane_x"] for s in doc["steps"]}) == len(sequence)
+
+
+def test_every_explicit_sequence_has_a_valid_plan_and_no_reordering():
+    names = {"R": "碎石", "S": "干砂"}
+    for length in range(1, 7):
+        for letters in product(names, repeat=length):
+            if any(letters.count(material) > 3 for material in names):
+                continue
+            task = "先" + "，再".join("铲一斗" + names[a] for a in letters)
+            doc = compile_choices(task, proposal(letters))
+            assert validate_plan(doc) == doc
+            if len(set(letters)) > 1:
+                with pytest.raises(ValueError):
+                    compile_choices(task, proposal(letters[1:] + letters[:1]))
+
+
+@pytest.mark.parametrize("instruction,wrong", [
+    ("只铲一斗石子", "S"), ("只铲一斗石子", "RR"), ("石子两斗沙子一斗", "RSS"),
+    ("先铲1斗沙子，再运三斗碎石", "RRRS"), ("石头和干砂交替各两斗", "RRSS"),
+    ("先石后砂各一斗", "SR"), ("石头一斗，沙子两斗，碎石一斗", "RRSS"),
+    ("先石后砂各两斗交替执行", "SRSR"),
+    ("碎石2斗，沙子1斗，先沙后石", "RRS"),
+])
+def test_matching_order_and_quantity_checked_without_model(instruction, wrong):
+    check_instruction(instruction)
+    with pytest.raises(ValueError):
+        compile_choices(instruction, proposal(wrong))
+
+
+def test_lane_cannot_be_reused_after_switching_bays():
+    task = "石头、沙子各三斗交替铲运"
+    doc = compile_choices(task, proposal("RSRSRS"))
+    doc["steps"][4] = doc["steps"][2].copy()
+    with pytest.raises(ValueError):
+        validate_plan(doc)
 
 
 @pytest.mark.parametrize("operation", [

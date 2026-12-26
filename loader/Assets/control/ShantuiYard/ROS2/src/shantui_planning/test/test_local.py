@@ -189,3 +189,19 @@ def test_earlier_exit_leaves_space_for_a_pallet_accelerating_across_the_aisle():
     assert decision.replace is not None and not decision.waiting
     tracks = [(1.57, -15.26, -.46, 0., .868)]
     assert predict((decision.replace, local.active[1]), 0, 0, -1.18, tracks, .45) > .16
+
+
+def test_empty_route_yields_then_resumes_without_splicing_a_v_cycle():
+    from shantui_planning.transit import transit, PARK
+    route = transit((6.45, -12.8, 0.), PARK)
+    policy = LocalPlanner(through=.45)
+    policy.start_transit(route)
+    pose = route[0].states[0]
+    hazard = [(1., -12.8, 0., 0., .68)]
+    assert policy.update(0, 0, pose, 0., 0, hazard).waiting
+    assert not policy.detour and not policy.replans
+    assert policy.update(10, 10, pose, 0., 0, []).waiting
+    assert policy.update(20, 20, pose, 0., 0, []).waiting
+    resume = policy.update(30, 30, pose, 0., 0, [])
+    assert not resume.waiting
+    np.testing.assert_allclose(resume.replace.states[-1,:3], PARK)

@@ -131,3 +131,48 @@ def test_lidar_only_exempts_the_active_hopper(receiver, other):
     assert hazard(cloud, pose, 0., 0., 'Tip', dock_y=receiver) > 0
     assert hazard(cloud, pose, 0., 0., 'Tip', dock_y=other) < 0
     assert hazard(cloud, pose, 0., 0., 'ExitBay', dock_y=receiver) < 0
+
+
+def test_preflight_shares_plan_validation_and_supports_repeat_visits():
+    import json
+    from shantui_agent.contract import POINTS, VERSION
+    from shantui_yard.preflight import preflight, overview
+    from shantui_planning.transit import PARK
+    doc = dict(version=VERSION, instruction='先干砂一斗，再石头一斗，最后干砂一斗',
+               steps=[POINTS[3], POINTS[0], POINTS[4]])
+    raw = json.dumps(doc)
+    steps, prior, entry, home = preflight(raw, '4,-15.5,0.45')
+    assert steps == doc['steps'] and prior == (4., -15.5, .45)
+    assert overview(entry)['xz'][-2:] == [.05, -5.58]
+    assert overview(home)['xz'][-2:] == list(PARK[:2])
+    for bad in ('-20,-19,0', '2,0,3.14', 'NaN,0,0', '0,0', '0,-16,90'):
+        with pytest.raises(ValueError):
+            preflight(raw, bad)
+    doc['steps'].reverse()
+    with pytest.raises(ValueError):
+        preflight(json.dumps(doc), '4,-15.5,0.45')
+
+
+@pytest.mark.parametrize("pose", [(4., -15.5, .453786), (-10., -12.8, 0.), (2., -14., -math.pi+.005)])
+def test_prior_is_corrected_from_lidar_before_departure(pose):
+    from shantui_agent.contract import POINTS
+    from shantui_yard.fusion import Fusion
+    x, y, yaw = pose
+    a = np.arange(720)*math.pi/360+yaw
+    dx, dy = np.cos(a), np.sin(a)
+    with np.errstate(divide='ignore'):
+        walls = np.minimum(np.where(dx>0, 57.-x, -21.-x)/dx, np.where(dy>0, 16.-y, -32.-y)/dy)
+    data = packet()
+    data['laser'] = base64.b64encode(np.asarray(walls, '<f4').tobytes())
+    rclpy.init(args=[])
+    node = Fusion('/simulation/acquire_'+str(os.getpid()), steps=[POINTS[0]],
+                  prior=(x+.20, y-.20, yaw-.015))
+    try:
+        m, frames = unpack(data)
+        for channel, frame in frames.items():
+            node.receive(channel, frame)
+        node.process(m, 'Prepare')
+        assert (m.x, m.y, m.yaw) == pytest.approx(pose, abs=.001)
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()

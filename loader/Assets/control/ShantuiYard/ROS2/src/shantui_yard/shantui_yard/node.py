@@ -96,8 +96,8 @@ class Controller(Node):
                               delivered=self.mission.delivered)
         self.tx.publish(cmd)
         if self.routes:
-            moving = cmd.stage in ('ExitBay','EnterDock','ExitDock','EnterBay') and not cmd.hold
-            state = moving, cmd.replans, cmd.detour, cmd.waiting
+            moving = cmd.stage in ('ToBay','ReturnPark','ExitBay','EnterDock','ExitDock','EnterBay') and not cmd.hold
+            state = cmd.stage if moving else '', cmd.replans, cmd.detour, cmd.waiting
             if state != self.route_state or m.tick % 100 == 0:
                 self.route_state = state
                 for key, pub in self.routes.items():

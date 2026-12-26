@@ -115,6 +115,14 @@ class LocalPlanner:
         self.replans = 0
         self.detour = self.waiting = False
 
+    def start_transit(self, reference):
+        """Arbitrary stopped legs use prediction and yield, never a V-cycle splice."""
+        self.reference = self.active = reference
+        self.params = None
+        self.detour = self.waiting = False
+        self.last = self.blocked = None
+        self.safe_frames = 0
+
     def start(self, reference, outbound, entry_z, lane):
         self.reference = self.active = reference
         self.candidates = None
@@ -182,12 +190,13 @@ class LocalPlanner:
                 replace = tail(target, j)
                 i, leg = j, target
 
-        gap = predict(self.active, leg_index, i, speed, tracks, self.through) if len(tracks) else np.inf
+        gate = self.through if self.params is not None else 0.
+        gap = predict(self.active, leg_index, i, speed, tracks, gate) if len(tracks) else np.inf
         # Before steering, a detour can still switch to a wider common branch.
         # Reconsider it while velocity estimates settle after leaving the pile.
         early = self.detour and leg_index == 0 and abs(anchor[3]) < .001
         if gap < (.14 if self.waiting else .10 if early else 0.):
-            alt = self._alternative(pose, speed, tracks, anchor) if leg_index == 0 else None
+            alt = self._alternative(pose, speed, tracks, anchor) if leg_index == 0 and self.params else None
             if alt is not None:
                 _, self.active, i = alt
                 self.detour = self.active is not self.reference

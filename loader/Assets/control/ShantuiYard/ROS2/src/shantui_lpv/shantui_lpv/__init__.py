@@ -32,7 +32,10 @@ class Standstill:
         self.samples.append(tuple(pose[:3]))
         if len(self.samples) < self.samples.maxlen:
             return False
-        span = np.ptp(self.samples, axis=0)
+        samples = np.asarray(self.samples, dtype=float)
+        # A stationary axle facing -X can measure both +pi and -pi.
+        samples[:, 2] = np.unwrap(samples[:, 2])
+        span = np.ptp(samples, axis=0)
         return bool(np.hypot(*span[:2]) < .005 and span[2] < .002)
 
 

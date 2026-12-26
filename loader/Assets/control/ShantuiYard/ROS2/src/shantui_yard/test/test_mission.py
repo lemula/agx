@@ -222,10 +222,11 @@ def dispatch_job(stone_first=True, east=False, lpv=False):
                    tracker=None if lpv else IdealTracker())
 
 
-def run_dispatch(job, scales, *, wrong_at=None, gains=(900.,)*4):
+def run_dispatch(job, scales, *, wrong_at=None, gains=(900.,)*6, start=None):
     """Simulate independent receiver scales. Keep the old ID until the bay handoff."""
     _, m, cmd = rig()
-    m.x = job.steps[0]['lane_x']
+    from shantui_planning.transit import PARK
+    m.x, m.y, m.yaw = start if start is not None else PARK
     m.obstacles = []
     receipts = []
     ideal = isinstance(job.tracker, IdealTracker)
@@ -236,7 +237,7 @@ def run_dispatch(job, scales, *, wrong_at=None, gains=(900.,)*4):
         m.tick, m.obstacle_tick = tick, tick - tick % 10
         m.heel_height = .047 + 6.7*(m.lift+.048)
         m.lip_height = m.heel_height + 2.5*(m.curl+.035)
-        if ideal and stage in ('ExitBay', 'EnterDock', 'ExitDock', 'EnterBay'):
+        if ideal and stage in ('ToBay', 'ReturnPark', 'ExitBay', 'EnterDock', 'ExitDock', 'EnterBay'):
             m.x, m.y, m.yaw, m.gamma = job.tracker.reference
         if stage == 'Start':
             assert i == len(receipts) == job.delivered
@@ -261,6 +262,10 @@ def run_dispatch(job, scales, *, wrong_at=None, gains=(900.,)*4):
             scales[receiver] += gains[i]
             receipts.append(receiver)
         if cmd.done:
+            if cmd.success:
+                assert stage == 'Parking' and job.ticks == 0
+                assert (m.x, m.y, m.yaw) == pytest.approx(PARK, abs=.08)
+                assert abs(m.speed) < .025
             return cmd, receipts
         if ideal:
             m.speed = cmd.speed
@@ -285,9 +290,9 @@ def test_four_load_dispatch_with_lpv_and_independent_scales(stone_first, east):
 
 def test_dispatch_cannot_fall_back_to_three_load_demo():
     steps = dispatch_job().steps
-    with pytest.raises(ValueError, match='four validated indoor steps'):
-        Mission(indoor=True, steps=steps[:3])
-    with pytest.raises(ValueError, match='four validated indoor steps'):
+    with pytest.raises(ValueError, match='validated indoor steps'):
+        Mission(indoor=True, steps=[])
+    with pytest.raises(ValueError, match='validated indoor steps'):
         Mission(indoor=False, steps=steps)
 
 
@@ -425,3 +430,28 @@ def test_indoor_yield_resumes_without_counting_a_load_and_clearance_preempts():
     m.clear = False
     with pytest.raises(RuntimeError, match='permission'):
         job.update(m, YardCommand())
+
+
+@pytest.mark.parametrize('order,initial', [
+    ([3], (1., -17.5, pi/2)),
+    ([0, 3, 1], (4., -15.5, .45)),
+    ([3, 0, 4, 1, 5, 2], (2., -17., pi)),
+    ([0], (-12.25, -5.58, pi/2)),
+])
+def test_variable_dispatch_with_transfers(order, initial):
+    from shantui_agent.contract import POINTS
+    steps = [POINTS[k] for k in order]
+    job = Mission(indoor=True, steps=steps, scoop=MeasuredBite)
+    cmd, receipts = run_dispatch(job, {'H03': 0., 'H04': 0.}, start=initial)
+    assert receipts == [step['hopper'] for step in steps]
+    assert cmd.success and cmd.delivered == len(order)
+
+
+def test_parking_is_mandatory_after_receipt():
+    job = dispatch_job()
+    _, m, cmd = rig()
+    m.hopper_id, m.hopper_kg = 'H04', 900.
+    job.stage, job.delivered = 'Parking', len(job.steps)
+    with pytest.raises(RuntimeError, match='Parking pose'):
+        job.update(m, cmd)
+    assert job.stage != 'Complete'

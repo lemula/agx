@@ -1,7 +1,7 @@
 """Planar rear-axle localization from wheel/gyro prediction and wall returns.
 
 The level scan starts on vehicle forward and samples anticlockwise. The map
-contains surveyed inner wall faces only. The starting bay resolves the 180
+contains surveyed inner wall faces only. The initial pose prior resolves the 180
 degree symmetry of the rectangle; this is local acquisition, not global SLAM.
 """
 from math import cos, hypot, isfinite, pi, sin

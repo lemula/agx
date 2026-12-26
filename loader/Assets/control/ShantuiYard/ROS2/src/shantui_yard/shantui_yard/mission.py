@@ -1,10 +1,11 @@
 """100 Hz loader cycles from an approved station sequence. All inputs are driver measurements in SI."""
 from collections import deque
 from functools import partial
-from math import pi, isfinite, sin
+from math import pi, isfinite, sin, hypot, remainder, tau
 from statistics import fmean
 from shantui_lpv import Standstill, Tracker
 from shantui_planning import plan
+from shantui_planning.transit import PARK, transit
 from shantui_planning.local import LocalPlanner
 from shantui_scoop import Scoop, CARRY, Coordination, admittance, move
 from shantui_perception import estimate_kg
@@ -12,9 +13,11 @@ from shantui_perception import estimate_kg
 
 class Mission:
     def __init__(self, tracker=None, route=plan, scoop=None, indoor=False, local=None,
-                 coordination=None, fill_law=None, steps=None):
-        if steps is not None and (not indoor or len(steps) != 4):
-            raise ValueError("Dispatch requires four validated indoor steps")
+                 coordination=None, fill_law=None, steps=None, transfer=transit):
+        if steps is not None and (not indoor or not 1 <= len(steps) <= 6):
+            raise ValueError("Dispatch requires 1 to 6 validated indoor steps")
+        self.transfer = transfer
+        self.park_rest = Standstill(50)
         self.steps = steps
         self.indoor = indoor
         self.coordination = coordination or Coordination()
@@ -31,7 +34,7 @@ class Mission:
         self.lanes = (.05, -2.55, 2.55) if indoor else (.05, -1.70, 1.70)
         if self.steps:
             self.lanes = tuple(s['lane_x'] for s in self.steps)
-        self.stage = 'Start'
+        self.stage = 'Prepare' if self.steps else 'Start'
         self.ticks = self.overload = self.dwell = 0
         self.gain = self.base = self.load = self.v = 0.
         self.lift = self.curl = 0.
@@ -54,7 +57,7 @@ class Mission:
         self.dock_rest.reset()
 
     def _check(self, m):
-        awaiting_id = self.indoor and self.stage in ('Start', 'Scoop', 'Seal', 'ExitBay', 'EnterDock')
+        awaiting_id = self.indoor and self.stage in ('Prepare', 'ToBay', 'Start', 'Scoop', 'Seal', 'ExitBay', 'EnterDock')
         if not m.enabled or not m.valid or not m.clear or m.stop or (
                 m.hopper_id != self.receiver and not (awaiting_id and not m.hopper_id)):
             raise RuntimeError('Drive permission, route clearance, feedback or hopper ID')
@@ -70,6 +73,8 @@ class Mission:
         limit = 2700
         if self.steps and self.stage in ('ExitBay','EnterDock','ExitDock','EnterBay'):
             limit += 800  # Longer cross-bay travel, still bounded if the vehicle stalls.
+        if self.stage in ('ToBay', 'ReturnPark'):
+            limit = 1500 + int(self.legs[self.leg_index].s[-1]*105)
         if self.ticks > limit:
             raise RuntimeError('Timeout in ' + self.stage)
 
@@ -105,10 +110,37 @@ class Mission:
         self.tracker.start(self.legs[0])
         self._change('ExitBay' if outbound else 'ExitDock')
 
-    def _travel(self, m):
+    def _empty_route(self, m, parking):
+        """Use the current localized rear axle for both empty travel manoeuvres."""
+        step = self.steps[0]
+        goal = PARK if parking else (step['lane_x'], step['scan_y'], step['scan_yaw'])
+        self.legs = self.transfer((m.x, m.y, m.yaw), goal)
+        if not self.legs:
+            self._change('Parking' if parking else 'Start')
+            return
+        self.leg_index = 0
+        self.local.start_transit(self.legs)
+        self.tracker.start(self.legs[0])
+        self._change('ReturnPark' if parking else 'ToBay')
+
+    def _empty_step(self, m):
+        if min(m.lip_height, m.heel_height) < .04:
+            raise RuntimeError('Empty travel ground clearance')
+        v, w, done = self._travel(m, self.leg_index)
+        if done:
+            self.leg_index += 1
+            if self.leg_index == len(self.legs):
+                self._change('Parking' if self.stage == 'ReturnPark' else 'Start')
+            else:
+                self.tracker.start(self.legs[self.leg_index])
+                self._change(self.stage)
+        return v, w
+
+    def _travel(self, m, index=None):
         pose = (m.x, m.y, m.yaw, m.gamma)
         if self.local:
-            index = int(self.stage in ('EnterDock', 'EnterBay'))
+            if index is None:
+                index = int(self.stage in ('EnterDock', 'EnterBay'))
             tracks = [(o.x,o.y,o.vx,o.vy,o.radius) for o in m.obstacles]
             decision = self.local.update(m.tick, m.obstacle_tick, pose, m.speed, index, tracks)
             self.legs = self.local.active
@@ -222,7 +254,22 @@ class Mission:
                 self.fill.follow_grade = True
             self.gain = 0.
             self._change('Scoop')
-        if self.stage == 'Scoop':
+        if self.stage == 'Prepare':
+            if not self._room(m):
+                raise RuntimeError(f'{self.receiver} full')
+            # Wait for the suspension and the bucket to settle before moving.
+            if self._axes(m, *CARRY) and self.ticks >= 80:
+                self._empty_route(m, False)
+        elif self.stage in ('ToBay', 'ReturnPark'):
+            v, w = self._empty_step(m)
+        elif self.stage == 'Parking':
+            x, y, yaw = PARK
+            if (hypot(m.x-x, m.y-y) > .14 or abs(remainder(m.yaw-yaw, tau)) > .06
+                    or abs(m.gamma) > .015):
+                raise RuntimeError('Parking pose outside tolerance')
+            if self.park_rest.update((m.x, m.y, m.yaw), m.speed):
+                self._change('Complete')
+        elif self.stage == 'Scoop':
             if self.fill.stage == 'Scan' and not self._room(m):
                 raise RuntimeError(f'{self.receiver} unavailable before approach')
             v, w, self.lift, self.curl = self.fill.step(m)
@@ -285,7 +332,10 @@ class Mission:
                         raise RuntimeError(f'Unload check: gain {self.gain:.1f}, residual {residual:.1f}')
                     self.delivered += 1
                     if self.delivered == len(self.lanes):
-                        self._change('Complete')
+                        if self.steps:
+                            self._empty_route(m, True)
+                        else:
+                            self._change('Complete')
                     elif self._room(m) or (self.steps and self.steps[self.cycle]['hopper'] != self.receiver):
                         self._navigate(m, False)
                     else:
@@ -299,8 +349,10 @@ class Mission:
         c.done = c.hold = self.stage in ('Complete','Full')
         c.success = self.stage == 'Complete'
         c.request_scan = c.stage == 'Scan'
-        c.estimate, c.hopper_gain = float(self.fill.estimate), float(self.gain)
-        c.slip, c.advance = float(self.fill.slip), float(self.fill.advance)
+        c.hopper_gain = float(self.gain)
+        if self.fill is not None:
+            c.estimate = float(self.fill.estimate)
+            c.slip, c.advance = float(self.fill.slip), float(self.fill.advance)
         c.solves, c.error = self.tracker.solves, float(self.tracker.error)
         if self.local:
             c.detour = self.local.detour and self.stage in ('ExitBay','ExitDock','EnterBay','EnterDock')

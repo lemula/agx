@@ -226,3 +226,11 @@ def test_slide_recorded_at_h03_rejects_zero_wheel_speed():
     for _ in range(26):
         ready = stop.update((*xy, yaw), 0.)
     assert ready
+
+
+def test_standstill_across_minus_pi():
+    stop = Standstill(4)
+    for i in range(4):
+        ready = stop.update((3., -12., (-1)**i * (pi-.0001)), 0.)
+    assert ready
+    assert not stop.update((3., -12., -pi+.007), 0.)

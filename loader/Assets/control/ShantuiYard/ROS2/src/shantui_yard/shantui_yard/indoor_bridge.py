@@ -63,20 +63,12 @@ def main():
     rclpy.init(args=[])
     ns = '/simulation/yard_' + str(os.getpid())
     driver = rclpy.create_node('unity', namespace=ns)
-    steps = None
+    steps = prior = None
     if '--dispatch' in sys.argv:
-        from shantui_agent import validate_plan
-        from shantui_agent.contract import decode
-        steps = validate_plan(decode(os.environ.pop('YARD_APPROVED_PLAN')))['steps']
-        # Reject infeasible station pairs before arming. Mission recomputes
-        # the actual departure from the measured pose after each bite.
-        from shantui_planning import plan
-        for i, step in enumerate(steps):
-            plan(True, -4.32, step['lane_x'], dock_y=step['dock_y'])
-            if i+1 < len(steps):
-                nxt = steps[i+1]
-                plan(False, nxt['scan_y'], nxt['lane_x'], dock_y=step['dock_y'])
-    fusion = Fusion(ns, steps=steps)
+        from .preflight import preflight
+        steps, prior, _, _ = preflight(os.environ.pop('YARD_APPROVED_PLAN'),
+                                       os.environ.pop('YARD_START_POSE'))
+    fusion = Fusion(ns, steps=steps, prior=prior)
     ctrl = Controller(ns, simulation=True, indoor=True, steps=steps)
     executor = SingleThreadedExecutor()
     for node in (driver,fusion,ctrl):
@@ -97,7 +89,7 @@ def main():
              all(pub.get_subscription_count() for pub in tx.values()),5.)
         fields = [k for k in YardCommand.get_fields_and_field_types() if k != 'stamp']
         print('ready', flush=True)
-        stage = 'Start'
+        stage = 'Prepare' if steps else 'Start'
         for raw in sys.stdin:
             packet = json.loads(raw)
             try:
