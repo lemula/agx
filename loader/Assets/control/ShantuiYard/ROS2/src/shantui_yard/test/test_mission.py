@@ -504,3 +504,33 @@ def test_more_than_six_loads_and_capacity_overrides_pending_other_material():
     assert receipts == ['H04','H03']*3 + ['H04']
     assert scales == {'H04': 3600., 'H03': 2700.}
     assert cmd.capacity_stop and cmd.stage == 'Full' and cmd.delivered == 7
+
+
+@pytest.mark.parametrize('station,custom', [(0, False), (0, True), (3, False), (3, True)])
+def test_dispatch_separates_geometry_from_per_bite_controls(station, custom):
+    from shantui_agent.contract import POINTS
+    from shantui_scoop.gravel import GravelControl
+    step = POINTS[station]
+    job = Mission(indoor=True, steps=[step]*2, tracker=IdealTracker(),
+                  bite_controls={} if custom else None)
+    _, m, cmd = rig()
+    m.x, m.hopper_id, m.face_source = step['lane_x'], step['hopper'], step['source']
+    m.profile = [SimpleNamespace(x=m.x+j/5., slope=.92, height=1.6, toe_y=2.52)
+                 for j in range(-12, 13)]
+    m.scan = [2.52-m.y-m.reach]*5
+    for cycle in (1, 2):
+        job.cycle = cycle
+        job.stage = 'Start'
+        m.tick = cycle*100
+        job.update(m, cmd)
+        m.tick = m.face_tick = m.tick+1
+        job.fill.stage = 'Scan'
+        job.update(m, cmd)
+        assert cmd.stage == 'Approach' and cmd.face_tick == m.tick
+        assert cmd.entry_x == pytest.approx(m.x-(.05 if station == 0 else 0.))
+        if station == 0 and not custom:
+            assert isinstance(job.fill.control, GravelControl)
+            assert job.fill.control.steep and job.fill.control.loss == 0.
+            job.fill.control.loss = .9
+        else:
+            assert job.fill.control is None

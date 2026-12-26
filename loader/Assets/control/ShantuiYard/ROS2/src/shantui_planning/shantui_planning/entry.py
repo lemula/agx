@@ -12,9 +12,11 @@ class Entry:
     curl: float
     slope: float
     tick: int
+    # Lateral offset from the centre of the blade to the rear-axle line.
+    axle_offset: float = 0.
 
     def line(self, north):
-        return self.x - (north-self.y)*tan(self.yaw-pi/2)
+        return self.x + self.axle_offset - (north-self.y)*tan(self.yaw-pi/2)
 
 
 def _band(profile, x):
@@ -26,10 +28,56 @@ def _band(profile, x):
     return rows
 
 
+class GravelFace:
+    """S01 geometry only. No knowledge of actuators, mission phases or ROS."""
+
+    @staticmethod
+    def ridge(rows, x):
+        middle = [r.toe_y for r in rows if abs(r.x-x) <= .24]
+        if not middle:
+            return float('inf')
+        return median(r.toe_y for r in rows) - median(middle)
+
+    @staticmethod
+    def adjustment(rows, separation, x, center):
+        # Avoid a sharp ridge under one corner of the cutting edge, especially
+        # on a recut. Do not allow an unsupported shoulder to win on symmetry.
+        if GravelFace.ridge(rows, x) > .22:
+            return -float('inf')
+        toe = median(r.toe_y for r in rows)
+        slope = median(r.slope for r in rows)
+        uneven = max(abs(r.toe_y-toe) for r in rows)
+        shoulder = min(r.height for r in rows)
+        penalty = max(0., uneven-.15) + .35*max(0., .62-shoulder)
+        if slope < .74:
+            # Leave a full wheel track clear of the preceding cut.
+            return -penalty - .60*max(0., 2.55-separation)
+        return .22*min(1., abs(x-center)/2.5) - penalty
+
+    @staticmethod
+    def target(rows, gate, center, toe_y, run, tick):
+        # The outermost returns include the edge of the heap. Use the
+        # median of well-separated secants through the interior for yaw.
+        core = [r for r in rows if abs(r.x-gate) <= .86]
+        slopes = [(b.toe_y-a.toe_y)/(b.x-a.x) for a in core for b in core
+                  if b.x-a.x >= .60]
+        if not slopes or run <= 0. or GravelFace.ridge(rows, gate) > .22:
+            raise RuntimeError('Unsupported gravel face normal')
+        normal = max(-.006, min(.006, atan(median(slopes))))
+        slope = median(r.slope for r in core)
+        # The measured tooth centre is 50 mm to the left of the chassis axis.
+        offset = .05
+        x = max(center-2.59, min(center+2.59, gate-offset-run*tan(normal)))
+        yaw = pi/2+atan((gate-offset-x)/run)
+        curl = max(-.0355, min(-.032, -.035 + .010*(slope-.66)))
+        return Entry(x, toe_y, yaw, curl, slope, tick, offset)
+
+
 class EntryPlanner:
     """Choose a return gate from the post-cut survey, then refit at the gate."""
 
-    def __init__(self):
+    def __init__(self, geometry=None):
+        self.geometry = geometry or {}
         self.surveys = {}
         self.tracks = {}
 
@@ -77,7 +125,10 @@ class EntryPlanner:
             # On steep recuts prefer a shoulder with one side clear of the disturbed central apron.
             if median(r.slope for r in band) >= .74:
                 score += .32*min(1., abs(x-center)/2.5)
-            scores.append((score, x))
+            if source in self.geometry:
+                score += self.geometry[source].adjustment(band, separation, x, center)
+            if isfinite(score):
+                scores.append((score, x))
         if not scores:
             raise RuntimeError('No supported entry across bucket width for '+source)
         return max(scores)[1]
@@ -97,6 +148,8 @@ class EntryPlanner:
         toe = median(r.toe_y for r in rows)
         if not isfinite(toe_y) or abs(toe_y-toe) > .42:
             raise RuntimeError('Pile face and blade ranges disagree')
+        if source in self.geometry:
+            return self.geometry[source].target(rows, gate, center, toe_y, toe_y-m.y, m.tick)
         # Normal to the local toe in plan view. Project to the reachable
         # steering cone from this gate and keep the blade off the side wall.
         mean_x = sum(r.x for r in rows)/len(rows)

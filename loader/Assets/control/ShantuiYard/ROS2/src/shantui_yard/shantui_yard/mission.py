@@ -9,18 +9,21 @@ from shantui_planning.transit import PARK, transit
 from shantui_planning.local import LocalPlanner
 from shantui_scoop import Scoop, CARRY, Coordination, admittance, move
 from shantui_perception import estimate_kg, toe_range
-from shantui_planning.entry import EntryPlanner
+from shantui_planning.entry import EntryPlanner, GravelFace
+from shantui_scoop.gravel import GravelControl
 
 
 class Mission:
     def __init__(self, tracker=None, route=plan, scoop=None, indoor=False, local=None,
-                 coordination=None, fill_law=None, steps=None, transfer=transit, entry_planner=None):
+                 coordination=None, fill_law=None, steps=None, transfer=transit, entry_planner=None,
+                 bite_controls=None):
         if steps is not None and (not indoor or not steps):
             raise ValueError("Dispatch requires validated indoor steps")
         self.transfer = transfer
         self.park_rest = Standstill(50)
         self.steps = steps
-        self.planner = entry_planner or EntryPlanner()
+        self.planner = entry_planner or EntryPlanner({'S01': GravelFace()})
+        self.bite_controls = {'stone': GravelControl} if bite_controls is None else bite_controls
         self.entry = None
         self.capacity_stop = False
         self.indoor = indoor
@@ -298,7 +301,11 @@ class Mission:
                 toe = m.y + (m.reach + toe_range(m.scan))*sin(m.yaw)
                 self.entry = self.planner.refine(m, source, self.lanes[self.cycle-1],
                                                  -12.3 if source == 'S01' else 0., toe)
-                self.fill.set_entry(self.entry.curl, self.entry.slope)
+                factory = self.bite_controls.get(self.steps[self.cycle-1]['material'])
+                if factory is None:
+                    self.fill.set_entry(self.entry.curl, self.entry.slope)
+                else:
+                    self.fill.set_entry(self.entry.curl, self.entry.slope, factory(self.entry.slope))
             if self.steps and self.fill.stage == 'Approach' and m.tick % 20 == 0:
                 self.planner.monitor(m, self.steps[self.cycle-1]['source'], self.entry)
             v, w, self.lift, self.curl = self.fill.step(m)

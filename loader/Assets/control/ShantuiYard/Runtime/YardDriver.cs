@@ -107,7 +107,7 @@ namespace ShantuiYard
                 Directory.CreateDirectory(Path.GetDirectoryName(Output));
                 csv=new StreamWriter(Output+".csv"){ AutoFlush=true };
                 csv.WriteLine("tick,cycle,stage,x,y,yaw,gamma,speed,cmd,rate,lift,curl,lip_x,lip_y,lip_z,heel_y,left_n,right_n,slip,advance,estimate_kg,bucket_kg,scale_kg,raw_kg,inside_kg,free_m,delta_kg,delivered,solves,error_m,ref_x,ref_y,hits,split,carried_kg"+(Rig?Extra:"")+
-                    (Dual?",source,receiver,h03_kg,h04_kg,h03_inside,h04_inside,toe_x,toe_y,start_x,start_y,start_yaw,park_x,park_y,park_yaw,entry_x,entry_y,entry_yaw,entry_curl,face_slope,face_tick,capacity_stop,requested":""));
+                    (Dual?",source,receiver,h03_kg,h04_kg,h03_inside,h04_inside,toe_x,toe_y,start_x,start_y,start_yaw,park_x,park_y,park_yaw,entry_x,entry_y,entry_yaw,entry_curl,face_slope,face_tick,capacity_stop,requested,curl_n,wheel_speed":""));
                 var p=new ProcessStartInfo("/bin/bash",Dual?"sim.sh dispatch":Rig?"sim.sh indoor":"sim.sh"){
                     WorkingDirectory=Path.Combine(Application.dataPath,"control/ShantuiYard/ROS2"),
                     UseShellExecute=false,RedirectStandardInput=true,RedirectStandardOutput=true,
@@ -204,10 +204,12 @@ namespace ShantuiYard
                 last=c;
                 float bucket=(float)Shovel.Native.getInnerSoilMass();
                 if(change) Debug.Log(FormattableString.Invariant($"Haul {Tick*.01:F2}s #{c.cycle} {c.stage} ({s.x:F2},{s.y:F2},{s.yaw:F3}) bucket={bucket:F1} {receiver}={scale.Kg:F1} grains={scale.InsideKg:F1} {c.reason}"));
-                if(Tick%5==0 || change || (Rig && (c.marker!=priorTag || c.toe_m!=priorToe || c.face_m!=priorFace))) {
+                // Retain every actuator and tyre sample during contact for the independent audit.
+                bool digging=Dual && (c.stage=="Probe" || c.stage=="Cut" || c.stage=="Fill" || c.stage=="Breakout");
+                if(digging || Tick%5==0 || change || (Rig && (c.marker!=priorTag || c.toe_m!=priorToe || c.face_m!=priorFace))) {
                     float carried=(c.stage=="Weigh"||c.stage=="Verify")?Carried(edge):-1;
                     csv.WriteLine(FormattableString.Invariant($"{Tick},{c.cycle},{c.stage},{s.x:F5},{s.y:F5},{s.yaw:F5},{s.gamma:F5},{m.Speed:F4},{c.speed:F4},{c.rate:F4},{m.Lift:F5},{m.Curl:F5},{edge.x:F4},{edge.y:F4},{edge.z:F4},{m.HeelHeight:F4},{m.LeftN:F1},{m.RightN:F1},{c.slip:F4},{c.advance:F4},{c.estimate:F2},{bucket:F2},{scale.Kg:F2},{scale.RawKg:F2},{scale.InsideKg:F2},{scale.FreeHeight:F4},{c.hopper_gain:F2},{c.delivered},{c.solves},{c.error:F5},{c.ref_x:F4},{c.ref_y:F4},{Hits},{m.LiftSplit:F6},{carried:F2}")+(Rig?c.Log()+c.Avoidance()+Rig.AuditTraffic():"")+
-                        (Dual ? FormattableString.Invariant($",{panel.Current(Cycle).source},{receiver},{Hopper.Kg:F3},{Dual.RockHopper.Kg:F3},{Hopper.InsideKg:F3},{Dual.RockHopper.InsideKg:F3},{c.toe_x:F3},{c.toe_y:F3},{panel.StartPose},-10,-12.8,0")+c.Entry(panel.Count) : ""));
+                        (Dual ? FormattableString.Invariant($",{panel.Current(Cycle).source},{receiver},{Hopper.Kg:F3},{Dual.RockHopper.Kg:F3},{Hopper.InsideKg:F3},{Dual.RockHopper.InsideKg:F3},{c.toe_x:F3},{c.toe_y:F3},{panel.StartPose},-10,-12.8,0")+c.Entry(panel.Count)+FormattableString.Invariant($",{m.CurlN:F1},{m.WheelSpeed:F5}") : ""));
                 }
                 bool collision=Hits>0 || (Rig && Rig.TrafficHits>0);
                 if(c.hold || c.done || collision || EmergencyStop) {

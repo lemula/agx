@@ -1,4 +1,4 @@
-"""One 100 Hz dry-sand bite, from blade lowering to stationary weighing."""
+"""One 100 Hz loading cycle, from blade lowering to stationary weighing."""
 from collections import deque
 from math import isfinite
 from statistics import median
@@ -47,7 +47,7 @@ class Scoop:
         self.lift, self.curl = lift, curl
         self.stage, self.done = 'Lower', False
         self.follow_grade = False
-        self.entry_curl = None
+        self.entry_curl = self.control = None
         self.recut = False
         self.elapsed = self.ticks = self.dwell = self.overload = self.stall = 0
         self.advance = self.estimate = self.slip = self.force = self.resistance = 0.
@@ -111,12 +111,14 @@ class Scoop:
                 self.position - self.progress_at < .025) else 0
             self.progress_time, self.progress_at = self.elapsed, self.position
         if self.stall > 125:
-            raise RuntimeError("Stalled in sand")
+            raise RuntimeError("Stalled during loading")
         if hasattr(self.law, 'observe'):
             self.law.observe(m, self)
         engage, feed, lift, curl = self.law(self.advance, self.resistance, self.slip,
                                             self.stall > 0, self.stage == 'Fill')
-        if self.recut and self.law is admittance:
+        if self.control:
+            engage, feed, lift, curl = self.control.limit(self.advance, (engage, feed, lift, curl))
+        elif self.recut and self.law is admittance:
             # A steep recessed face engages the wheels later in the bite.
             # Relieve horizontal thrust before the tyres reach the old toe.
             engage |= self.advance >= .12
@@ -141,10 +143,10 @@ class Scoop:
                 return 0.
         return clip(feed, 0., .62 if self.recut else .45)
 
-    def set_entry(self, stroke, slope=.66):
+    def set_entry(self, stroke, slope=.66, control=None):
         if self.stage != 'Scan' or not -.0365 <= stroke <= -.032:
             raise RuntimeError('Invalid tilt stroke for pile entry')
-        self.entry_curl = stroke
+        self.entry_curl, self.control = stroke, control
         self.recut = slope >= .74
 
     def _clearance(self, m, gap):
@@ -159,6 +161,8 @@ class Scoop:
         if self.done:
             return (0., 0., *CARRY)
         self._observe(m)
+        if self.control and self.stage in ('Probe', 'Cut', 'Fill'):
+            self.control.observe(m, self.slip)
         v, w = 0., clip(-2. * m.gamma, -.08, .08)
         if self.stage == 'Lower':
             self._axes(m, CUT)
@@ -193,13 +197,13 @@ class Scoop:
                 self._clearance(m, gap)
             v, w = self._track(m, gap, .83, .7, .41)
             if self.recut and gap < 1.1:
-                v = max(v, .62)
+                v = max(v, self.control.probe_speed if self.control else .62)
             if gap < .78:
                 self._change('Probe')
         elif self.stage == 'Probe':
             if self.follow_grade:
                 self._clearance(m, self.toe-self.lip)
-            v = .62 if self.recut else .41
+            v = self.control.probe(self.lip-self.toe) if self.control else (.62 if self.recut else .41)
             # A wheel crossing spilled grains can produce an early load spike.
             # Require both the lidar toe band and sustained contact, with
             # a separate stop for large resistance before the expected face.
@@ -210,6 +214,8 @@ class Scoop:
             if self._stable(at_face and (self.force > self.tare + 4400. or self.slip > .2), 8):
                 if abs(self.lip - self.toe) > .82:
                     raise RuntimeError("Contact outside scanned face")
+                if self.control:
+                    self.control.contact(self.lip-self.toe)
                 self.contact_lip, self.contact_rear = self.lip, self.position
                 self.progress_time, self.progress_at = self.elapsed, self.position
                 self._change('Cut')
