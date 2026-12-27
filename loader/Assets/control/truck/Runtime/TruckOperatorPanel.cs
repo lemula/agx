@@ -15,6 +15,10 @@ namespace TruckControl
         public long OperatorSequence;
         public bool OperatorPaused;
         TruckUnityBridge bridge;
+        Camera viewCamera;
+        Pose originalView;
+        int view;
+        static readonly string[] Views = { "原视角", "跟随 1 号车", "跟随 2 号车" };
 
         void Awake(){bridge=GetComponent<TruckUnityBridge>();}
 
@@ -42,11 +46,45 @@ namespace TruckControl
 
         public void SetPaused(bool paused){OperatorPaused=paused;OperatorSequence++;}
 
+        void SetView(int index)
+        {
+            if (index == view) return;
+            if (index == 0) {
+                if (viewCamera) viewCamera.transform.SetPositionAndRotation(originalView.position, originalView.rotation);
+                viewCamera = null;
+            }
+            else if (!viewCamera) {
+                viewCamera = Camera.allCameras.Where(c => c.targetDisplay == 0 && !c.targetTexture)
+                    .OrderByDescending(c => c.depth).FirstOrDefault();
+                if (!viewCamera) return;
+                originalView = new Pose(viewCamera.transform.position, viewCamera.transform.rotation);
+            }
+            view = index;
+        }
+
+        void OnDisable() => SetView(0);
+
+        void LateUpdate()
+        {
+            if (view == 0 || !viewCamera) return;
+            var truck = bridge.Vehicles[view - 1];
+            var target = truck.RearAxle.position + truck.Forward * .18f + Vector3.up * .18f;
+            var eye = target + new Vector3(1.25f, 2.15f, -1.25f);
+            // Map coordinates are (Unity z, -Unity x). Stay inside the walls.
+            var bounds = bridge.MapBounds;
+            eye.x = Mathf.Clamp(eye.x, (float)-bounds[3] + .1f, (float)-bounds[1] - .1f);
+            eye.z = Mathf.Clamp(eye.z, (float)bounds[0] + .1f, (float)bounds[2] - .1f);
+            viewCamera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(target - eye));
+        }
+
         void OnGUI()
         {
             if(Application.isBatchMode || !ShowPanel || bridge == null || bridge.Vehicles == null)return;
-            GUILayout.BeginArea(new Rect(10,10,380,500),GUI.skin.box);
-            GUILayout.Label("卡车控制 / "+bridge.NetworkStatus);
+            GUILayout.BeginArea(new Rect(10,10,Mathf.Min(286, Screen.width-20),Screen.height-20));
+            GUILayout.BeginVertical(GUI.skin.box);
+            GUILayout.Label(string.IsNullOrEmpty(bridge.DemoStatus) ? "卡车控制 / "+bridge.NetworkStatus : bridge.DemoStatus);
+            if (bridge.Vehicles.Length == 2 && bridge.MapBounds?.Length == 4)
+                SetView(GUILayout.Toolbar(view, Views));
             GUILayout.Label("物料："+(bridge.MaterialProfile=="dry_loose_zero_cohesion"?"干燥散料":"场景原物料"));
             if(GUILayout.Button(OperatorPaused?"恢复任务":"暂停任务"))SetPaused(!OperatorPaused);
             if(bridge.Vehicles.Any(v=>!string.IsNullOrEmpty(v.MissionFault)) && GUILayout.Button("确认故障已处理并恢复"))SetPaused(false);
@@ -66,6 +104,7 @@ namespace TruckControl
                     if(GUILayout.Button(v.VehicleId+" 确认本轮装载完成"))ConfirmLoaded(v.VehicleId);
                 }
             }
+            GUILayout.EndVertical();
             GUILayout.EndArea();
         }
 

@@ -21,6 +21,8 @@ namespace TruckControl
         public GameObject[] Equipment;
         public double[] MapBounds = { -16.15, -4.68, 2.35, 1.72 };
         public bool ManualStepping, ValidationFixtureEnabled;
+        [Tooltip("Start the local ROS 2 dry-material demo on Play when no external gateway connects.")]
+        public bool AutoStartDemo = true;
         public string MaterialProfile = "scene_original";
         public double FixtureAddedMass, FixtureClearedMass;
         public int StepsPerCommand = 5;
@@ -47,6 +49,8 @@ namespace TruckControl
         AGXUnity.Collide.Box[] staticBoxes;
         Renderer[] rampRenderers;
         TruckOperatorPanel operatorPanel;
+        readonly TruckDemoLauncher launcher = new TruckDemoLauncher();
+        public string DemoStatus => launcher.Status;
 
         void Start()
         {
@@ -65,7 +69,6 @@ namespace TruckControl
             var ramp = GameObject.Find("AccessRamp");
             rampRenderers = ramp == null ? new Renderer[0] : ramp.GetComponentsInChildren<Renderer>();
             simulation.StepCallbacks.PostStepForward += AfterStep;
-            simulation.ContactCallbacks.OnContact(OnContact);
             running = true;
             try {
                 listener = new TcpListener(IPAddress.Loopback, Port);
@@ -145,6 +148,7 @@ namespace TruckControl
         {
             if (simulation == null || !running) return;
             PumpNetwork();
+            launcher.Update(this, client != null);
             while (incoming.Count>0) {
                 string json=incoming.Dequeue();
                 CommandFrame packet;
@@ -176,6 +180,7 @@ namespace TruckControl
 
         void AfterStep()
         {
+            CheckVehicleContacts();
             if (!ManualStepping && simulation.Native.getTimeStamp() - lastPublished >= 0.019)
                 Publish();
         }
@@ -227,16 +232,42 @@ namespace TruckControl
             return new Obstacle { id=id, xmin=b.min.z, xmax=b.max.z, ymin=-b.max.x, ymax=-b.min.x };
         }
 
-        bool OnContact(ref ContactData data)
+        // The terrain solver can rebuild contacts during a step. Only inspect the
+        // current space after solving, never a cached pre-solve geometry pointer.
+        void CheckVehicleContacts()
         {
-            var a = data.Component1 != null ? data.Component1.GetComponentInParent<TruckVehicleAdapter>() : null;
-            var b = data.Component2 != null ? data.Component2.GetComponentInParent<TruckVehicleAdapter>() : null;
+            var contacts = simulation.Native.getSpace().getGeometryContacts();
+            var map = simulation.ContactCallbacks;
+            for (int i = 0; i < contacts.Count; ++i) {
+                var contact = contacts[i];
+                if (contact.isEnabled()) {
+                    var first = contact.geometry(0);
+                    var second = contact.geometry(1);
+                    var a = map.GetComponent(first);
+                    var b = map.GetComponent(second);
+                    first?.ReturnToPool();
+                    second?.ReturnToPool();
+                    CheckPair(a, b);
+                }
+                contact.ReturnToPool();
+            }
+        }
+
+        void CheckPair(Component first, Component second)
+        {
+            var a = first != null ? first.GetComponentInParent<TruckVehicleAdapter>() : null;
+            var b = second != null ? second.GetComponentInParent<TruckVehicleAdapter>() : null;
             if (a != null) a.ContactObserved = true;
             if (b != null) b.ContactObserved = true;
-            if (a == b) return false;
-            if (a != null && IsObstacle(data.Component2, b)) a.ObstacleContacts++;
-            if (b != null && IsObstacle(data.Component1, a)) b.ObstacleContacts++;
-            return false;
+            if (a == b) return;
+            if (a != null && IsObstacle(second, b)) RecordContact(a, first, second);
+            if (b != null && IsObstacle(first, a)) RecordContact(b, second, first);
+        }
+
+        static void RecordContact(TruckVehicleAdapter vehicle, Component part, Component other)
+        {
+            if (++vehicle.ObstacleContacts != 1) return;
+            Debug.LogWarning($"[TruckContact] {vehicle.VehicleId}/{part.name} hit {other.transform.root.name}/{other.name}", vehicle);
         }
 
         bool IsObstacle(Component other, TruckVehicleAdapter truck)
@@ -310,12 +341,13 @@ namespace TruckControl
             }
         }
 
+        void OnDisable() => launcher.Dispose();
+
         void OnDestroy()
         {
             running = false;
             if (simulation != null) {
                 simulation.StepCallbacks.PostStepForward -= AfterStep;
-                simulation.ContactCallbacks.Remove(OnContact);
             }
             Disconnect();
             if (listener != null) listener.Stop();

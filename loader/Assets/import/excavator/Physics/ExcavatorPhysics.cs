@@ -24,10 +24,11 @@ namespace ExcavatorModel
 
         [Tooltip("Enable in a dedicated scene. Hold Left Alt while pressing the controls.")]
         public bool KeyboardInput;
-        [Tooltip("Enable track drive for isolated commissioning. Keep off while working on the cooperative platform.")]
+        [Tooltip("Set before Play for isolated travel tests. Keep off while working on the cooperative platform.")]
         public bool EnableTravel;
 
         private Simulation simulation;
+        private bool travelActive;
         private Vector2 trackSpeed;
         private float swingSpeed;
         private Vector3 oilSpeed;
@@ -48,13 +49,22 @@ namespace ExcavatorModel
         protected override bool Initialize()
         {
             simulation = Simulation.Instance.GetInitialized<Simulation>();
-            ApplyMountMode();
+            travelActive = EnableTravel;
+            Undercarriage.MotionControl = travelActive ? agx.RigidBody.MotionControl.DYNAMICS : agx.RigidBody.MotionControl.STATIC;
             foreach (var constraint in new[] { LeftDrive, RightDrive, Swing, Boom, Stick, Bucket })
                 if (!constraint || !constraint.GetInitialized<Constraint>())
                     return false;
             if (!LeftTrack.GetInitialized<Track>() || !RightTrack.GetInitialized<Track>() ||
                 !Shovel.GetInitialized<DeformableTerrainShovel>())
                 return false;
+
+            // The chassis mount does not constrain AGX's independent track shoes.
+            // Keep their collision geometry in place for platform work.
+            if (!travelActive) {
+                foreach (var track in new[] { LeftTrack, RightTrack })
+                    foreach (var node in track.Native.nodes())
+                        node.getRigidBody().setMotionControl(agx.RigidBody.MotionControl.STATIC);
+            }
 
             foreach (var material in Contacts)
                 if (material)
@@ -98,20 +108,12 @@ namespace ExcavatorModel
         {
             if (!isActiveAndEnabled)
                 return;
-            ApplyMountMode();
-            RampDrive(LeftDrive, EnableTravel ? -trackSpeed.x * 2f : 0f);
-            RampDrive(RightDrive, EnableTravel ? -trackSpeed.y * 2f : 0f);
+            RampDrive(LeftDrive, travelActive ? -trackSpeed.x * 2f : 0f);
+            RampDrive(RightDrive, travelActive ? -trackSpeed.y * 2f : 0f);
             WriteSpeed(Swing, swingSpeed * 0.27f);
             WriteSpeed(Boom, oilSpeed.x * 0.035f);
             WriteSpeed(Stick, oilSpeed.y * 0.035f);
             WriteSpeed(Bucket, oilSpeed.z * 0.035f);
-        }
-
-        private void ApplyMountMode()
-        {
-            var mode = EnableTravel ? agx.RigidBody.MotionControl.DYNAMICS : agx.RigidBody.MotionControl.STATIC;
-            if (Undercarriage.MotionControl != mode)
-                Undercarriage.MotionControl = mode;
         }
 
         private void RampDrive(Constraint constraint, float target)

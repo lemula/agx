@@ -57,7 +57,7 @@ namespace TruckControl.Editor
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.Refresh();
-            Debug.Log("Dry loose material automatic demo configured. Start ROS with fixture:=true, then enter Play Mode.");
+            Debug.Log("Dry loose material demo configured. Press Play to use Auto Start Demo, or connect your own ROS 2 gateway first.");
         }
 
         public static void RepairSceneAssets()

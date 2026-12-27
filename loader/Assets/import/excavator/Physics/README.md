@@ -8,9 +8,9 @@
 
 ## 使用
 
-在 `Excavator.unity` 中进入 Play。正式场景按平台作业配置，底盘固定。控制脚本 `ExcavatorPhysics.SetCommand(left, right, swing, boom, stick, bucket)` 接收 −1 到 1 的指令。
+在 `Excavator.unity` 中进入 Play。正式场景按平台作业配置，底盘及两侧各 52 节履带在初始化时固定，履带保留碰撞几何，避免独立履带节脱位撞到相邻卡车。回转和工作装置仍由液压与关节控制。控制脚本 `ExcavatorPhysics.SetCommand(left, right, swing, boom, stick, bucket)` 接收 −1 到 1 的指令。
 
-手动查看机械臂动作时，在挖掘机根对象的 `Excavator Physics` 组件勾选 `Keyboard Input`。Game 视图获得焦点后，按住左 Alt，使用 E/Q 回转、R/F 动臂、T/G 斗杆、Y/H 铲斗。松键停住执行器。独立场地中可开启 `Enable Travel` 测试 W/S 行走和 A/D 差速转向。原型在反复换向时仍有滑移及跑偏，协同场景采用固定底盘模式。
+手动查看机械臂动作时，在挖掘机根对象的 `Excavator Physics` 组件勾选 `Keyboard Input`。Game 视图获得焦点后，按住左 Alt，使用 E/Q 回转、R/F 动臂、T/G 斗杆、Y/H 铲斗。松键停住执行器。`Enable Travel` 在进入 Play 时读取，仅供独立场地测试 W/S 行走和 A/D 差速转向。动态履带仍有滑移、跑偏及脱位风险，协同场景应保持此项关闭。
 
 ## 验证
 

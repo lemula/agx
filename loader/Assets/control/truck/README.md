@@ -25,6 +25,18 @@
 
 ## 2. 构建与启动
 
+### 在 Unity 中直接播放
+
+本机已构建 ROS 2 工作区时，在 Linux Unity 编辑器中打开 `Assets/Scenes/Excavator.unity` 或 `Assets/Scenes/Excavator_Recovered.unity`，点击 **Play**，在 **Game** 视图查看卡车控制面板。默认等待外部网关 1.5 秒。未连接时，编辑器自动启动本地 ROS 2 控制器并循环运行。两辆车由干料夹具装载，依次占用运输通道，另一辆车会在装载位等待。挖掘机和装载机不参与自动装料。
+
+原相机只看到装载区。点击面板中的 **跟随 1 号车** 或 **跟随 2 号车** 观察途中和卸料动作，点击 **原视角** 返回。切换只影响播放时的相机。
+
+点击 **Stop** 会关闭本次演示自动启动的进程。外部启动的网关优先，退出播放不会关闭它。本机演示期间修改的脚本在退出播放后重新加载，避免 AGX 原生物理对象失效。输出目录显示在 Console 中，默认在 `/tmp/truck-demo-<会话号>/`。
+
+如需自行启动 ROS 2，可取消 `Truck Autonomous Control → Truck Unity Bridge → Auto Start Demo`，或先启动下方命令再播放。人工握手、关闭干料夹具、锁步验证及批处理均不会自动启动 ROS 2。若面板提示启动失败，先检查工作区是否已构建，再查看本次输出目录的 `launch.log`。
+
+### 首次构建和手动启动
+
 前提：ROS 2 Jazzy、`colcon`、系统 Python 3、NumPy、SciPy 和 PyYAML。Nav2/行为树依赖在 `ROS2/.deps` 下提供本地前缀，运行不需要管理员权限。迁移到新机器时可执行 `bash ROS2/install_local_dependencies.sh` 下载并解压依赖；已使用的依赖版本记录在 `ROS2/dependency-lock.json`。
 
 ```bash
