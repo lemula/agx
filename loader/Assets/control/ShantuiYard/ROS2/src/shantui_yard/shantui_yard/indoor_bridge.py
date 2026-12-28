@@ -22,6 +22,9 @@ def unpack(packet):
     for name in ('wheel_speed','gamma','lift','curl','split','left_n','right_n',
                  'curl_n','lip_height','heel_height','reach','hopper_kg'):
         setattr(m, name, float(packet[name]))
+    if 'scales_ready' in packet:
+        m.scales_ready = packet['scales_ready']
+        m.h03_kg, m.h04_kg = float(packet['h03_kg']), float(packet['h04_kg'])
     m.stamp.sec, part = divmod(t, 100)
     m.stamp.nanosec = part*10_000_000
     gyro = Imu()
@@ -75,8 +78,23 @@ def main():
         steps, prior, _, _ = preflight(raw, os.environ.pop('YARD_START_POSE'))
     fusion = Fusion(ns, steps=steps, prior=prior)
     ctrl = Controller(ns, simulation=True, indoor=True, steps=steps)
+    nodes = [driver, fusion, ctrl]
+    server = advisor = log = None
+    mode = os.getenv('YARD_AGENT', 'off') if steps else 'off'
+    if mode != 'off':
+        if mode not in ('codex', 'rules'):
+            raise ValueError('Unknown agent mode')
+        from shantui_agent.contract import decode
+        from shantui_agent.decision import validated_flexible
+        from shantui_agent.runtime import Advisor
+        from .skill_server import Journal, SkillServer
+        flexible = validated_flexible(decode(raw)['instruction'])
+        log = Journal(os.environ['YARD_OUTPUT']+'.agent.jsonl')
+        server = SkillServer(ctrl, flexible, log)
+        advisor = Advisor(ns, mode)
+        nodes.append(advisor)
     executor = SingleThreadedExecutor()
-    for node in (driver,fusion,ctrl):
+    for node in nodes:
         executor.add_node(node)
     replies = []
     tx = {name:driver.create_publisher(msg,name,1) for name,msg in CHANNELS.items()}
@@ -92,12 +110,16 @@ def main():
     try:
         wait(lambda: rx.get_publisher_count() and fusion.state.get_subscription_count() and
              all(pub.get_subscription_count() for pub in tx.values()),5.)
+        if advisor:
+            wait(advisor.ready, 5.)
         fields = [k for k in YardCommand.get_fields_and_field_types() if k != 'stamp']
         print('ready', flush=True)
         stage = 'Prepare' if steps else 'Start'
         for raw in sys.stdin:
             packet = json.loads(raw)
             try:
+                if log:
+                    log.check()
                 m, frames = unpack(packet)
                 for k, msg in frames.items():
                     tx[k].publish(msg)
@@ -118,14 +140,21 @@ def main():
             stage = cmd.stage
             result = {k:getattr(cmd,k) for k in fields}
             result.update(fusion.diagnostics())
+            if server:
+                if cmd.done and not server.session.terminal:
+                    server.session.observe(YardState(tick=cmd.tick))
+                    server.session.feedback(cmd)
+                result.update(server.hud())
             print(json.dumps(result, allow_nan=False), flush=True)
             if cmd.done:
                 break
     finally:
         executor.shutdown()
-        for node in (driver, fusion, ctrl):
+        for node in nodes:
             node.destroy_node()
         rclpy.shutdown()
+        if log:
+            log.close()
 
 
 if __name__ == '__main__':

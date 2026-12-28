@@ -1,4 +1,4 @@
-"""Non-actuating Codex dispatch. Only map options and the instruction enter the prompt."""
+"""Non-actuating task preview and a restricted, schema-bound Codex transport."""
 import json
 import os
 from pathlib import Path
@@ -54,6 +54,14 @@ def prompt(instruction):
 
 def request(instruction):
     check_instruction(instruction)
+    reply = query(prompt(instruction), schema(), timeout=150)
+    if type(reply) is not dict or "groups" not in reply:
+        raise ValueError("模型应仅提供工位、斗数与作业顺序")
+    return compile_choices(instruction, reply)
+
+
+def query(message, response_schema, *, timeout):
+    """Run one isolated request. Callers must validate the decoded result."""
     executable = shutil.which("codex")
     if not executable:
         raise RuntimeError("Codex CLI is not installed or missing from PATH")
@@ -64,7 +72,7 @@ def request(instruction):
     with tempfile.TemporaryDirectory(prefix="yard-plan-", dir="/tmp") as workspace:
         schema_path = Path(workspace, "schema.json")
         result = Path(workspace, "reply.json")
-        schema_path.write_text(json.dumps(schema()), encoding="utf-8")
+        schema_path.write_text(json.dumps(response_schema), encoding="utf-8")
         args = [executable, "exec", "--ignore-user-config", "--ephemeral",
                 "--skip-git-repo-check", "--sandbox", "read-only", "--cd", workspace,
                 "-c", 'approval_policy="never"', "-c", 'web_search="disabled"',
@@ -75,8 +83,8 @@ def request(instruction):
                         "multi_agent", "hooks", "browser_use", "computer_use", "image_generation",
                         "code_mode_host", "memories"):
             args.extend(["--disable", feature])
-        run = subprocess.run([*args, "-"], cwd=workspace, env=env, input=prompt(instruction),
-                             encoding="utf-8", capture_output=True, timeout=150, check=False)
+        run = subprocess.run([*args, "-"], cwd=workspace, env=env, input=message,
+                             encoding="utf-8", capture_output=True, timeout=timeout, check=False)
         if run.returncode or not result.is_file():
             raise RuntimeError("Codex did not return a plan. Check CLI login and connectivity")
         # The caller cannot enable tools through the instruction. Also reject
@@ -86,7 +94,4 @@ def request(instruction):
             if ("item" in event and event["item"].get("type") not in ("agent_message", "reasoning")):
                 raise RuntimeError("Unexpected tool event in planning session")
         with result.open(encoding="utf-8") as stream:
-            reply = decode(stream.read(MAX_PLAN_BYTES + 1))
-        if type(reply) is not dict or "groups" not in reply:
-            raise ValueError("模型应仅提供工位、斗数与作业顺序")
-        return compile_choices(instruction, reply)
+            return decode(stream.read(MAX_PLAN_BYTES + 1))

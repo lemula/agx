@@ -6,6 +6,7 @@
 
 | 可直接输入的指令 | 操作顺序 |
 |---|---|
+| 碎石和干砂各两斗，顺序不限 | 开启闭环后保留首舱，允许按实收与仓重调整后续顺序 |
 | 先碎石后干砂，各五斗，交替执行 | S01 → H04 和 S02 → H03 逐斗交替，任一当前仓满则停装返场 |
 | 碎石铲8斗 | 持续从 S01 向 H04 送料，按仓重和净空决定是否继续 |
 | 干砂铲8斗 | 持续从 S02 向 H03 送料，满仓提前返场 |
@@ -65,12 +66,12 @@ YARD_START_POSE="4,-15.5,0.4537856" /usr/bin/python3 -B -m shantui_yard.prefligh
 
 ## 2. 从模型选择到实测坐标
 
-借鉴 [RPent 的规划、工具执行与环境反馈分层](https://rpent.readthedocs.io/en/latest/rst_source/development/architecture.html)，实现为独立的 ROS 2 包和本地接口，无需部署 RPent 服务。上层只在发车前请求一次模型，运行中使用实时观测闭环更新。
+借鉴 [RPent 的规划、工具执行与环境反馈分层](https://rpent.readthedocs.io/en/latest/rst_source/development/architecture.html)，实现为独立的 ROS 2 包和本地接口，无需部署 RPent 服务。发车前请求模型生成预览。默认开启[大模型闭环](AGENT.md)，明确允许自由排序时，后续各斗可再次调用模型。固定任务、单候选和返场由控制器限定。关闭闭环后按原预览执行。
 
 | 模块 | 输入 | 本轮职责 |
 |---|---|---|
 | [DispatchPanel](../Runtime/DispatchPanel.cs) | 中文指令或本地计划文件 | 异步预览、合法性初检和人工发车确认。将原始预览快照交给桥，避免文件被替换 |
-| [shantui_agent](src/shantui_agent/shantui_agent) | 指令与最小工位表 | Codex 输出 `groups` 内的 `source, hopper, loads` 和交替标志 `alternate`。只读临时目录、禁用 shell 与联网搜索等工具、无项目文件、无相机帧和运行日志。超时 150 秒 |
+| [shantui_agent](src/shantui_agent/shantui_agent) | 指令与最小工位表 | Codex 输出 `groups` 内的 `source, hopper, loads` 和交替标志 `alternate`。只读临时目录、禁用 shell 与联网搜索等工具、无项目文件、无相机帧和运行日志。预览超时 150 秒 |
 | [工位校验器](src/shantui_agent/shantui_agent/contract.py) | JSON 候选技能 | 校验物料、数量、顺序、扫描参考位、候选坐标与版本。从本地地图展开扫描位、靠仓位和仓中心。执行前独立复核原始字节对应的字段 |
 | [preflight](src/shantui_yard/shantui_yard/preflight.py) | 计划与起点 | 面板及 ROS 桥分别校验工位和路线。面板显示空车预计路线，控制器在现场重新规划 |
 | [Fusion](src/shantui_yard/shantui_yard/fusion.py) | 激光、IMU、轮速、RGB、当前仓顶视测距 | 从设定的起点先验开始墙面配准。每斗重新读取工位标牌和点云，求五列近场坡脚距离和整面料堆的有效剖面。切仓使旧目标和深度失效，必须采新帧 |
@@ -137,7 +138,7 @@ YARD_START_POSE="4,-15.5,0.4537856" /usr/bin/python3 -B -m shantui_yard.prefligh
 
 ## 3. 复测与结果
 
-在 Unity 工程根目录，交互运行生成 `Library/ShantuiYard/dispatch_run.csv` 和对应 `.plan.json`。独立验收可用以下命令，绘图还需 NumPy 和 Matplotlib。
+在 Unity 工程根目录，交互运行生成 `Library/ShantuiYard/dispatch_run.csv` 和对应 `.plan.json`。**开启闭环时**，使用[闭环验收命令](AGENT.md#离线验收)核对 `.agent.jsonl`、原始预览和实际调序记录。以下命令适用于关闭闭环的固定队列，绘图还需 NumPy 和 Matplotlib。
 
 ```bash
 out=Library/ShantuiYard/dispatch_run

@@ -1,5 +1,6 @@
 """Audit a whole dispatch against the approved plan, including access and parking."""
 import argparse
+from collections import Counter, deque
 import csv
 from itertools import groupby
 import json
@@ -153,9 +154,22 @@ def audit_stop(rows, steps):
     require(trigger['cycle'] == cycle and 1 <= cycle <= len(steps) and cycle in (n,n+1),
             'Invalid capacity stop cycle')
     receiver = steps[cycle-1]['hopper']
-    kg, free = trigger[receiver.lower()+'_kg'], trigger['depth_m']
-    require(trigger['receiver'] == receiver and -25. <= kg <= 4500. and free >= 0. and
-            (kg > RESERVE_LIMIT_KG or free < MIN_FREE_M), 'No capacity evidence at return')
+    require(trigger['receiver'] == receiver, 'Wrong active receiver at capacity stop')
+    free = trigger['depth_m']
+    if 'capacity_id' in trigger:
+        code = trigger['capacity_id']
+        require(code in (3,4) and all(r['capacity_id'] == code for r in rows[index:]),
+                'Missing or changed capacity receiver')
+        target = f'H0{int(code)}'
+        if target != receiver:
+            require(index > 0 and rows[index-1]['stage'] == 'Review' and n == cycle
+                    and any(s['hopper'] == target for s in steps[n:]),
+                    'Stop for an unrelated receiver')
+            receiver, free = target, None  # Only the current depth camera is active.
+    kg = trigger[receiver.lower()+'_kg']
+    require(-25. <= kg <= 4500. and (free is None or free >= 0.) and
+            (kg > RESERVE_LIMIT_KG or (free is not None and free < MIN_FREE_M)),
+            'No capacity evidence at return')
     if cycle == n:
         require(trigger['stage'] == 'ReturnPark', 'Late or premature capacity return')
     else:
@@ -216,6 +230,15 @@ def audit_bite(part, source):
                 curl_error_mm=round(1000*abs(actual['curl']-curl), 3))
 
 
+def audit_review(rows):
+    """The vehicle must remain stopped in its empty carry pose during deliberation."""
+    start = pose(rows[0])
+    require(all(r['cmd'] == r['rate'] == 0. and abs(r['speed']) < .025
+                and abs(r['lift']-.070) < .002 and abs(r['curl']-.095) < .002
+                and error(r, start)[0] < .01 and error(r, start)[1] < .005
+                for r in rows), 'Motion or unsafe posture during Review')
+
+
 def audit_cycle(rows, number, step, count, legacy, terminal='Complete'):
     source, hopper = step['source'], step['hopper']
     require(rows, 'Missing cycle')
@@ -223,6 +246,8 @@ def audit_cycle(rows, number, step, count, legacy, terminal='Complete'):
     if number == 1 and not legacy:
         travel = ['ToBay'] if any(r['stage']=='ToBay' for r in rows) else []
         expected = ['Prepare'] + travel + ['Start'] + expected
+    if not legacy and any(r['stage'] == 'Review' for r in rows):
+        expected.append('Review')
     if number < count:
         expected += ['ExitDock', 'EnterBay']
     else:
@@ -230,12 +255,14 @@ def audit_cycle(rows, number, step, count, legacy, terminal='Complete'):
     groups = [(s, list(g)) for s, g in groupby(rows, key=lambda r: r['stage'])]
     require([s for s, _ in groups] == expected, 'Missing or out-of-order stages')
     part = dict(groups)
+    if 'Review' in part:
+        audit_review(part['Review'])
     # Start increments cycle before Unity changes the active receiver. The two
     # dedicated scale channels remain valid, including the handoff sample.
     active = rows[1:] if number > 1 else rows
     require(all(r['source'] == source and r['receiver'] == hopper for r in active),
             'Station channel disagrees with plan')
-    delivered = ('ExitDock','EnterBay') + HOME
+    delivered = ('Review','ExitDock','EnterBay') + HOME
     require(all(r['delivered'] == number-1 + int(r['stage'] in delivered) for r in rows),
             'Incorrect delivery counter')
 
@@ -328,10 +355,24 @@ def audit_cycle(rows, number, step, count, legacy, terminal='Complete'):
                 other_hopper_peak_change_kg=round(wrong, 3))
 
 
-def audit(trace, plan, *, legacy=False):
+def ordered_steps(approved, order):
+    """Only permute the approved steps. Preserve each bay's survey references."""
+    from shantui_agent.decision import validated_flexible
+    original = [s['source'] for s in approved['steps']]
+    require(Counter(order) == Counter(original), 'Changed material quotas')
+    require(order[0] == original[0], 'Changed the first bay')
+    require(list(order) == original or validated_flexible(approved['instruction']),
+            'Rescheduling was not authorized')
+    queues = {s: deque() for s in BAY_CENTER}
+    for step in approved['steps']:
+        queues[step['source']].append(step)
+    return [queues[s].popleft() for s in order]
+
+
+def audit(trace, plan, *, legacy=False, source_order=None):
     approved = load_plan(plan)
     rows = read_trace(trace)
-    steps = approved['steps']
+    steps = approved['steps'] if source_order is None else ordered_steps(approved, source_order)
     requested = len(steps)
     if legacy:
         require(requested == 4 and not set(ROUTE_FIELDS).intersection(rows[0]),

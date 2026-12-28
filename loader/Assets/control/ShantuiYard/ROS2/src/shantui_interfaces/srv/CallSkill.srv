@@ -1,0 +1,14 @@
+# Submit one bounded goal. No writable coordinates, velocities or actuator fields.
+string HAUL_ONE=HAUL_ONE
+string RETURN_PARK=RETURN_PARK
+string run_id
+uint32 revision
+uint32 decision_id
+uint64 snapshot_tick
+string skill
+string source
+string provider
+---
+# Acknowledges intake. The controller rechecks the job before applying it.
+bool queued
+string reason

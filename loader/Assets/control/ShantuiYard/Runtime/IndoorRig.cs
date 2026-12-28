@@ -223,12 +223,17 @@ namespace ShantuiYard
             } finally { RenderTexture.active=old; }
         }
 
-        [Serializable] sealed class Packet {
+        [Serializable] class Packet {
             public int tick;
             public float wheel_speed,gyro,gamma,lift,curl,split,left_n,right_n,curl_n,
                          lip_height,heel_height,reach,hopper_kg;
             public string laser,cloud,rgb,depth,scale_id;
             public bool stop,enabled=true,valid;
+        }
+
+        [Serializable] sealed class DualPacket : Packet {
+            public float h03_kg,h04_kg;
+            public bool scales_ready;
         }
 
         public string Observe(YardDriver job,ScoopSample m,string stage)
@@ -246,15 +251,20 @@ namespace ShantuiYard
             // Virtual roll/pitch compensation. Only the sensor origin and rays use world transforms.
             Mast.SetPositionAndRotation(rear.position+Vector3.up*3.66f,Quaternion.LookRotation(f,Vector3.up));
             var drive=job.Drive;
-            var p=new Packet {
-                // AGX converts its angular velocity as a vector. Its y component is
-                // positive for +X towards +Z, the map's positive yaw convention.
-                tick=tick, gyro=body.AngularVelocity.y+Jitter()*.1f,
-                wheel_speed=-(drive.Wheels[2].GetCurrentSpeed()+drive.Wheels[3].GetCurrentSpeed())*drive.Radius*.5f,
-                gamma=m.Angle,lift=m.Lift,curl=m.Curl,split=m.LiftSplit,left_n=m.LeftN,right_n=m.RightN,
-                curl_n=m.CurlN,lip_height=m.LipHeight,heel_height=m.HeelHeight,reach=m.LipReach,
-                scale_id=job.ReceiverId,hopper_kg=job.Receiver.Kg,valid=tick<80||job.Receiver.Ready,stop=job.EmergencyStop
-            };
+            // Both load cells are sampled before Observe. Particle counts remain audit-only.
+            Packet p=job.Dual ? new DualPacket {
+                h03_kg=job.Hopper.Kg,h04_kg=job.Dual.RockHopper.Kg,
+                scales_ready=job.Hopper.Ready && job.Dual.RockHopper.Ready
+            } : new Packet();
+            // AGX converts its angular velocity as a vector. Its y component is
+            // positive for +X towards +Z, the map's positive yaw convention.
+            p.tick=tick; p.gyro=body.AngularVelocity.y+Jitter()*.1f;
+            p.wheel_speed=-(drive.Wheels[2].GetCurrentSpeed()+drive.Wheels[3].GetCurrentSpeed())*drive.Radius*.5f;
+            p.gamma=m.Angle; p.lift=m.Lift; p.curl=m.Curl; p.split=m.LiftSplit;
+            p.left_n=m.LeftN; p.right_n=m.RightN; p.curl_n=m.CurlN;
+            p.lip_height=m.LipHeight; p.heel_height=m.HeelHeight; p.reach=m.LipReach;
+            p.scale_id=job.ReceiverId; p.hopper_kg=job.Receiver.Kg;
+            p.valid=tick<80||job.Receiver.Ready; p.stop=job.EmergencyStop;
             bool monitor=job.Dual && (stage=="Lower"||stage=="Approach") && tick%20==0;
             if(tick%10==0||detail||survey) Lidar(f,p,detail||survey,job.Dual,monitor);
             if(tick%40==0||detail) {

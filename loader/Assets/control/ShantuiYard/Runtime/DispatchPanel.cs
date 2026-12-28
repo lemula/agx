@@ -9,7 +9,7 @@ using Debug = UnityEngine.Debug;
 
 namespace ShantuiYard
 {
-    // A preview does not arm the machine. No model calls are made from the simulation loop.
+    // A preview does not arm the machine. ROS handles any later decisions off the physics thread.
     [DefaultExecutionOrder(-30000)]
     public sealed class DispatchPanel : MonoBehaviour
     {
@@ -23,7 +23,7 @@ namespace ShantuiYard
         }
         YardDriver job;
         string instruction="分别将石头和沙子的物料铲两斗放入对应料仓";
-        string status="支持干砂、碎石，可指定斗数、顺序或交替铲运。逐斗扫描料堆，料仓满时提前返停。";
+        string status="支持干砂、碎石，可指定斗数、顺序或交替铲运。";
         const int MaxPlanBytes=8*1024*1024;
         Vector2 previewScroll;
         // Map coordinates of the rear axle. 0 degrees faces +X, 90 faces +Z.
@@ -31,6 +31,11 @@ namespace ShantuiYard
         string startX=ParkX, startZ=ParkZ, degrees=ParkYaw;
         public string StartPose { get; private set; }
         public int Count => plan.steps.Length;
+        public int RockCount { get; private set; }
+        public bool Flexible { get; private set; }
+        string agentMode;
+        bool agentEnabled;
+        public string Agent => agentEnabled ? agentMode : "off";
         string previewPath, commandPath;
         Process model, checker;
         Task<string> output, checkError;
@@ -50,6 +55,9 @@ namespace ShantuiYard
             job.enabled=false;
             job.Drive.gameObject.SetActive(false);
             Simulation.Instance.AutoSteppingMode=Simulation.AutoSteppingModes.Disabled;
+            agentMode=Environment.GetEnvironmentVariable("YARD_AGENT") ?? (Application.isBatchMode ? "off" : "codex");
+            agentEnabled=agentMode!="off";
+            if(!agentEnabled) agentMode="codex";
             string dir=Path.GetFullPath("Library/ShantuiYard");
             Directory.CreateDirectory(dir);
             previewPath=Path.Combine(dir,"preview-"+Guid.NewGuid().ToString("N")+".json");
@@ -82,6 +90,7 @@ namespace ShantuiYard
                 string.IsNullOrWhiteSpace(data.instruction) || (requireMatch && data.instruction!=instruction))
                 throw new InvalidDataException("任务版本、指令或斗数不匹配");
             bool seenSand=false, seenGravel=false;
+            RockCount=0;
             foreach(var s in data.steps) {
                 if(s==null) throw new InvalidDataException("缺少作业步骤");
                 bool rock=s.source=="S01";
@@ -93,7 +102,7 @@ namespace ShantuiYard
                     s.dock_y!=(rock?-12.8f:-7.8f) || s.hopper_x!=14.5f || s.hopper_y!=s.dock_y ||
                     (!center && !(side && (rock?seenGravel:seenSand))))
                     throw new InvalidDataException("任务工位或坐标不在允许范围");
-                if(rock) seenGravel=true; else seenSand=true;
+                if(rock) { seenGravel=true; RockCount++; } else seenSand=true;
             }
             // Pass exactly the previewed bytes to the independent ROS validator.
             Approved=raw;
@@ -129,6 +138,14 @@ namespace ShantuiYard
         void Execute()
         {
             if(plan==null || instruction!=plan.instruction || job.enabled) return;
+            if(Agent!="off" && Agent!="codex" && Agent!="rules")
+                throw new InvalidDataException("Expected YARD_AGENT=codex, rules or off");
+            // ROS validates the complete instruction. The driver independently
+            // pins the first bay, fixed orders and each material's total quota.
+            var text=instruction.Replace(" ","");
+            Flexible=agentEnabled && RockCount>0 && RockCount<Count &&
+                System.Text.RegularExpressions.Regex.IsMatch(text,"顺序不限|顺序自定|自[行由](安排|选择|决定)顺序") &&
+                !System.Text.RegularExpressions.Regex.IsMatch(text,"交替|轮流|轮换|交错");
             StartPose=Pose(out float x,out float z,out float yaw);
             if(!Application.isBatchMode && (route==null || checkedPose!=StartPose))
                 throw new InvalidOperationException("请等待当前起点通过路线预检");
@@ -181,7 +198,7 @@ namespace ShantuiYard
                 route=JsonUtility.FromJson<DispatchMap>(output.Result);
                 if(route?.entry?.xz==null || route.home?.xz==null || route.park?.Length!=3)
                     throw new InvalidDataException("本地路线预检响应无效");
-                status=$"计划 {Count} 斗，雷达逐斗确定入铲点和角度。完成或仓满后返回停车点 ({route.park[0]}, {route.park[1]})。";
+                status=$"计划 {Count} 斗，雷达逐斗测量。完成或仓满后返回 ({route.park[0]}, {route.park[1]})。";
             } catch(System.Exception e) {
                 route=null;
                 if(checker!=null) { checker.Dispose(); checker=null; }
@@ -211,11 +228,16 @@ namespace ShantuiYard
             };
             foreach(string key in new[]{"PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH","LD_PRELOAD"})
                 start.EnvironmentVariables.Remove(key);
+            ConfigurePath(start);
+            start.EnvironmentVariables["PYTHONUTF8"]="1";
+            return start;
+        }
+
+        internal static void ConfigurePath(ProcessStartInfo start)
+        {
             var home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             // Unity Hub can put an older snap wrapper ahead of the user's Codex CLI.
             start.EnvironmentVariables["PATH"]=home+"/.npm-global/bin:"+home+"/.local/bin:/usr/local/bin:"+start.EnvironmentVariables["PATH"];
-            start.EnvironmentVariables["PYTHONUTF8"]="1";
-            return start;
         }
 
         void Update()
@@ -248,8 +270,10 @@ namespace ShantuiYard
             GUI.color=new Color(.05f,.09f,.13f,.96f);
             GUI.DrawTexture(new Rect(0,0,1050,568),Texture2D.whiteTexture);
             GUI.color=prior;
-            GUI.Label(new Rect(22,14,660,38),"山推电缸装载机   /   自主铲运调度",head);
+            GUI.Label(new Rect(22,14,415,38),"山推电缸装载机   /   自主铲运调度",head);
             GUI.enabled=model==null && checker==null;
+            agentEnabled=GUI.Toggle(new Rect(447,14,235,36),agentEnabled,
+                (agentMode=="rules" ? "规则闭环" : "大模型闭环")+(agentEnabled ? "    已开启" : "    已关闭"),button);
             job.Rig.CrossTraffic=GUI.Toggle(new Rect(730,516,300,36),job.Rig.CrossTraffic,
                 job.Rig.CrossTraffic ? "动态托盘横穿    已开启" : "动态托盘横穿    已关闭",button);
             string oldX=startX, oldZ=startZ, oldYaw=degrees;
@@ -275,7 +299,9 @@ namespace ShantuiYard
             } catch(System.Exception e) { status=e.Message; }
             GUI.enabled=true;
             GUI.contentColor=plan!=null?new Color(.45f,.92f,.76f):Color.white;
-            GUI.Label(new Rect(22,236,660,55),status,body);
+            string hint=agentEnabled ? "“顺序不限”允许首斗后按仓重调序，其余任务保持预览顺序。" :
+                "已关闭闭环调度，车辆按预览顺序执行。";
+            GUI.Label(new Rect(22,231,660,56),status+(route!=null || status.Length<=40 ? "\n"+hint : ""),body);
             GUI.contentColor=Color.white;
             if(plan!=null) {
                 GUI.contentColor=new Color(.72f,.79f,.84f);

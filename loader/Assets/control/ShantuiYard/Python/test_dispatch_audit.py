@@ -131,6 +131,17 @@ class CapacityAudit(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit_stop([dict(r,delivered=8) for r in self.rows], self.steps)
 
+    def test_full_next_receiver_during_review(self):
+        self.steps[4] = dict(hopper='H04')
+        rows = [dict(r, h03_kg=1100., h04_kg=3300., capacity_id=4) for r in self.rows]
+        rows[0]['stage'] = 'Review'
+        result = audit_stop(rows,self.steps)
+        self.assertEqual(result['receiver'], 'H04')
+        self.assertIsNone(result['free_m'])
+        rows[1]['h04_kg'] = 2100.
+        with self.assertRaises(ValueError):
+            audit_stop(rows,self.steps)
+
     def test_prefilled_receiver(self):
         rows = [dict(r,cycle=1,delivered=0,bucket_kg=0.) for r in self.rows]
         rows[0]['stage'] = 'Prepare'

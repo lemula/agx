@@ -33,3 +33,7 @@ ObstacleTrack[] obstacles
 uint64 face_tick
 string face_source
 PileSlice[<=64] profile
+# Independent receiver scales. Only the current receiver has measured free_height.
+bool scales_ready
+float64 h03_kg
+float64 h04_kg

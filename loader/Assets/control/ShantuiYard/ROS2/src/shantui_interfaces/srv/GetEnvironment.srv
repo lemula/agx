@@ -1,0 +1,32 @@
+# Read-only query. A request for a new skill is possible only while awaiting.
+---
+bool ready
+string run_id
+string stage
+uint32 cycle
+uint32 delivered
+uint32 revision
+bool flexible
+bool awaiting
+uint32 decision_id
+uint64 snapshot_tick
+uint64 expires_tick
+# Frozen load cell readings used for the decision. Live values remain in state.
+float64 decision_h03_kg
+float64 decision_h04_kg
+string skill
+string[] choices
+uint32 stone_left
+uint32 sand_left
+string last_source
+float64 last_gain_kg
+float64 stone_received_kg
+float64 sand_received_kg
+string active_hopper
+# Latest live sensor state, including tracks and both scale readings.
+YardState state
+# Most recent surveyed face per bay with its own observation tick.
+uint64 stone_tick
+PileSlice[] stone_profile
+uint64 sand_tick
+PileSlice[] sand_profile

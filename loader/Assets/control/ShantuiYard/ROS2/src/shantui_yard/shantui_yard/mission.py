@@ -22,6 +22,7 @@ class Mission:
         self.transfer = transfer
         self.park_rest = Standstill(50)
         self.steps = steps
+        self.skills = None
         self.planner = entry_planner or EntryPlanner({'S01': GravelFace()})
         self.bite_controls = {'stone': GravelControl} if bite_controls is None else bite_controls
         self.entry = None
@@ -79,7 +80,7 @@ class Mission:
         overload_limit = 60 if self.obf_fill_law else 25
         if self.overload > overload_limit or abs(m.split) > .005 or abs(m.gamma) > .415:
             raise RuntimeError('Actuator protection')
-        limit = 2700
+        limit = 4100 if self.skills and self.stage in ('Review','Prepare') else 2700
         if self.steps and self.stage in ('ExitBay','EnterDock','ExitDock','EnterBay'):
             limit += 800  # Longer cross-bay travel, still bounded if the vehicle stalls.
         if self.stage in ('ToBay', 'ReturnPark'):
@@ -130,6 +131,8 @@ class Mission:
 
     def _empty_route(self, m, parking):
         """Use the current localized rear axle for both empty travel manoeuvres."""
+        if self.skills and parking and self.capacity_stop:
+            self.skills.capacity_return(self.cycle)
         step = self.steps[0]
         goal = PARK if parking else (step['lane_x'], step['scan_y'], step['scan_yaw'])
         self.legs = self.transfer((m.x, m.y, m.yaw), goal)
@@ -283,7 +286,29 @@ class Mission:
             # Wait for the suspension and the bucket to settle before moving.
             if self._axes(m, *CARRY) and self.ticks >= 80:
                 self.capacity_stop |= not self._room(m)
-                self._empty_route(m, self.capacity_stop)
+                choice = None
+                if self.skills and not self.capacity_stop:
+                    choice = self.skills.authorize(m, self.lanes)
+                    self.capacity_stop |= choice == 'FULL'
+                if self.capacity_stop or not self.skills or choice == 'HAUL_ONE':
+                    self._empty_route(m, self.capacity_stop)
+        elif self.stage == 'Review':
+            # No work command while waiting. Continue all interlocks and observations.
+            if (abs(m.speed) >= .025 or abs(m.lift-CARRY[0]) > .002 or abs(m.curl-CARRY[1]) > .002
+                    or abs(m.x-self.coordination.weigh_x) > .10 or abs(m.y-self.dock_y) > .10
+                    or abs(m.yaw) > .06 or abs(m.gamma) > .015):
+                raise RuntimeError('Lost stationary review pose')
+            self._move_axes(m, *CARRY)
+            if not self._room(m) and self.delivered < len(self.steps):
+                self.capacity_stop = True
+                self._empty_route(m, True)
+            else:
+                skill = self.skills.authorize(m, self.lanes)
+                if skill in ('FULL','RETURN_PARK'):
+                    self.capacity_stop = skill == 'FULL'
+                    self._empty_route(m, True)
+                elif skill == 'HAUL_ONE':
+                    self._navigate(m, False)
         elif self.stage in ('ToBay', 'ReturnPark'):
             v, w = self._empty_step(m)
         elif self.stage == 'Parking':
@@ -369,7 +394,14 @@ class Mission:
                     if self.gain < .90*self.load or residual > .05*self.load:
                         raise RuntimeError(f'Unload check: gain {self.gain:.1f}, residual {residual:.1f}')
                     self.delivered += 1
-                    if self.delivered == len(self.lanes):
+                    if self.skills:
+                        self.skills.receipt(self.cycle, self.gain)
+                        if self.delivered < len(self.lanes) and not self._room(m):
+                            self.capacity_stop = True
+                            self._empty_route(m, True)
+                        else:
+                            self._change('Review')
+                    elif self.delivered == len(self.lanes):
                         if self.steps:
                             self._empty_route(m, True)
                         else:

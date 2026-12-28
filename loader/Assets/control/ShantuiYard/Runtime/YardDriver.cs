@@ -24,9 +24,11 @@ namespace ShantuiYard
         public HopperScale Hopper;
         public IndoorRig Rig;
         DispatchPanel panel;
+        string activeSource;
+        int rockVisits;
         public DualYard Dual {get; private set;}
         public int Cycle => last?.cycle ?? 1;
-        public bool Rock => Dual && panel.Current(Cycle).source=="S01";
+        public bool Rock => Dual && activeSource=="S01";
         public HopperScale Receiver => Rock ? Dual.RockHopper : Hopper;
         public string ReceiverId => Rock ? "H04" : "H03";
         const string Extra=",est_x,est_y,est_yaw,est_speed,match_m,inliers,scan_tick,cloud_tick,image_tick,marker,toe_m,face_m,center_m,clearance_m,depth_m"+
@@ -66,6 +68,10 @@ namespace ShantuiYard
             public int tick,cycle,delivered,solves;
             public float speed,rate,lift,curl,estimate,hopper_gain,slip,advance,error,ref_x,ref_y;
             public string stage,reason;
+            public string skill_source,skill_status,capacity_hopper;
+            public string FullReceiver(string fallback) =>
+                capacity_hopper=="H03" || capacity_hopper=="H04" ? capacity_hopper : fallback;
+            public int skill_revision;
             public float est_x,est_y,est_yaw,est_speed,match_m,toe_m,toe_x,toe_y,face_m,center_m,clearance_m,depth_m;
             public int inliers,scan_tick,cloud_tick,image_tick,marker;
             public int replans,face_tick;
@@ -89,6 +95,10 @@ namespace ShantuiYard
                 panel=GetComponent<DispatchPanel>();
                 if (Dual && (!panel || panel.Approved==null))
                     throw new InvalidOperationException("No approved dispatch");
+                if(Dual) {
+                    activeSource=panel.Current(1).source;
+                    rockVisits=Rock ? 1 : 0;
+                }
                 sim=Simulation.Instance.GetInitialized<Simulation>();
                 threads=agx.agxSWIG.getNumThreads();
                 agx.agxSWIG.setNumThreads(1);
@@ -107,7 +117,7 @@ namespace ShantuiYard
                 Directory.CreateDirectory(Path.GetDirectoryName(Output));
                 csv=new StreamWriter(Output+".csv"){ AutoFlush=true };
                 csv.WriteLine("tick,cycle,stage,x,y,yaw,gamma,speed,cmd,rate,lift,curl,lip_x,lip_y,lip_z,heel_y,left_n,right_n,slip,advance,estimate_kg,bucket_kg,scale_kg,raw_kg,inside_kg,free_m,delta_kg,delivered,solves,error_m,ref_x,ref_y,hits,split,carried_kg"+(Rig?Extra:"")+
-                    (Dual?",source,receiver,h03_kg,h04_kg,h03_inside,h04_inside,toe_x,toe_y,start_x,start_y,start_yaw,park_x,park_y,park_yaw,entry_x,entry_y,entry_yaw,entry_curl,face_slope,face_tick,capacity_stop,requested,curl_n,wheel_speed":""));
+                    (Dual?",source,receiver,h03_kg,h04_kg,h03_inside,h04_inside,toe_x,toe_y,start_x,start_y,start_yaw,park_x,park_y,park_yaw,entry_x,entry_y,entry_yaw,entry_curl,face_slope,face_tick,capacity_stop,requested,curl_n,wheel_speed,capacity_id":""));
                 var p=new ProcessStartInfo("/bin/bash",Dual?"sim.sh dispatch":Rig?"sim.sh indoor":"sim.sh"){
                     WorkingDirectory=Path.Combine(Application.dataPath,"control/ShantuiYard/ROS2"),
                     UseShellExecute=false,RedirectStandardInput=true,RedirectStandardOutput=true,
@@ -116,6 +126,9 @@ namespace ShantuiYard
                     p.EnvironmentVariables.Remove(k);
                 if(Dual) {
                     p.EnvironmentVariables["YARD_START_POSE"]=panel.StartPose;
+                    p.EnvironmentVariables["YARD_AGENT"]=panel.Agent;
+                    p.EnvironmentVariables["YARD_OUTPUT"]=Output;
+                    if(panel.Agent=="codex") DispatchPanel.ConfigurePath(p);
                     File.WriteAllText(Output+".plan.json",panel.Approved);
                 }
                 worker=new Process{StartInfo=p};
@@ -168,6 +181,31 @@ namespace ShantuiYard
             return (float)sum;
         }
 
+        // Accept a new receiver only at Start, after completing the previous
+        // delivery. Keep the operator-approved preview immutable for auditing.
+        void CheckDispatch(Reply c) {
+            if(c.done && c.hold && c.stage=="Fault") return;
+            if(c.cycle<Cycle || c.cycle>Cycle+1 || c.cycle>panel.Count)
+                throw new IOException("Invalid dispatch sequence");
+            string expected=panel.Current(c.cycle).source;
+            string source=panel.Agent=="off" ? expected : c.skill_source;
+            if((source!="S01" && source!="S02") || (!panel.Flexible && source!=expected))
+                throw new IOException("Unapproved dispatch station");
+            if(c.stage=="Review" && (c.speed!=0 || c.rate!=0 || c.hold || c.done))
+                throw new IOException("Invalid dispatch review command");
+            if(c.cycle==Cycle) {
+                if(source!=activeSource) throw new IOException("Station changed within a load");
+                return;
+            }
+            if(c.done || c.stage!="Start" || c.delivered!=Cycle || Stage!="EnterBay")
+                throw new IOException("Invalid dispatch handoff");
+            int count=rockVisits+(source=="S01" ? 1 : 0);
+            if(count>panel.RockCount || c.cycle-count>panel.Count-panel.RockCount)
+                throw new IOException("Material quota exceeded");
+            rockVisits=count;
+            activeSource=source;
+        }
+
         void Step() {
             if(Done) return;
             try {
@@ -199,8 +237,15 @@ namespace ShantuiYard
                 bool change=c.stage!=last?.stage || newRoute;
                 if(Rig && newRoute)
                     Debug.Log(FormattableString.Invariant($"Traffic {Tick*.01:F2}s detour={c.detour} wait={c.waiting} branches={c.replans} track=({c.obs_x:F2},{c.obs_y:F2}) v=({c.obs_vx:F2},{c.obs_vy:F2})"));
-                if(Dual && (!c.done && (c.cycle<Cycle || c.cycle>Cycle+1 || c.cycle>panel.Count) ||
-                    (c.cycle!=Cycle && !c.done && c.stage!="Start"))) throw new IOException("Invalid dispatch sequence");
+                if(Dual) {
+                    CheckDispatch(c);
+                    // Both scales are fresh even on the Start handoff tick.
+                    // The next observation will also switch the depth camera.
+                    scale=Receiver;
+                    receiver=ReceiverId;
+                    if(panel.Agent!="off" && (last?.skill_status!=c.skill_status || last?.skill_revision!=c.skill_revision))
+                        Debug.Log($"Yard agent {panel.Agent} tick={Tick} rev={c.skill_revision} {activeSource} {c.skill_status}");
+                }
                 last=c;
                 float bucket=(float)Shovel.Native.getInnerSoilMass();
                 if(change) Debug.Log(FormattableString.Invariant($"Haul {Tick*.01:F2}s #{c.cycle} {c.stage} ({s.x:F2},{s.y:F2},{s.yaw:F3}) bucket={bucket:F1} {receiver}={scale.Kg:F1} grains={scale.InsideKg:F1} {c.reason}"));
@@ -209,7 +254,7 @@ namespace ShantuiYard
                 if(digging || Tick%5==0 || change || (Rig && (c.marker!=priorTag || c.toe_m!=priorToe || c.face_m!=priorFace))) {
                     float carried=(c.stage=="Weigh"||c.stage=="Verify")?Carried(edge):-1;
                     csv.WriteLine(FormattableString.Invariant($"{Tick},{c.cycle},{c.stage},{s.x:F5},{s.y:F5},{s.yaw:F5},{s.gamma:F5},{m.Speed:F4},{c.speed:F4},{c.rate:F4},{m.Lift:F5},{m.Curl:F5},{edge.x:F4},{edge.y:F4},{edge.z:F4},{m.HeelHeight:F4},{m.LeftN:F1},{m.RightN:F1},{c.slip:F4},{c.advance:F4},{c.estimate:F2},{bucket:F2},{scale.Kg:F2},{scale.RawKg:F2},{scale.InsideKg:F2},{scale.FreeHeight:F4},{c.hopper_gain:F2},{c.delivered},{c.solves},{c.error:F5},{c.ref_x:F4},{c.ref_y:F4},{Hits},{m.LiftSplit:F6},{carried:F2}")+(Rig?c.Log()+c.Avoidance()+Rig.AuditTraffic():"")+
-                        (Dual ? FormattableString.Invariant($",{panel.Current(Cycle).source},{receiver},{Hopper.Kg:F3},{Dual.RockHopper.Kg:F3},{Hopper.InsideKg:F3},{Dual.RockHopper.InsideKg:F3},{c.toe_x:F3},{c.toe_y:F3},{panel.StartPose},-10,-12.8,0")+c.Entry(panel.Count)+FormattableString.Invariant($",{m.CurlN:F1},{m.WheelSpeed:F5}") : ""));
+                        (Dual ? FormattableString.Invariant($",{activeSource},{receiver},{Hopper.Kg:F3},{Dual.RockHopper.Kg:F3},{Hopper.InsideKg:F3},{Dual.RockHopper.InsideKg:F3},{c.toe_x:F3},{c.toe_y:F3},{panel.StartPose},-10,-12.8,0")+c.Entry(panel.Count)+FormattableString.Invariant($",{m.CurlN:F1},{m.WheelSpeed:F5},{(c.capacity_stop ? (c.FullReceiver(receiver)=="H03" ? 3 : 4) : 0)}") : ""));
                 }
                 bool collision=Hits>0 || (Rig && Rig.TrafficHits>0);
                 if(c.hold || c.done || collision || EmergencyStop) {
@@ -217,7 +262,7 @@ namespace ShantuiYard
                     Success=c.success && c.delivered==(Dual?panel.Count:3) && !collision && !EmergencyStop;
                     ParkedFull=Dual && c.done && c.hold && c.capacity_stop && c.stage=="Full" &&
                         c.delivered<panel.Count && !collision && !EmergencyStop;
-                    result=Success?"Complete":ParkedFull?$"{receiver} full. Parked after {c.delivered}/{panel.Count}.":collision?"AGX collision":c.reason;
+                    result=Success?"Complete":ParkedFull?$"{c.FullReceiver(receiver)} full. Parked after {c.delivered}/{panel.Count}.":collision?"AGX collision":c.reason;
                     Done=true;
                     csv.Dispose();
                 } else Drive.Drive(c.speed,c.rate,c.lift,c.curl,Dt);
@@ -275,11 +320,14 @@ namespace ShantuiYard
                 string toe=last.face_tick>0 ? $"({last.entry_x:F2}, {last.entry_y:F2})   {last.entry_yaw*Mathf.Rad2Deg:F2}°" : "scan pending";
                 GUI.Box(new Rect(16,240,325,62),
                     $"H03   {Hopper.Kg:F0} kg      H04   {Dual.RockHopper.Kg:F0} kg\nLiDAR X/Z   {toe}");
+                if(panel.Agent!="off")
+                    GUI.Box(new Rect(16,!Done && last.capacity_stop ? 346 : 308,325,48),
+                        $"Agent  {panel.Agent}     Schedule changes  {last.skill_revision}\n{last.skill_status}");
             }
             if(GUI.Button(new Rect(16,142,154,32),FollowCamera?"View yard":"Follow vehicle")) FollowCamera=!FollowCamera;
-            if(!Done && last.capacity_stop) GUI.Box(new Rect(16,308,325,32),$"{ReceiverId} full. Returning to parking.");
+            if(!Done && last.capacity_stop) GUI.Box(new Rect(16,308,325,32),$"{last.FullReceiver(ReceiverId)} full. Returning to parking.");
             if(!Done && GUI.Button(new Rect(174,142,167,32),"STOP")) EmergencyStop=true;
-            GUI.Box(new Rect(16,16,325,122),Dual ? $"{panel.Current(Cycle).source}   /   {ReceiverId}      SHANTUI     •     ROS 2" : "S02   /   H03      SHANTUI     •     ROS 2");
+            GUI.Box(new Rect(16,16,325,122),Dual ? $"{activeSource}   /   {ReceiverId}      SHANTUI     •     ROS 2" : "S02   /   H03      SHANTUI     •     ROS 2");
             GUI.Label(new Rect(30,45,300,90),
                 $"Pass {last.cycle}/{(Dual?panel.Count:3)}    {last.stage}      {Tick*.01:F1} s\n"+
                 $"Payload {last.estimate:F0} kg     {ReceiverId} {Receiver.Kg:F0} kg\n"+

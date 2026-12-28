@@ -4,7 +4,7 @@ ShantuiIndoor 默认运行[局部规划和动态绕行](AVOIDANCE.md)，感知�
 
 ShantuiIndoor 任务固定为从 S02 的干砂堆装入 H03，连续 3 斗后收斗退车、降到运输位并停车。控制算法均在 ROS 2 进程中运行。Unity 驱动与控制节点间只有一对测量和指令话题。100 Hz 控制循环内部组合四个算法库，避免为每个步骤引入进程、转发队列和额外的时钟。
 
-ShantuiDual 支持 [Codex 中文调度、自选起点与自动返场](DISPATCH.md)，可使用 Unity 面板或 `ros2 run shantui_agent plan` 生成计划。[接口草案](AGENT.md) 中的斗间模型决策、重量目标和残差 SAC 留待后续实验。
+ShantuiDual 支持 [Codex 中文调度、自选起点与自动返场](DISPATCH.md)，可使用 Unity 面板或 `ros2 run shantui_agent plan` 生成计划。[P0 智能体闭环](AGENT.md)提供环境查询、逐斗技能调用、实收反馈与斗间模型决策。重量目标和残差 SAC 留待后续实验。
 
 ## 本机验证环境
 

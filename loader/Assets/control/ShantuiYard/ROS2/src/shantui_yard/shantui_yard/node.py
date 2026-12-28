@@ -83,11 +83,15 @@ class Controller(Node):
                 m.tick != self.last_tick + 1 or not 5_000_000 <= ns - self.last_ns <= 15_000_000):
             self.fault = 'State sequence or period'
         self.last_tick, self.last_ns, self.last_rx = m.tick, ns, now
+        if self.mission.skills:
+            self.mission.skills.observe(m, self.mission.receiver)
         if not self.fault:
             try:
                 self.mission.update(m, cmd)
                 if time.monotonic() - now > (.35 if self.sim else .05):
                     self.fault = 'Controller timeout'
+                elif self.mission.skills:
+                    self.mission.skills.feedback(cmd)
             except Exception as exc:
                 self.fault = str(exc) or type(exc).__name__
         if self.fault:
@@ -95,6 +99,12 @@ class Controller(Node):
                               done=True, reason=self.fault, cycle=self.mission.cycle,
                               delivered=self.mission.delivered)
         self.tx.publish(cmd)
+        if self.fault and self.mission.skills:
+            # A broken feedback channel must never suppress the hold command.
+            try:
+                self.mission.skills.feedback(cmd)
+            except Exception as exc:
+                self.get_logger().error(f'Skill feedback failed: {type(exc).__name__}')
         if self.routes:
             moving = cmd.stage in ('ToBay','ReturnPark','ExitBay','EnterDock','ExitDock','EnterBay') and not cmd.hold
             state = cmd.stage if moving else '', cmd.replans, cmd.detour, cmd.waiting

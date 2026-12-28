@@ -13,6 +13,7 @@ from shantui_agent import load_plan, validate_plan
 from shantui_agent import planner
 from shantui_agent.__main__ import main
 from shantui_agent.contract import MAX_PLAN_BYTES, check_instruction, compile_choices, decode
+from shantui_agent.decision import choose, validated_flexible
 
 TASK = "分别将石头和沙子的物料铲两斗放入对应料仓"
 
@@ -282,3 +283,61 @@ def test_no_automatic_fallback_on_tools_or_failure(monkeypatch):
     monkeypatch.setattr(planner.shutil, "which", lambda name: None)
     with pytest.raises(RuntimeError):
         planner.request(TASK)
+
+
+@pytest.mark.parametrize("instruction", [
+    "碎石和干砂各两斗，顺序不限", "碎石两斗和干砂一斗，顺序自定",
+    "自行安排顺序，将沙子和石头各铲两斗，完成后返回停车位",
+])
+def test_authorized_mid_job_choice(instruction):
+    assert validated_flexible(instruction)
+
+
+@pytest.mark.parametrize("instruction", [
+    TASK, "石头两斗，顺序不限", "先碎石再干砂各两斗",
+    "砂子石头各两斗，顺序不限，交替执行", "石头两斗和沙子一斗，先沙后石，顺序自定",
+    "石头一斗，沙子两斗，石头一斗，顺序不限", "煤一斗，沙一斗，顺序不限",
+])
+def test_proposal_does_not_enable_unapproved_reordering(instruction):
+    assert not validated_flexible(instruction)
+
+
+def snapshot():
+    return dict(choices=["S01", "S02"], remaining={"S01": 1, "S02": 2},
+                hoppers={"H04": {"kg": 815.2456, "frame": "private"}, "H03": {"kg": .02}},
+                last={"source": "S01", "gain_kg": 815.23, "details": "private"},
+                pose="private", instruction="private")
+
+
+def test_decision_forwards_only_station_evidence(monkeypatch):
+    def query(message, schema, *, timeout):
+        assert timeout == 30
+        assert schema["properties"] == {"source": {"type": "string", "enum": ["S01", "S02"]}}
+        assert schema["required"] == ["source"] and not schema["additionalProperties"]
+        assert "private" not in message
+        assert json.loads(message.splitlines()[-1]) == dict(
+            options=[dict(source="S01", hopper="H04", kg=815.25, remaining=1),
+                     dict(source="S02", hopper="H03", kg=.02, remaining=2)],
+            last=dict(source="S01", gain_kg=815.23))
+        return {"source": "S02"}
+
+    monkeypatch.setattr(planner, "query", query)
+    assert choose(snapshot()) == "S02"
+
+
+def test_no_model_call_for_forced_or_invalid_candidates(monkeypatch):
+    monkeypatch.setattr(planner, "query", lambda *a, **k: pytest.fail("Unexpected model call"))
+    assert choose(dict(choices=["S02"])) == "S02"
+    for fields in (dict(choices=[]), dict(choices=["S01", "S01"]), dict(choices=["S03"]),
+                   dict(remaining={"S01": 0}), dict(last=dict(source="private", gain_kg=1.)),
+                   dict(hoppers={"H04": {"kg": math.nan}})):
+        with pytest.raises(ValueError):
+            choose(dict(snapshot(), **fields))
+
+
+@pytest.mark.parametrize("reply", [None, "S01", {}, {"source": "S03"},
+                                   {"source": "S01", "speed": 1}, {"source": ["S02"]}])
+def test_reject_malformed_decision(monkeypatch, reply):
+    monkeypatch.setattr(planner, "query", lambda *a, **k: reply)
+    with pytest.raises(ValueError, match="authorized bay"):
+        choose(dict(snapshot(), last=None))
