@@ -7,7 +7,8 @@ if [[ "$1" != dispatch && -f .env ]]; then
   source .env
   set +a
 fi
-if [[ ! -f .install/shantui_yard/share/shantui_yard/package.xml ]]; then
+if [[ ! -f .install/shantui_yard/share/shantui_yard/package.xml ||
+      ! -f .install/shantui_localization/share/shantui_localization/config/hall.csv ]]; then
   bash build.sh >&2
 fi
 source env.sh

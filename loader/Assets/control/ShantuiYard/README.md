@@ -1,5 +1,7 @@
 # 山推电缸装载机 · 室内自主铲运
 
+**室内定位实验**　[FAST-LIO2 + NDT、EKF + AMCL 与原四墙定位](ROS2/LOCALIZATION.md)可在 ShantuiIndoor 的 Indoor Rig → Localizer 中切换。文档包含构建、重定位回放、打滑检测和三斗对照结果。
+
 **P0 智能体闭环**　[ROS 2 技能与仿真验收](ROS2/AGENT.md)支持在两斗之间按仓重调整顺序。使用下方双料场景，开启 **大模型闭环**，输入“碎石和干砂各两斗，顺序不限”。指定顺序时锁定预览队列。
 
 **中文指令演示**　[自定义斗数、作业顺序和起点](ROS2/DISPATCH.md)使用独立场景 [ShantuiDual](Scenes/ShantuiDual.unity)。先运行 `bash ROS2/test.sh`，进入 **Tools → Shantui Yard → Open dual yard**，点击 Play，生成并确认任务。Codex CLI 需已登录。可输入“先碎石后干砂，各五斗，交替执行”。面板右下角可切换动态托盘，默认开启。[双料避障与返场验证](ROS2/DISPATCH.md#双料交替与动态避障)包含复测方法。系统每斗重新扫描料堆，更新入铲点和角度。当前料仓无法再接收完整一斗时，停止剩余任务并返回停车点。

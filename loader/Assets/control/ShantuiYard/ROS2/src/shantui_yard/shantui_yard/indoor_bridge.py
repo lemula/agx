@@ -32,6 +32,16 @@ def unpack(packet):
     gyro.orientation_covariance[0] = -1.
     gyro.linear_acceleration_covariance[0] = -1.
     frames = {'imu':gyro}
+    if packet.get('imu6'):
+        ax,ay,az,gx,gy,gz = map(float,packet['imu6'])
+        gyro.linear_acceleration.x, gyro.linear_acceleration.y, gyro.linear_acceleration.z = ax,ay,az
+        gyro.angular_velocity.x, gyro.angular_velocity.y, gyro.angular_velocity.z = gx,gy,gz
+        for i in (0,4,8):
+            gyro.linear_acceleration_covariance[i] = .006**2
+            gyro.angular_velocity_covariance[i] = .0002**2
+    if packet.get('lio'):
+        from shantui_localization.transport import cloud_message
+        frames['spinning'] = cloud_message(packet['lio'])
     decode = base64.b64decode
     if packet.get('laser'):
         r = LaserScan(angle_min=0.,angle_increment=math.pi/360, angle_max=719*math.pi/360,
@@ -58,7 +68,8 @@ def unpack(packet):
     for k, msg in frames.items():
         msg.header.stamp = m.stamp
         msg.header.frame_id = {IMAGE:'front_optical', DEPTH:'hopper_optical',
-                               'scan':'lidar_level', 'imu':'imu_link'}.get(k,'rear_ground')
+                               'scan':'lidar_level', 'spinning':'lidar_level',
+                               'imu':'imu_link'}.get(k,'rear_ground')
     return m, frames
 
 
@@ -67,6 +78,11 @@ def main():
     ns = '/simulation/yard_' + str(os.getpid())
     driver = rclpy.create_node('unity', namespace=ns)
     steps = prior = None
+    # Optional startup estimate in the single-material simulator only.
+    if '--dispatch' not in sys.argv and os.getenv('YARD_INITIAL_POSE'):
+        prior = tuple(map(float,os.environ['YARD_INITIAL_POSE'].split(',')))
+        if len(prior)!=3 or not all(map(math.isfinite,prior)):
+            raise ValueError('Invalid initial pose (x,y,yaw)')
     if '--dispatch' in sys.argv:
         from .preflight import preflight
         from shantui_agent.contract import MAX_PLAN_BYTES
@@ -149,6 +165,8 @@ def main():
             if cmd.done:
                 break
     finally:
+        if fusion.mapper:
+            fusion.mapper.close()
         executor.shutdown()
         for node in nodes:
             node.destroy_node()

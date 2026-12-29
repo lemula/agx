@@ -1,5 +1,7 @@
 # 山推室内铲运的传感器闭环
 
+下文介绍原有四墙定位。新增的六轴 IMU、滚动点云、反光地标、EKF + AMCL 和 FAST-LIO2 + NDT 见[定位实验说明](LOCALIZATION.md)。
+
 新场景使用 [ShantuiIndoor.unity](../Scenes/ShantuiIndoor.unity)。旧场景 `ShantuiYardDemo` 保留为直接反馈对照组。两个场景共用干砂、铲斗、称重支座、走行驱动、轨迹规划、LPV-MPC 和任务状态机。
 
 ## 环境与运行

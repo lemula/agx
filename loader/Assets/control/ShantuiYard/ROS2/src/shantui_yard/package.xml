@@ -11,6 +11,7 @@
   <exec_depend>shantui_agent</exec_depend>
   <exec_depend>shantui_interfaces</exec_depend>
   <exec_depend>shantui_perception</exec_depend>
+  <exec_depend>shantui_localization</exec_depend>
   <exec_depend>shantui_scoop</exec_depend>
   <exec_depend>shantui_planning</exec_depend>
   <exec_depend>shantui_lpv</exec_depend>

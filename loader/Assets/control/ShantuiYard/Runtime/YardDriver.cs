@@ -124,10 +124,13 @@ namespace ShantuiYard
                     RedirectStandardError=true,CreateNoWindow=true};
                 foreach(string k in new[]{"PYTHONPATH","PYTHONHOME","LD_LIBRARY_PATH","LD_PRELOAD","ROS_DISTRO","AMENT_PREFIX_PATH"})
                     p.EnvironmentVariables.Remove(k);
+                if(Rig) {
+                    p.EnvironmentVariables["YARD_LOCALIZER"]=Rig.Backend;
+                    p.EnvironmentVariables["YARD_OUTPUT"]=Output;
+                }
                 if(Dual) {
                     p.EnvironmentVariables["YARD_START_POSE"]=panel.StartPose;
                     p.EnvironmentVariables["YARD_AGENT"]=panel.Agent;
-                    p.EnvironmentVariables["YARD_OUTPUT"]=Output;
                     if(panel.Agent=="codex") DispatchPanel.ConfigurePath(p);
                     File.WriteAllText(Output+".plan.json",panel.Approved);
                 }

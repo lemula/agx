@@ -8,7 +8,7 @@
 
 **控制分工**　`Mission` 有限状态机决定当前作业阶段。运输时，全局规划和局部避障决定路线，LPV-MPC 跟踪车辆运动。切入和填斗时，OBF 使用 LSTM-MDN 世界模型和 PPO 策略控制进给、举升和卷斗。进料、靠斗和退车时，`Coordination` 根据实际行程协调车辆与工作装置。下文的源码链接均相对于本目录。
 
-> 本机演示已配置 OBF 的两份权重。其他机器上是否启用 OBF 取决于启动参数，详见[铲装策略](#33-铲装策略)。当前任务采用状态机、已知墙面地图定位和 LPV-MPC，未启用行为树、在线 SLAM、Nav2、纯跟踪或 Koopman-MPC。
+> 本机演示已配置 OBF 的两份权重。其他机器上是否启用 OBF 取决于启动参数，详见[铲装策略](#33-铲装策略)。任务采用状态机和 LPV-MPC。本文以原四墙定位为基线。ShantuiIndoor 可切换为 [EKF + AMCL 或 FAST-LIO2 + NDT](ROS2/LOCALIZATION.md)，保持规划、跟踪与铲装接口一致。
 
 ## 1 作业顺序
 
@@ -100,6 +100,8 @@ flowchart TD
 ## 3 算法与源码
 
 ### 3.1 定位与识别
+
+新增定位模式使用单独的 `spinning` 话题传输带时间和强度的点云，配合六轴 `imu`、`scan`、相机和轮速。定位与重定位逻辑见 [Pipeline.update](ROS2/src/shantui_localization/shantui_localization/pipeline.py)。下表列出原定位及通用感知算法。
 
 | 功能 | 输入、处理方法和输出 | 实现入口 |
 | --- | --- | --- |
