@@ -98,6 +98,10 @@ namespace ShantuiYard
                     RedirectStandardError=true,CreateNoWindow=true};
                 foreach(string k in new[]{"PYTHONPATH","PYTHONHOME","LD_LIBRARY_PATH","LD_PRELOAD","ROS_DISTRO","AMENT_PREFIX_PATH"})
                     p.EnvironmentVariables.Remove(k);
+                if(Rig) {
+                    p.EnvironmentVariables["YARD_LOCALIZER"]=Rig.Backend;
+                    p.EnvironmentVariables["YARD_OUTPUT"]=Output;
+                }
                 worker=new Process{StartInfo=p};
                 worker.ErrorDataReceived+=(sender,e)=>{if(!string.IsNullOrWhiteSpace(e.Data)) Debug.LogWarning("Yard ROS "+e.Data);};
                 worker.Start();

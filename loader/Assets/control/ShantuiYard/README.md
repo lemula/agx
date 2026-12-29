@@ -1,5 +1,7 @@
 # 山推电缸装载机 · 从 S02 干砂舱到 H03 固定料斗
 
+**室内定位实验**　[FAST-LIO2 + NDT、EKF + AMCL 与原四墙定位](ROS2/LOCALIZATION.md)可在 ShantuiIndoor 的 Indoor Rig → Localizer 中切换。文档包含构建、重定位回放、打滑检测和三斗对照结果。
+
 查看[算法与作业流程](ALGORITHMS.md)，按作业阶段查找控制算法、ROS 2 数据流和源码入口。
 
 ## 默认演示 · ROS 2 行驶与动臂协同

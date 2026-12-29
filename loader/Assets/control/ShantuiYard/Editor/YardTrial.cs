@@ -167,6 +167,11 @@ namespace ShantuiYard.Editor
             SessionState.EraseBool(Active);
             EditorApplication.delayCall+=()=>{
                 var job=Object.FindObjectOfType<YardDriver>();
+                if(Environment.GetEnvironmentVariable("YARD_INDOOR")=="1" && (!job || !job.Rig)) {
+                    Debug.LogError("ShantuiIndoor test requires a bound IndoorRig. Refusing a ground-truth run.");
+                    EditorApplication.Exit(2);
+                    return;
+                }
                 var sim=Simulation.Instance;
                 sim.AutoSteppingMode=Simulation.AutoSteppingModes.Disabled;
                 int steps=0;

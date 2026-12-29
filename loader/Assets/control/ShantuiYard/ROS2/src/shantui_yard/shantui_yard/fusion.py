@@ -1,5 +1,6 @@
 """ROS 2 perception. The algorithm consumes only driver messages, never Unity transforms."""
 import math
+import os
 import numpy as np
 from rclpy.node import Node
 from sensor_msgs.msg import Image, PointCloud2, LaserScan, Imu
@@ -18,15 +19,27 @@ DEPTH = 'hopper/depth'
 
 
 class Fusion(Node):
-    def __init__(self, ns):
+    def __init__(self, ns, *, mode='walls', prior=None):
         super().__init__('indoor_perception', namespace=ns)
         self.frames = {}
         self.times = {}
-        for name, msg in CHANNELS.items():
+        # Keep the physical driver on its original calibrated sensor schema.
+        self.channels = dict(CHANNELS)
+        if mode != 'walls':
+            self.channels['spinning'] = PointCloud2
+        for name, msg in self.channels.items():
             self.create_subscription(msg, name, lambda data, k=name: self.receive(k, data), 1)
         self.state = self.create_publisher(YardState, 'state', 1)
         self.odom = self.create_publisher(Odometry, 'localization', 1)
-        self.loc = Localization()
+        self.mapper = None
+        if mode == 'walls':
+            self.loc = Localization(prior=prior) if prior is not None else Localization()
+        else:
+            from shantui_localization.pipeline import Pipeline
+            from shantui_localization.outputs import Outputs
+            self.outputs = Outputs(self)
+            self.mapper = Pipeline(ns, mode, prior, output=os.environ.get('YARD_OUTPUT'))
+            self.loc = self.mapper
         self.objects = Obstacles()
         self.tracks = []
         self.marker = -1
@@ -58,7 +71,16 @@ class Fusion(Node):
             if not 0 <= t-times.get(k,-100) <= age:
                 raise RuntimeError(k+' expired')
         ring = f['scan'].ranges if times['scan'] == t else None
-        pose = self.loc.update(t, m.wheel_speed, f['imu'].angular_velocity.z, ring)
+        if self.mapper:
+            sweep = f['spinning'] if times.get('spinning') == t else None
+            image = (np.frombuffer(f[IMAGE].data, np.uint8).reshape(320,480,3)
+                     if times.get(IMAGE) == t else None)
+            pose = self.mapper.update(t, m.wheel_speed, f['imu'], ring, sweep, image, stage)
+        else:
+            pose = self.loc.update(t, m.wheel_speed, f['imu'].angular_velocity.z, ring)
+        # Keep scan matching continuous, but express outgoing headings in the
+        # canonical map interval even after a U-turn across the branch cut.
+        pose = pose[0], pose[1], math.remainder(pose[2], math.tau)
         m.x, m.y, m.yaw = pose
         m.speed = float(self.loc.speed)
         odom = Odometry()
@@ -68,6 +90,13 @@ class Fusion(Node):
         odom.pose.pose.orientation.z = math.sin(.5*m.yaw)
         odom.pose.pose.orientation.w = math.cos(.5*m.yaw)
         odom.twist.twist.linear.x = m.speed
+        if self.mapper:
+            self.outputs.publish(m, self.mapper)
+            for i,a in enumerate((0,1,5)):
+                for j,b in enumerate((0,1,5)):
+                    odom.pose.covariance[a*6+b] = float(self.mapper.covariance[i,j])
+            for i in (2,3,4):
+                odom.pose.covariance[7*i] = 1.e6
         self.odom.publish(odom)
 
         # The bucket obscures the overhead camera on the final approach. Retain the

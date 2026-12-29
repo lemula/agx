@@ -15,6 +15,10 @@ namespace ShantuiYard
         public Transform TestCrate;
         public bool BlockRoute;
         public bool WrongTag;
+        public enum Positioning { Original, WallsWithTargets, Amcl, FastLioNdt }
+        [Tooltip("Select a ROS 2 localization backend before entering Play. YARD_LOCALIZER overrides this setting.")]
+        public Positioning Localizer;
+        public string Backend { get; private set; }
         [Tooltip("Moving load crossing the transfer aisle. Disable for the clear-aisle baseline.")]
         public bool CrossTraffic=true;
         [Tooltip("Delayed start, then a second crossing in the opposite direction.")]
@@ -28,6 +32,7 @@ namespace ShantuiYard
         readonly float[] slopes = {8,12,16,19,22,25,28,31,35,39,43,48,53,59,65};
         readonly byte[] bytes = new byte[3*(360*15+161*105)*4];
         const int Lidars=(1<<22)|(1<<23)|(1<<0);
+        LioRig lioRig;
         Texture2D color, depth;
         RenderTexture view, distance;
         AGXUnity.RigidBody body;
@@ -77,6 +82,18 @@ namespace ShantuiYard
             depth=new Texture2D(62,82,TextureFormat.RFloat,false,true);
             Front.targetTexture=view=new RenderTexture(480,320,24);
             Overhead.targetTexture=distance=new RenderTexture(62,82,24,RenderTextureFormat.RFloat,RenderTextureReadWrite.Linear);
+            // Explicit 'walls' gives the old estimator the same modified scene
+            // as the other two backends. Unset preserves historical trials.
+            Backend=Environment.GetEnvironmentVariable("YARD_LOCALIZER");
+            if(string.IsNullOrEmpty(Backend))
+                Backend=new[]{"","walls","amcl","lio_ndt"}[(int)Localizer];
+            if(Backend!="" && Backend!="walls" && Backend!="amcl" && Backend!="lio_ndt")
+                throw new InvalidOperationException("Invalid YARD_LOCALIZER");
+            if(Backend!="") {
+                var targets=LioRig.InstallTargets(Hall);
+                if(Backend!="walls") lioRig=new LioRig(SensorSeed,Lidars,targets);
+            }
+            Debug.Log("Yard localization: "+(Backend=="" ? "original" : Backend));
             Physics.SyncTransforms();
         }
 
@@ -211,6 +228,8 @@ namespace ShantuiYard
             public float wheel_speed,gyro,gamma,lift,curl,split,left_n,right_n,curl_n,
                          lip_height,heel_height,reach,hopper_kg;
             public string laser,cloud,rgb,depth;
+            public float[] imu6;
+            public string lio;
             public bool stop,enabled=true,valid;
         }
 
@@ -237,6 +256,10 @@ namespace ShantuiYard
                 curl_n=m.CurlN,lip_height=m.LipHeight,heel_height=m.HeelHeight,reach=m.LipReach,
                 hopper_kg=job.Hopper.Kg,valid=tick<80||job.Hopper.Ready,stop=job.EmergencyStop
             };
+            if(lioRig!=null) {
+                p.lio=lioRig.Sample(tick,Mast.position,f);
+                p.imu6=lioRig.Imu;
+            }
             if(tick%10==0||detail) Lidar(f,p,detail);
             if(tick%40==0||detail) {
                 Capture(Front,color,false);
@@ -250,7 +273,7 @@ namespace ShantuiYard
                 p.depth=Convert.ToBase64String(depth.GetRawTextureData());
             }
             var json=JsonUtility.ToJson(p);
-            if(save && (detail||check||uncovered))
+            if(save && (detail||check||uncovered||(lioRig!=null && tick==0)))
                 File.WriteAllText(job.Output+"_frame_"+tick+".json",json);
             return json;
         }

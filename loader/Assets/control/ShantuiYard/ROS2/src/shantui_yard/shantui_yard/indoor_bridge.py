@@ -12,7 +12,7 @@ from rclpy.executors import SingleThreadedExecutor
 from sensor_msgs.msg import Image, PointCloud2, PointField, LaserScan, Imu
 from shantui_interfaces.msg import YardState, YardCommand
 from .node import Controller
-from .fusion import Fusion, CHANNELS, IMAGE, DEPTH
+from .fusion import Fusion, IMAGE, DEPTH
 
 
 def unpack(packet):
@@ -29,6 +29,16 @@ def unpack(packet):
     gyro.orientation_covariance[0] = -1.
     gyro.linear_acceleration_covariance[0] = -1.
     frames = {'imu':gyro}
+    if packet.get('imu6'):
+        ax,ay,az,gx,gy,gz = map(float,packet['imu6'])
+        gyro.linear_acceleration.x, gyro.linear_acceleration.y, gyro.linear_acceleration.z = ax,ay,az
+        gyro.angular_velocity.x, gyro.angular_velocity.y, gyro.angular_velocity.z = gx,gy,gz
+        for i in (0,4,8):
+            gyro.linear_acceleration_covariance[i] = .006**2
+            gyro.angular_velocity_covariance[i] = .0002**2
+    if packet.get('lio'):
+        from shantui_localization.transport import cloud_message
+        frames['spinning'] = cloud_message(packet['lio'])
     decode = base64.b64decode
     if packet.get('laser'):
         r = LaserScan(angle_min=0.,angle_increment=math.pi/360, angle_max=719*math.pi/360,
@@ -55,7 +65,8 @@ def unpack(packet):
     for k, msg in frames.items():
         msg.header.stamp = m.stamp
         msg.header.frame_id = {IMAGE:'front_optical', DEPTH:'hopper_optical',
-                               'scan':'lidar_level', 'imu':'imu_link'}.get(k,'rear_ground')
+                               'scan':'lidar_level', 'spinning':'lidar_level',
+                               'imu':'imu_link'}.get(k,'rear_ground')
     return m, frames
 
 
@@ -63,13 +74,18 @@ def main():
     rclpy.init(args=[])
     ns = '/simulation/yard_' + str(os.getpid())
     driver = rclpy.create_node('unity', namespace=ns)
-    fusion = Fusion(ns)
+    prior = None
+    if os.getenv('YARD_INITIAL_POSE'):
+        prior = tuple(map(float, os.environ['YARD_INITIAL_POSE'].split(',')))
+        if len(prior) != 3 or not all(map(math.isfinite, prior)):
+            raise ValueError('Invalid initial pose (x,y,yaw)')
+    fusion = Fusion(ns, mode=os.environ.get('YARD_LOCALIZER') or 'walls', prior=prior)
     ctrl = Controller(ns, simulation=True, indoor=True)
     executor = SingleThreadedExecutor()
     for node in (driver,fusion,ctrl):
         executor.add_node(node)
     replies = []
-    tx = {name:driver.create_publisher(msg,name,1) for name,msg in CHANNELS.items()}
+    tx = {name:driver.create_publisher(msg,name,1) for name,msg in fusion.channels.items()}
     rx = driver.create_subscription(YardCommand, 'command', replies.append, 1)
 
     def wait(done, timeout):
@@ -108,6 +124,8 @@ def main():
             if cmd.done:
                 break
     finally:
+        if fusion.mapper:
+            fusion.mapper.close()
         executor.shutdown()
         for node in (driver, fusion, ctrl):
             node.destroy_node()
