@@ -13,6 +13,7 @@ from sensor_msgs.msg import Image, PointCloud2, PointField, LaserScan, Imu
 from shantui_interfaces.msg import YardState, YardCommand
 from .node import Controller
 from .fusion import Fusion, CHANNELS, IMAGE, DEPTH
+from .observation_log import ObservationLog, snapshot
 
 
 def unpack(packet):
@@ -123,7 +124,9 @@ def main():
             if time.monotonic() > until:
                 raise TimeoutError('ROS 2 sensor or control deadline')
 
+    observations = None
     try:
+        observations = ObservationLog.from_environment()
         wait(lambda: rx.get_publisher_count() and fusion.state.get_subscription_count() and
              all(pub.get_subscription_count() for pub in tx.values()),5.)
         if advisor:
@@ -145,10 +148,16 @@ def main():
                     if packet.get('scale_id') != ctrl.mission.receiver:
                         raise RuntimeError('Receiver scale channel mismatch')
                 fusion.process(m, stage)
+                if observations:
+                    # Single-threaded executor: the controller cannot consume the
+                    # published state or change the active leg until the next spin.
+                    before = snapshot(m, stage, ctrl.mission, fusion)
                 wait(lambda: replies,.75)
                 cmd = replies.pop()
                 if cmd.tick != m.tick or replies:
                     raise RuntimeError('Mismatched command sequence')
+                if observations:
+                    observations.write(before, cmd)
             except Exception as e:
                 cmd = YardCommand(tick=packet['tick'], stage='Fault', done=True, hold=True,
                                   reason=f'{type(e).__name__}: {e}', cycle=ctrl.mission.cycle,
@@ -165,6 +174,8 @@ def main():
             if cmd.done:
                 break
     finally:
+        if observations:
+            observations.close()
         if fusion.mapper:
             fusion.mapper.close()
         executor.shutdown()

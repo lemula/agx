@@ -51,7 +51,7 @@ namespace ShantuiYard
         ProfileScanner sensors;
         Simulation sim;
         Process worker;
-        StreamWriter csv;
+        StreamWriter csv, execution;
         Reply last;
         string result="";
         const float Dt=.01f;
@@ -115,6 +115,12 @@ namespace ShantuiYard
                 if(Dual) trial="dispatch_run";
                 Output=Path.GetFullPath(Environment.GetEnvironmentVariable("YARD_OUTPUT")??"Library/ShantuiYard/"+trial);
                 Directory.CreateDirectory(Path.GetDirectoryName(Output));
+                if (Rig && Environment.GetEnvironmentVariable("YARD_V3_RECORD")=="1") {
+                    if (File.Exists(Output+".csv") || File.Exists(Output+".obs.jsonl"))
+                        throw new IOException("Choose a fresh YARD_OUTPUT for V3");
+                    execution=new StreamWriter(new FileStream(Output+".exec.csv",FileMode.CreateNew,FileAccess.Write));
+                    execution.WriteLine("tick,cycle,stage,accepted,speed_cmd,rate_cmd,lift_cmd,curl_cmd,speed,wheel_speed,lift,curl,gamma,split,left_n,right_n,curl_n,lip_x,lip_y,lip_z,hits,traffic_hits,emergency");
+                }
                 csv=new StreamWriter(Output+".csv"){ AutoFlush=true };
                 csv.WriteLine("tick,cycle,stage,x,y,yaw,gamma,speed,cmd,rate,lift,curl,lip_x,lip_y,lip_z,heel_y,left_n,right_n,slip,advance,estimate_kg,bucket_kg,scale_kg,raw_kg,inside_kg,free_m,delta_kg,delivered,solves,error_m,ref_x,ref_y,hits,split,carried_kg"+(Rig?Extra:"")+
                     (Dual?",source,receiver,h03_kg,h04_kg,h03_inside,h04_inside,toe_x,toe_y,start_x,start_y,start_yaw,park_x,park_y,park_yaw,entry_x,entry_y,entry_yaw,entry_curl,face_slope,face_tick,capacity_stop,requested,curl_n,wheel_speed,capacity_id":""));
@@ -260,7 +266,8 @@ namespace ShantuiYard
                         (Dual ? FormattableString.Invariant($",{activeSource},{receiver},{Hopper.Kg:F3},{Dual.RockHopper.Kg:F3},{Hopper.InsideKg:F3},{Dual.RockHopper.InsideKg:F3},{c.toe_x:F3},{c.toe_y:F3},{panel.StartPose},-10,-12.8,0")+c.Entry(panel.Count)+FormattableString.Invariant($",{m.CurlN:F1},{m.WheelSpeed:F5},{(c.capacity_stop ? (c.FullReceiver(receiver)=="H03" ? 3 : 4) : 0)}") : ""));
                 }
                 bool collision=Hits>0 || (Rig && Rig.TrafficHits>0);
-                if(c.hold || c.done || collision || EmergencyStop) {
+                bool stop=c.hold || c.done || collision || EmergencyStop;
+                if(stop) {
                     Drive.Hold();
                     Success=c.success && c.delivered==(Dual?panel.Count:3) && !collision && !EmergencyStop;
                     ParkedFull=Dual && c.done && c.hold && c.capacity_stop && c.stage=="Full" &&
@@ -269,6 +276,13 @@ namespace ShantuiYard
                     Done=true;
                     csv.Dispose();
                 } else Drive.Drive(c.speed,c.rate,c.lift,c.curl,Dt);
+                // Independent 100 Hz audit: pre-step measurements and the four setpoints
+                // accepted by Drive. A terminal Hold is never an imitation target.
+                if (execution!=null) {
+                    string targets=stop ? ",,," : FormattableString.Invariant($"{c.speed:R},{c.rate:R},{c.lift:R},{c.curl:R}");
+                    execution.WriteLine(FormattableString.Invariant($"{Tick},{c.cycle},{c.stage},{(stop?0:1)},{targets},{m.Speed:R},{m.WheelSpeed:R},{m.Lift:R},{m.Curl:R},{m.Angle:R},{m.LiftSplit:R},{m.LeftN:R},{m.RightN:R},{m.CurlN:R},{edge.x:R},{edge.y:R},{edge.z:R},{Hits},{(Rig?Rig.TrafficHits:0)},{(EmergencyStop?1:0)}"));
+                    if (stop) execution.Dispose();
+                }
                 Tick++;
             } catch(System.Exception e) {Fail(e);}
         }
@@ -279,6 +293,7 @@ namespace ShantuiYard
             result=e.Message;
             Drive?.Hold();
             csv?.Dispose();
+            execution?.Dispose();
             Debug.LogException(e);
         }
         public void Frame() {
@@ -344,6 +359,7 @@ namespace ShantuiYard
             if(threads>0) agx.agxSWIG.setNumThreads(threads);
             if(Drive && Drive.Ready && Drive.Waist && Drive.Waist.Native!=null) Drive.Hold();
             csv?.Dispose();
+            execution?.Dispose();
             if(worker!=null) {
                 try {
                     if(!worker.HasExited) {

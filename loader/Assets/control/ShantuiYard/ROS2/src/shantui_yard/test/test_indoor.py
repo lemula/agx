@@ -1,13 +1,18 @@
 """Exercise the external perception entry with synthetic ROS sensor messages."""
 import base64
+import io
+import json
 import math
 import os
+import sys
+from types import SimpleNamespace
 import cv2
 import numpy as np
 import pytest
 import rclpy
-from shantui_interfaces.msg import YardState
+from shantui_interfaces.msg import ObstacleTrack, PileSlice, YardCommand, YardState
 from shantui_yard.indoor_bridge import unpack
+from shantui_yard.observation_log import ObservationLog, snapshot
 from shantui_yard.perception_node import DriverPerception
 
 
@@ -47,7 +52,6 @@ def test_external_inputs_ignore_sim_truth_and_latch_faults(fault):
             messages['points'].row_step += 12
         elif fault == 'occlusion':
             node.last_stage = 'BackClear'
-            from shantui_interfaces.msg import YardCommand
             node.command = YardCommand(stage='LowerClear')
         elif fault == 'xyz_layout':
             messages['points'].fields[0].offset = 4
@@ -91,6 +95,117 @@ def test_external_inputs_ignore_sim_truth_and_latch_faults(fault):
     finally:
         node.destroy_node()
         rclpy.try_shutdown()
+
+
+def test_v3_trace_is_opt_in_and_exclusive(tmp_path, monkeypatch):
+    monkeypatch.delenv('YARD_V3_RECORD', raising=False)
+    monkeypatch.delenv('YARD_OUTPUT', raising=False)
+    assert ObservationLog.from_environment() is None
+    monkeypatch.setenv('YARD_V3_RECORD', '1')
+    with pytest.raises(ValueError):
+        ObservationLog.from_environment()
+    monkeypatch.setenv('YARD_OUTPUT', str(tmp_path/'trial'))
+    log = ObservationLog.from_environment()
+    try:
+        m, _ = unpack(packet())
+        m.x, m.speed = .013478516722163, .177
+        fusion = SimpleNamespace(times={'points': 0, 'imu': 0}, level_tick=0)
+        job = SimpleNamespace(cycle=1)
+        before = snapshot(m, 'Start', job, fusion)
+        # The controller may change state and advance the cycle before replying.
+        m.x, job.cycle, fusion.times['points'] = 500., 2, 1
+        command = YardCommand(tick=0, stage='Lower', lift=-.040000000001)
+        log.write(before, command)
+        dest = tmp_path/'trial.obs.jsonl'
+        row = json.loads(dest.read_text())
+        assert row['obs']['x'] == .013478516722163 and row['obs']['speed'] == .177
+        assert row['obs']['scan'] is row['obs']['h04_kg'] is row['path_pre'] is None
+        assert row['cycle_pre'] == 1 and row['sensor_ticks']['points'] == 0
+        assert row['stage_pre'] == 'Start' and row['cmd']['stage'] == 'Lower'
+        assert row['cmd']['lift'] == command.lift != row['obs']['lift']
+        with pytest.raises(FileExistsError):
+            ObservationLog.from_environment()
+        with pytest.raises(ValueError):
+            log.write(before, command)
+        assert len(dest.read_text().splitlines()) == 1
+    finally:
+        log.close()
+
+
+def test_v3_snapshot_copies_path_and_fresh_observations():
+    m = YardState(tick=1, face_tick=1, face_source='S01', scales_ready=True, h03_kg=82.)
+    m.stamp.nanosec = 10_000_000
+    m.obstacles = [ObstacleTrack(x=3., radius=.5)]
+    m.profile = [PileSlice(x=2., slope=.6)]
+    m.scan = [1., 2., 3., 4., -1.]
+    fusion = SimpleNamespace(times={'points': 0, 'imu': 1}, level_tick=0)
+    leg = SimpleNamespace(forward=False, speed_limit=.65, s=[0., 1.],
+                          states=np.array([[3., 1., 0., 0.], [2., 1., 0., 0.]]))
+    job = SimpleNamespace(cycle=1, tracker=SimpleNamespace(_leg=leg, _index=0),
+                          local=SimpleNamespace(waiting=False, detour=True, replans=1))
+    before = snapshot(m, 'ExitBay', job, fusion)
+    scan = snapshot(m, 'Scan', job, fusion)
+    leg.states[0, 0], m.profile[0].slope, m.obstacles[0].x = 4., .2, 8.
+    assert before['path_pre']['reference'][0] == 3. and not before['path_pre']['forward']
+    assert before['path_pre']['speed_limit'] == .65 and before['path_pre']['detour']
+    assert scan['obs']['scan'][-1] == -1. and scan['obs']['h03_kg'] == 82.
+    assert scan['obs']['profile'][0]['slope'] == .6
+    assert scan['obs']['obstacles'][0]['x'] == 3.
+    fusion.times['imu'] = 2
+    with pytest.raises(ValueError, match='timestamps'):
+        snapshot(m, 'ExitBay', job, fusion)
+
+
+def test_v3_trace_rejects_inconsistent_or_invalid_pairs(tmp_path):
+    m, _ = unpack(packet())
+    job = SimpleNamespace(cycle=1)
+    fusion = SimpleNamespace(times={'points': 0}, level_tick=0)
+    before = snapshot(m, 'Start', job, fusion)
+    log = ObservationLog(str(tmp_path/'bad'))
+    try:
+        with pytest.raises(ValueError, match='tick'):
+            log.write(before, YardCommand(tick=1))
+        with pytest.raises(ValueError):
+            log.write(before, YardCommand(speed=float('nan')))
+        assert not (tmp_path/'bad.obs.jsonl').read_bytes()
+        log.stream.close()
+        with pytest.raises(ValueError, match='closed file'):
+            log.write(before, YardCommand())
+    finally:
+        log.close()
+
+
+def test_v3_bridge_pairs_fused_inputs_and_holds_on_log_failure(tmp_path, monkeypatch, capsys):
+    from shantui_yard.indoor_bridge import main
+    monkeypatch.setenv('YARD_V3_RECORD', '1')
+    monkeypatch.setenv('YARD_OUTPUT', str(tmp_path/'run'))
+    monkeypatch.setenv('YARD_LOCALIZER', 'walls')
+    for name in ('YARD_INITIAL_POSE', 'SHANTUI_OBF_WORLD', 'SHANTUI_OBF_POLICY',
+                 'SHANTUI_OBF_ACTION_NOISE'):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(sys, 'argv', ['indoor_bridge'])
+    data = packet()
+    lines = [json.dumps(dict(data, tick=i), default=bytes.decode) for i in range(3)]
+    monkeypatch.setattr(sys, 'stdin', io.StringIO('\n'.join(lines)))
+    original = ObservationLog.write
+
+    def interrupted(self, before, command):
+        if command.tick == 2:
+            raise OSError('Trace disk full')
+        original(self, before, command)
+
+    monkeypatch.setattr(ObservationLog, 'write', interrupted)
+    main()
+    replies = [json.loads(line) for line in capsys.readouterr().out.splitlines()
+               if line.startswith('{')]
+    rows = [json.loads(line) for line in (tmp_path/'run.obs.jsonl').read_text().splitlines()]
+    assert [r['tick'] for r in rows] == [0, 1]
+    assert rows[0]['stage_pre'] == 'Start' and rows[1]['stage_pre'] == 'Lower'
+    assert rows[0]['obs']['x'] == pytest.approx(.05, abs=.001)  # not packet x=500
+    for row, reply in zip(rows, replies):
+        assert all(row['cmd'][field] == reply[field] for field in ('speed', 'rate', 'lift', 'curl'))
+    assert replies[-1]['stage'] == 'Fault' and replies[-1]['hold'] and replies[-1]['done']
+    assert 'Trace disk full' in replies[-1]['reason']
 
 
 def test_dispatch_switch_requires_new_overhead_and_station():
