@@ -18,7 +18,18 @@ class Pilot:
         mission.bite_controls = {}
         self.teacher = 'common-admittance-v1'
         empty = os.getenv('YARD_V3_EMPTY')
-        if empty:
+        self.short = None
+        if os.getenv('YARD_V3_SHORT') or empty == 'short':
+            from .v3_short import CASES, ShortMotion
+            case = os.environ.get('YARD_V3_SHORT')
+            if (empty != 'short' or case not in CASES or
+                    os.getenv('YARD_TRAFFIC') != '0' or os.getenv('YARD_V3_BALLAST_KG') or
+                    not os.getenv('YARD_V3_NOMINAL') or not os.getenv('YARD_V3_BC') or
+                    len(mission.steps) != 1 or os.getenv('YARD_SPAWN') != '-10,-12.8,0'):
+                raise ValueError('Short tests require the designated isolated empty scene and frozen models')
+            self.short = controller.mission = ShortMotion(mission, case)
+            self.teacher = 'isolated-short-test-v1'
+        elif empty:
             from .v3_empty import EmptyMotion
             controller.mission = EmptyMotion(mission, empty)
             self.teacher = 'empty-motion-v1'

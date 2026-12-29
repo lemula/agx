@@ -92,13 +92,18 @@ def simulate(out, trial, spec, editor, project, domain, nominal=None, bc=None, n
         if spec.get('role') != 'test' or ballast not in (0, 200, 400, 600):
             raise ValueError('Ballast requires a separate held-out motion')
         env['YARD_V3_BALLAST_KG'] = str(ballast)
+    short = spec.get('empty') == 'short'
+    if short:
+        if not bc or not nominal or native or ballast is not None:
+            raise ValueError('Short simulations require the dedicated short-test runner')
+        env['YARD_V3_SHORT'] = trial
     if nominal:
-        if not nominal.is_file() or 'empty' in spec:
+        if not nominal.is_file() or ('empty' in spec and not short):
             raise ValueError('Shadow requires a fitted nominal model and a dispatch task')
         env['YARD_V3_NOMINAL'] = str(nominal.resolve())
     if bc:
         if not nominal or not bc.is_file():
-            raise ValueError('BC shadow requires both a nominal response and frozen weights')
+            raise ValueError('BC requires both a nominal response and frozen weights')
         env['YARD_V3_BC'] = str(bc.resolve())
     cmd = [str(editor), '-batchmode', '-noaudio', '-projectPath', str(project),
            '-executeMethod', 'ShantuiYard.Editor.YardTrial.Run', '-logFile', f'{prefix}.log']

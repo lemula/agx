@@ -1,14 +1,31 @@
 #!/usr/bin/env bash
 # Use a licensed, idle Unity project for "run". "audit" is Python-only.
 set -eo pipefail
-if [[ $# != 2 || ! "$1" =~ ^(run|audit|bc-run|bc-audit|extra-run|extra-audit)$ ]]; then
-    echo "usage: bash $0 {run|audit|bc-run|bc-audit|extra-run|extra-audit} OUTPUT_DIRECTORY" >&2
+if [[ $# != 2 || ! "$1" =~ ^(run|audit|bc-run|bc-audit|extra-run|extra-audit|short-run|short-audit)$ ]]; then
+    echo "usage: bash $0 {run|audit|bc-run|bc-audit|extra-run|extra-audit|short-run|short-audit} OUTPUT_DIRECTORY" >&2
     exit 2
 fi
 py="$(cd "$(dirname "$0")" && pwd)"
 out="$(realpath -m -- "$2")"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 python_cmd=/usr/bin/python3
+if [[ "$1" == short-* ]]; then
+    if [[ "$1" == short-run ]]; then
+        ulimit -c 0
+        test -f "$out/bc/actor.npz" || { echo "Run bc-run first" >&2; exit 2; }
+        bash "$py/../ROS2/build.sh"
+        "$python_cmd" "$py/v3_short_check.py" "$out" --prepare --trials a{1..8} {t,b,z}{1..6}
+        "$python_cmd" "$py/v3_short_fit.py" "$out"
+        "$python_cmd" "$py/v3_short_check.py" "$out" --trials {r,w}{1..6}
+        (
+            source "$py/../ROS2/env.sh"
+            "$python_cmd" "$py/v3_recovery.py" "$out" --labels
+        )
+        "$python_cmd" "$py/v3_short_check.py" "$out" --trials {s,u,v,h,c,g,k,j,l,m,n,p}{1..6}
+    fi
+    "$python_cmd" "$py/v3_short_check.py" "$out" --audit
+    exit 0
+fi
 if [[ "$1" == extra-* ]]; then
     flags=()
     if [[ "$1" == extra-run ]]; then

@@ -139,6 +139,14 @@ namespace ShantuiYard
                     p.EnvironmentVariables.Remove(k);
                 if(Rig) {
                     // Physical assignment and shape are audit-only, even in a paired trial.
+                    // The optional empty-aisle controller runs only in a dedicated editor test.
+                    // Keep the scene, material and mass flags out of the observation process.
+                    if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("YARD_V3_SHORT")) &&
+                        (!Application.isEditor || !Application.isBatchMode || !returnV3Receipt ||
+                         Rig.CrossTraffic || Environment.GetEnvironmentVariable("YARD_V3_SCENE") != "empty" ||
+                         Environment.GetEnvironmentVariable("YARD_V3_EMPTY") != "short" ||
+                         !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("YARD_V3_BALLAST_KG"))))
+                        throw new InvalidOperationException("V3 short leg requires the isolated empty test");
                     p.EnvironmentVariables.Remove("YARD_V3_SCENE");
                     p.EnvironmentVariables.Remove("YARD_V3_HEIGHT");
                     p.EnvironmentVariables.Remove("YARD_V3_BALLAST_KG");

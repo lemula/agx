@@ -71,6 +71,16 @@ def paths(root, full):
                 for mode in ('all', 'drop'):
                     base.extend(f'ablation/{seed}_{mode}/{ext}' for ext in
                                 ('protocol.json', 'metrics.json', 'actor.npz'))
+        if (root/'short/summary.json').is_file():
+            from v3_short_check import CASES, SECTIONS
+            base.extend('short/'+k for k in (*SECTIONS, 'plan_S.json', 'ledger.csv', 'summary.json', 'freeze.json'))
+            for trial in CASES:
+                base.extend(f'short/{trial}.{ext}' for ext in
+                            ('csv', 'exec.csv', 'fixture.csv', 'obs.jsonl', 'plan.json', 'run.json', 'shadow.npz'))
+                if trial[0] in 'br':
+                    base.append(f'short/labels/{trial}.npz')
+            for key in ('refit', 'recovery'):
+                base.extend(f'short/{key}/{ext}' for ext in ('protocol.json', 'metrics.json', 'actor.npz'))
     if (root/'README_CN.md').is_file():
         base.append('README_CN.md')
     return sorted(set(base))
@@ -126,6 +136,17 @@ def verify(path):
             for trial, value in extra['evaluation_sha256'].items():
                 prefix = '' if trial in pilot['trials'] else 'verification/'
                 require(files[prefix+trial+'.policy.npz'] == value, 'Unexpected ablation evaluation input')
+        if 'short/summary.json' in files:
+            short = json.loads(z.read('short/summary.json'))
+            require(short['nominal'] == files['nominal.json'] and short['matched_handover'] and
+                    short['models'] == {k: files[k+'/actor.npz'] for k in ('bc', 'short/refit', 'short/recovery')}
+                    and short['runs'] == sum(k.startswith('short/') and k.endswith('.exec.csv') for k in files),
+                    'Unexpected isolated short-leg result')
+            lock = json.loads(z.read('short/freeze.json'))
+            require(all(files[k] == v for k, v in lock['files'].items()), 'Changed short-leg check')
+            for key in ('refit', 'recovery'):
+                plan = json.loads(z.read(f'short/{key}/protocol.json'))
+                require(all(files[k] == v for k, v in plan['hashes'].items()), 'Changed short-leg training data')
         counts = np.zeros(3, dtype=np.int64)
         for trial in pilot['trials']:
             with np.load(io.BytesIO(z.read(trial+'.policy.npz')), allow_pickle=False) as d:

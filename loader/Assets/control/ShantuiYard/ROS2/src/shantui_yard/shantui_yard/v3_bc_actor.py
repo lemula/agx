@@ -1,6 +1,7 @@
-"""Read-only NumPy inference for the V3 A2 behavior-cloning feasibility check.
+"""NumPy inference for the V3 A2 behavior-cloning feasibility check.
 
-The four normalized proposals are logged only. There is no ROS command API.
+No ROS command API. Full-cycle runs log the four proposals. Only the explicitly
+enabled empty-aisle Unity test can pass them to its dedicated adapter.
 """
 import hashlib
 import json

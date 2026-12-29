@@ -1,4 +1,4 @@
-"""Read-only online V3 encoder, enabled exclusively in a simulated pilot."""
+"""Online V3 observation and proposal recorder for the isolated simulation pilot."""
 from hashlib import sha256
 from pathlib import Path
 from time import perf_counter_ns
@@ -45,6 +45,7 @@ class Shadow:
                 self.reset.append(reset)
                 self.inference_ms.append((perf_counter_ns()-infer)/1.e6)
         self.elapsed_ms.append((perf_counter_ns()-started)/1.e6)
+        return result.si, self.proposals[-1] if self.actor is not None and k % 5 == 0 else None
 
     def feedback(self, command):
         self.corrected = bool(command.waiting or command.reason)

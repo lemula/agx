@@ -35,7 +35,8 @@ def fingerprint(path):
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
-def read_pairs(observations, executions, *, empty=False):
+def read_pairs(observations, executions, *, empty=False, short=False):
+    check(not (short and empty), 'Separate calibration and short-test records')
     data, actions, valid, stages, events = [], [], [], [], []
     peak = np.zeros(4)
     terminal = False
@@ -67,12 +68,19 @@ def read_pairs(observations, executions, *, empty=False):
         if terminal:
             finished = ((not cmd['success'] and cmd['stage'] == 'EmptyComplete' and cmd['delivered'] == 0)
                         if empty else (cmd['success'] and cmd['stage'] == 'Complete'))
+            if short:
+                # A guarded stop is a recorded failure. Never accept it for
+                # the ordinary dispatch or empty identification datasets.
+                finished = (not cmd['success'] and not cmd['delivered'] and
+                            cmd['stage'] in ('EmptyComplete', 'Fault'))
             check(finished and cmd['done'] and cmd['hold']
                   and row['accepted'] == '0' and all(row[k+'_cmd'] == '' for k in ACT),
                   f'Incomplete or mislabelled terminal at {i}')
             continue
         if empty:
             check(cmd['stage'] == 'EmptyMotion' and not cmd['delivered'], f'Unexpected pickup at {i}')
+        if short:
+            check(cmd['stage'] in ('Prepare', 'ToBay') and not cmd['delivered'], f'Unexpected short leg at {i}')
         check(row['accepted'] == '1', f'Unacknowledged command at {i}')
         sent = [float(row[k+'_cmd']) for k in ACT]
         error = np.abs(np.array(sent) - [cmd[k] for k in ACT])

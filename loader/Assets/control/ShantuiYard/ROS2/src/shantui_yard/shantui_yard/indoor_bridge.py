@@ -166,7 +166,10 @@ def main():
                     if pilot:
                         pilot.capture(before, frames['imu'].angular_velocity.z)
                     if shadow:
-                        shadow.capture(before, packet.get('v3_ack'))
+                        ack = packet.get('v3_ack')
+                        state, proposal = shadow.capture(before, ack)
+                        if pilot.short:
+                            pilot.short.observe(m.tick, ack, state, proposal)
                 wait(lambda: replies,.75)
                 cmd = replies.pop()
                 if cmd.tick != m.tick or replies:
@@ -174,9 +177,13 @@ def main():
                 if observations:
                     if pilot and pilot.teacher == 'empty-motion-v1':
                         before['request'] = ctrl.mission.request
+                    if pilot and pilot.short:
+                        before['short'] = pilot.short.log
                     observations.write(before, cmd)
                     if shadow:
                         shadow.feedback(cmd)
+                        if pilot.short:
+                            shadow.corrected |= pilot.short.log.get('changed', False)
             except Exception as e:
                 cmd = YardCommand(tick=packet['tick'], stage='Fault', done=True, hold=True,
                                   reason=f'{type(e).__name__}: {e}', cycle=ctrl.mission.cycle,
