@@ -57,6 +57,20 @@ def paths(root, full):
         if (root/'legacy/comparison.json').is_file():
             for name in ('sand', 'rock', 'mixed'):
                 base.extend(f'legacy/{name}.{ext}' for ext in ('csv', 'plan.json', 'report.json'))
+        if (root/'ballast/summary.json').is_file():
+            base.extend(('ballast/summary.json', 'ballast/holds.csv'))
+            for mass in (0, 200, 400, 600):
+                base.append(f'ballast/{mass}/design.json')
+                base.append(f'ballast/{mass}/plan_S.json')
+                for trial in ('e11', 'e12', 'e13'):
+                    base.extend(f'ballast/{mass}/{trial}.{ext}' for ext in
+                                ('csv', 'ballast.csv', 'exec.csv', 'fixture.csv', 'obs.jsonl', 'plan.json', 'run.json'))
+        if (root/'ablation/summary.json').is_file():
+            base.extend(('ablation/protocol.json', 'ablation/summary.json', 'ablation/comparison.csv'))
+            for seed in range(1429, 1434):
+                for mode in ('all', 'drop'):
+                    base.extend(f'ablation/{seed}_{mode}/{ext}' for ext in
+                                ('protocol.json', 'metrics.json', 'actor.npz'))
     if (root/'README_CN.md').is_file():
         base.append('README_CN.md')
     return sorted(set(base))
@@ -102,6 +116,16 @@ def verify(path):
                     and protocol['nominal_sha256'] == files['nominal.json']
                     and all(files[k+'.policy.npz'] == v for k, v in protocol['sha256'].items()),
                     'Inconsistent frozen BC training data or weights')
+        if 'ballast/summary.json' in files:
+            require(json.loads(z.read('ballast/summary.json'))['nominal_sha256'] == files['nominal.json'],
+                    'Unexpected ballast nominal response')
+        if 'ablation/summary.json' in files:
+            extra = json.loads(z.read('ablation/summary.json'))
+            require(len(extra['models']) == 10 and all(files[f'ablation/{trial}/actor.npz'] == value
+                    for trial, value in extra['models'].items()), 'Unexpected matched BC model')
+            for trial, value in extra['evaluation_sha256'].items():
+                prefix = '' if trial in pilot['trials'] else 'verification/'
+                require(files[prefix+trial+'.policy.npz'] == value, 'Unexpected ablation evaluation input')
         counts = np.zeros(3, dtype=np.int64)
         for trial in pilot['trials']:
             with np.load(io.BytesIO(z.read(trial+'.policy.npz')), allow_pickle=False) as d:

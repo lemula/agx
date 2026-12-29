@@ -73,7 +73,7 @@ def prepare(out):
     write(out / 'design.json', design())
 
 
-def simulate(out, trial, spec, editor, project, domain, nominal=None, bc=None, native=False):
+def simulate(out, trial, spec, editor, project, domain, nominal=None, bc=None, native=False, ballast=None):
     prefix = out / trial
     if not trial.isalnum() or any(out.glob(trial + '.*')):
         raise ValueError(f'Refusing to overwrite {trial}')
@@ -88,6 +88,10 @@ def simulate(out, trial, spec, editor, project, domain, nominal=None, bc=None, n
                YARD_V3_HEIGHT=str(spec['height']), YARD_SPAWN=','.join(map(str, spec['pose'])))
     if native:
         env['YARD_V3_CONTACT'] = '1'
+    if ballast is not None:
+        if spec.get('role') != 'test' or ballast not in (0, 200, 400, 600):
+            raise ValueError('Ballast requires a separate held-out motion')
+        env['YARD_V3_BALLAST_KG'] = str(ballast)
     if nominal:
         if not nominal.is_file() or 'empty' in spec:
             raise ValueError('Shadow requires a fitted nominal model and a dispatch task')
@@ -122,6 +126,8 @@ if __name__ == '__main__':
     parser.add_argument('--shadow', type=Path, help='nominal.json for read-only online verification')
     parser.add_argument('--bc', type=Path, help='optional frozen actor.npz for shadow inference only')
     parser.add_argument('--native', action='store_true', help='write AGX cutting measurements to an audit-only file')
+    parser.add_argument('--ballast-kg', type=int, choices=(0, 200, 400, 600),
+                        help='separate validation fixture for held-out empty motion programs')
     parser.add_argument('--unity', type=Path, default=Path.home()/'Unity/Hub/Editor/2022.3.62f3/Editor/Unity')
     args = parser.parse_args()
     out = args.output.resolve()
@@ -133,5 +139,5 @@ if __name__ == '__main__':
             parser.error('Unrecognized design or trial ID')
         # Keep the entire failure ledger. Never relabel a partial trial as a success.
         passed = [simulate(out, name, specs[name], args.unity.resolve(), args.project.resolve(),
-                           args.domain, args.shadow, args.bc, args.native) for name in args.trials]
+                           args.domain, args.shadow, args.bc, args.native, args.ballast_kg) for name in args.trials]
         sys.exit(0 if all(passed) else 1)

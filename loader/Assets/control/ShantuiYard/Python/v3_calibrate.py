@@ -31,8 +31,11 @@ class Run:
                     range_max=self.y.max(axis=0).tolist())
 
 
-def read_empty(folder, name):
+def read_empty(folder, name, *, ballast_check=False):
     role, index, delay = experiments()[name]
+    check((folder/f'{name}.ballast.csv').exists() == ballast_check,
+          f'{name}: cannot mix ballast trials with the empty calibration')
+    check(not ballast_check or role == 'test', 'Ballast is restricted to held-out motions')
     obs = folder/f'{name}.obs.jsonl'
     with obs.open() as f, (folder/f'{name}.exec.csv').open(newline='') as g:
         states, sent, valid, _, _, _ = read_pairs(f, csv.DictReader(g), empty=True)

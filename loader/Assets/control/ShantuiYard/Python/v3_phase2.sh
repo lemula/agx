@@ -1,14 +1,29 @@
 #!/usr/bin/env bash
 # Use a licensed, idle Unity project for "run". "audit" is Python-only.
 set -eo pipefail
-if [[ $# != 2 || ! "$1" =~ ^(run|audit|bc-run|bc-audit)$ ]]; then
-    echo "usage: bash $0 {run|audit|bc-run|bc-audit} OUTPUT_DIRECTORY" >&2
+if [[ $# != 2 || ! "$1" =~ ^(run|audit|bc-run|bc-audit|extra-run|extra-audit)$ ]]; then
+    echo "usage: bash $0 {run|audit|bc-run|bc-audit|extra-run|extra-audit} OUTPUT_DIRECTORY" >&2
     exit 2
 fi
 py="$(cd "$(dirname "$0")" && pwd)"
 out="$(realpath -m -- "$2")"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 python_cmd=/usr/bin/python3
+if [[ "$1" == extra-* ]]; then
+    flags=()
+    if [[ "$1" == extra-run ]]; then
+        ulimit -c 0
+        bash "$py/../ROS2/build.sh"
+        for level in 0 200 400 600; do
+            "$python_cmd" "$py/v3_collect.py" "$out/ballast/$level" --prepare \
+                --ballast-kg "$level" --trials e11 e12 e13
+        done
+        flags+=(--train)
+    fi
+    "$python_cmd" "$py/v3_ballast.py" "$out"
+    "$python_cmd" "$py/v3_ablate.py" "$out" "${flags[@]}"
+    exit 0
+fi
 if [[ "$1" == bc-* ]]; then
     if [[ "$1" == bc-run ]]; then
         ulimit -c 0

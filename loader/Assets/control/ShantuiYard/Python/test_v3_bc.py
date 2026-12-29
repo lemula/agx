@@ -79,6 +79,28 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(pred.grad[~mask].abs().max(), 0.)
         self.assertTrue((pred.grad[mask] != 0.).all())
 
+    def test_only_residual_values_are_removed(self):
+        import torch
+        from v3_bc import Policy
+        from v3_ablate import protocol, evaluate
+        x = torch.zeros((1, 10, 160))
+        torch.manual_seed(11)
+        net = Policy().eval()
+        with torch.no_grad():
+            net.enc[2][0].weight[:, 16:22].zero_()
+            original = net(x)
+            x[:, :, protocol()['mask']] = 5.
+            torch.testing.assert_close(net(x), original, atol=0., rtol=0.)
+            x[:, :, protocol()['keep']] = 1.
+            self.assertFalse(torch.equal(net(x), original))
+        x[0, :5, 120] = 1.
+        y = np.zeros((10, 4))
+        m = np.ones((10, 4), bool)
+        pred = y.copy()
+        pred[6:] = .01
+        self.assertEqual(evaluate(x[0].numpy(), y, m, pred, True)['score'], 0.)
+        self.assertGreater(evaluate(x[0].numpy(), y, m, pred, False)['score'], 0.)
+
     def test_reset_masks_are_not_features(self):
         from v3_bc import read_buckets
         with tempfile.TemporaryDirectory() as td:

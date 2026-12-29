@@ -12,6 +12,7 @@
 bash Python/v3_phase2.sh audit /tmp/v3-audit
 /usr/bin/python3 -B Python/v3_plot.py /tmp/v3-audit
 bash Python/v3_phase2.sh bc-audit /tmp/v3-audit
+bash Python/v3_phase2.sh extra-audit /tmp/v3-audit
 ```
 
 可视化依赖 Matplotlib 和中文字体。`bc-audit` 另需 CPU PyTorch，本次用 2.7.1。推理端 [v3_bc_actor.py](ROS2/src/shantui_yard/shantui_yard/v3_bc_actor.py) 只依赖 NumPy。轻量包不含原始轨迹，可直接用 `v3_bc.py` 重训。重新采集时用新的路径，避免覆盖历史试次。
@@ -19,6 +20,7 @@ bash Python/v3_phase2.sh bc-audit /tmp/v3-audit
 ```bash
 bash Python/v3_phase2.sh run /tmp/v3-new
 bash Python/v3_phase2.sh bc-run /tmp/v3-new
+bash Python/v3_phase2.sh extra-run /tmp/v3-new
 /usr/bin/python3 -B Python/v3_pack.py policy /tmp/v3-new --output /tmp/v3-policy.zip
 /usr/bin/python3 -B Python/v3_pack.py full /tmp/v3-new --output /tmp/v3-raw.zip
 ```
@@ -94,7 +96,33 @@ with np.load("p09b.policy.npz", allow_pickle=False) as dataset:
 
 结果不足以证明闭环成功、可变进尺、记忆收益或未见物料泛化。进入策略接管前，先在隔离仿真验证正常微调、方向许可、五拍适配、实际制动余量和单一命令写入者。不得把软件影子的任务通过率当作网络的任务通过率。
 
-## 6　测试与产物
+## 6　配重与残差消融
+
+可选扩展 `extra-run` 在 `bc-run` 完成后执行。`extra-audit` 使用已保存的仿真轨迹和十份权重重算指标，不会再训练。也可以分别调用 [配重检验](Python/v3_ballast.py) 和 [残差消融](Python/v3_ablate.py)。
+
+**已知质量检验。** 只在独立 Unity 批处理场景对 e11、e12、e13 改变铲斗刚体质量。原始值 386.59 kg，附加质量为 0、200、400、600 kg。每次核对起止质量和逐拍命令，三条零配重对照与空载原始记录逐字节相同。以每个稳定姿态末段的 25 拍均值做组内配对。12 次运行、48 个姿态窗，所有配重输出均与空载拟合隔离。仿真未移动铲斗刚体质心，也未模拟散料的惯性分布、流动或黏附。
+
+|姿态|举升合力残差增量 200 / 400 / 600 kg，单位 kN|翻斗力残差增量 200 / 400 / 600 kg，单位 kN|
+|---|---|---|
+|低位|17.59 / 35.25 / 52.99|2.28 / 4.57 / 6.88|
+|携带|16.02 / 32.04 / 48.08|1.77 / 3.54 / 5.32|
+|高位|17.04 / 34.06 / 51.06|1.69 / 3.39 / 5.08|
+|静止翻卸|22.06 / 44.14 / 66.19|4.76 / 9.54 / 14.33|
+
+两个残差在三条动作程序的四个姿态中均随质量增加而上升。增量和原始缸力变化并不相等，且具有姿态依赖。不能把标准化残差直接换算成铲斗质量或外界接触力。完整记录见 `ballast/holds.csv`。
+
+**同预算对照。** 种子 1429 至 1433，每个种子独立训练一对同结构网络，各 64 轮。仅移除零基第 138 至 143 列的六个残差数值，保留原始传感器、执行历史和六个有效位。移除组固定对应输入权重为零，推理时复查权重。全流程和接触窗口分别按通道掩码计算 RMSE，除以 50 ms 的变化预算 0.09 m/s、0.07 rad/s、0.00420 m、0.00575 m，再取四路等权均值。以下为五种子平均分数，低为优，计算相对变化时使用未取整的分数。
+
+|评估集合|有任一标签的窗口|保留残差|移除残差|平均降幅|
+|---|---:|---:|---:|---:|
+|工程留出，全程|7,725|0.08151|0.08518|4.31%|
+|工程留出，接触|226|0.02786|0.02944|5.34%|
+|低堆检查，全程|7,341|0.07585|0.07962|4.74%|
+|低堆检查，接触|226|0.03194|0.03355|4.79%|
+
+各组的综合误差在五个种子上均下降，但接触窗口中的铰接角速度 RMSE 分别上升 21.53% 和 20.13%，低堆接触时的举升误差上升 9.16%。训练种子重复使用同一批场景，不能视作独立物料重复。结果支持当前示范上开环拟合的增量证据。控制收益须在同场景闭环中检验。逐种子对照见 `ablation/comparison.csv`。
+
+## 7　测试与产物
 
 ```bash
 OPENBLAS_NUM_THREADS=1 /usr/bin/python3 -B -m unittest discover -s Python -p 'test_*.py'

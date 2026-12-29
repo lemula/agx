@@ -140,7 +140,7 @@ def load_torch(path, digest):
     return model.eval()
 
 
-def train(folder, out, epochs, seed, batch):
+def train(folder, out, epochs, seed, batch, *, remove_residual=False):
     check(batch >= 1 and epochs >= 1, 'Positive batch and epoch count required')
     design = json.loads((folder/'schema.json').read_text())
     check(design == json.loads(json.dumps(dict(schema(), action_scale=ACTION_SCALE.tolist()))),
@@ -157,9 +157,17 @@ def train(folder, out, epochs, seed, batch):
     plan = dict(architecture=FORMAT, schema=SCHEMA_HASH, nominal_sha256=digest,
                 torch=str(torch.__version__), seed=seed, epochs=epochs, batch=batch, splits=ids,
                 sha256=hashes, inference='offline only', units=['m/s', 'rad/s', 'm/50ms', 'm/50ms'])
+    if remove_residual:
+        plan['zeroed_columns'] = list(range(138, 144))
     write_json(out/'protocol.json', plan)
     data = read_buckets(folder, ids['fit'])
     model = Policy()
+    if remove_residual:
+        # Retain the six quality flags, raw forces and sensor histories.
+        # Exactly zero columns ensure that a saved model evaluated on the
+        # ordinary 160-vector also cannot use residual values.
+        with torch.no_grad():
+            model.enc[2][0].weight[:, 16:22].zero_()
     optimizer = torch.optim.AdamW(model.parameters(), lr=.002, weight_decay=1.e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, epochs, eta_min=.00012)
     losses = []
@@ -173,6 +181,8 @@ def train(folder, out, epochs, seed, batch):
             items = [data[j] for j in order[i:i+batch]]
             x, y, mask = (nn.utils.rnn.pad_sequence([getattr(b, k) for b in items], batch_first=True)
                           for k in ('x', 'y', 'mask'))
+            if remove_residual:
+                x[..., 138:144] = 0.
             optimizer.zero_grad(set_to_none=True)
             loss = train_loss(model(x), y, mask, x, model.step)
             loss.backward()
@@ -183,6 +193,8 @@ def train(folder, out, epochs, seed, batch):
         losses.append(float(np.mean(total)))
         print(f'epoch={epoch+1} loss={losses[-1]:.7f} seconds={time.perf_counter()-start:.2f}', flush=True)
     # Fixed budget. The two diagnostic splits never choose a checkpoint.
+    if remove_residual:
+        check(torch.count_nonzero(model.enc[2][0].weight[:, 16:22]).item() == 0, 'Residual control leaked')
     export(model.eval(), out/'actor.npz', digest)
     frozen = load_torch(out/'actor.npz', digest)
     report = dict(model_sha256=fingerprint(out/'actor.npz'), losses=losses,
@@ -203,6 +215,8 @@ if __name__ == '__main__':
     parser.add_argument('--batch', type=int, default=4)
     parser.add_argument('--seed', type=int, default=1429)
     parser.add_argument('--threads', type=int, default=1)
+    parser.add_argument('--remove-residual', action='store_true',
+                        help='matched ablation of residual values only, leaving quality flags intact')
     args = parser.parse_args()
     torch.set_num_threads(args.threads)
-    train(args.folder, args.output, args.epochs, args.seed, args.batch)
+    train(args.folder, args.output, args.epochs, args.seed, args.batch, remove_residual=args.remove_residual)

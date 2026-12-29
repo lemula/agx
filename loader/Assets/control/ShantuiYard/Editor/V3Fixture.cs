@@ -21,6 +21,8 @@ namespace ShantuiYard.Editor
         static float Scale => float.Parse(Env("YARD_V3_HEIGHT"), CultureInfo.InvariantCulture);
         static bool Enabled => Application.isBatchMode && !string.IsNullOrEmpty(Condition);
         static bool Crossed => Condition == "cross";
+        static bool MassCheck => !string.IsNullOrEmpty(Env("YARD_V3_BALLAST_KG"));
+        static double initialMass;
 
         public static void Configure()
         {
@@ -68,6 +70,7 @@ namespace ShantuiYard.Editor
             if (!Enabled) return;
             if (!job.Dual || !job.Rig || job.Rig.CrossTraffic || job.Tick != 0 || !job.Dual.PilotPatch)
                 throw new InvalidOperationException("V3 requires fresh dual scene without cross traffic");
+            if (MassCheck) Ballast(job, true);
             var terrain = job.Terrain.GetInitialized<DeformableTerrain>();
             job.Dual.PilotPatch.GetInitialized<TerrainMaterialPatch>();
             job.Dual.RockPatch.GetInitialized<TerrainMaterialPatch>();
@@ -97,9 +100,37 @@ namespace ShantuiYard.Editor
             }
         }
 
+        // One transient simulator body only. Keep the native centre of mass
+        // and geometry fixed. This is not a model of the distribution of soil.
+        static void Ballast(YardDriver job, bool install)
+        {
+            int extra = int.Parse(Env("YARD_V3_BALLAST_KG"), CultureInfo.InvariantCulture);
+            string trial = Env("YARD_V3_EMPTY");
+            if (Condition != "empty" || (trial != "e11" && trial != "e12" && trial != "e13") ||
+                (extra != 0 && extra != 200 && extra != 400 && extra != 600))
+                throw new InvalidOperationException("Ballast requires a separate held-out excitation");
+            var properties = job.Shovel.RigidBody.GetInitialized<AGXUnity.RigidBody>().Native.getMassProperties();
+            if (install) {
+                initialMass = properties.getMass();
+                if (extra != 0) properties.setMass(initialMass + extra);
+            }
+            double actual = properties.getMass();
+            if (!(initialMass > 0 && System.Math.Abs(actual - initialMass - extra) < .001))
+                throw new InvalidDataException("V3 bucket mass check failed");
+            using var ledger = new StreamWriter(new FileStream(job.Output + ".ballast.csv",
+                install ? FileMode.CreateNew : FileMode.Append, FileAccess.Write));
+            if (install) ledger.WriteLine("tick,initial_kg,extra_kg,readback_kg");
+            ledger.WriteLine(FormattableString.Invariant($"{job.Tick},{initialMass:R},{extra},{actual:R}"));
+        }
+
         // A calibration has no delivery. Never mark a dispatch successful here.
-        public static bool EmptyEnd(YardDriver job) => Enabled && Condition == "empty" &&
-            job.Stage == "EmptyComplete" && job.Done && !job.Success && !job.EmergencyStop &&
-            job.Hits == 0 && job.Rig.TrafficHits == 0;
+        public static bool EmptyEnd(YardDriver job)
+        {
+            if (!Enabled || Condition != "empty" || job.Stage != "EmptyComplete" ||
+                !job.Done || job.Success || job.EmergencyStop || job.Hits != 0 || job.Rig.TrafficHits != 0)
+                return false;
+            if (MassCheck) Ballast(job, false);
+            return true;
+        }
     }
 }

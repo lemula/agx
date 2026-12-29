@@ -141,6 +141,7 @@ namespace ShantuiYard
                     // Physical assignment and shape are audit-only, even in a paired trial.
                     p.EnvironmentVariables.Remove("YARD_V3_SCENE");
                     p.EnvironmentVariables.Remove("YARD_V3_HEIGHT");
+                    p.EnvironmentVariables.Remove("YARD_V3_BALLAST_KG");
                     p.EnvironmentVariables["YARD_LOCALIZER"]=Rig.Backend;
                     p.EnvironmentVariables["YARD_OUTPUT"]=Output;
                 }

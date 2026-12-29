@@ -12,6 +12,7 @@ import numpy as np
 
 from v3_collect import design, plan
 from v3_calibrate import Run, choose_penalty, fit
+from v3_ballast import PROGRAMS, ledger, read_empty, stations
 from v3_dataset import pre_control
 from v3_trace import OBS, windows
 from v3_fields import labels
@@ -291,6 +292,34 @@ class EncoderTests(unittest.TestCase):
 
 
 class EmptyTests(unittest.TestCase):
+    def test_ballast_can_never_join_empty_calibration(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            file = root/'e11.ballast.csv'
+            file.write_text('tick,initial_kg,extra_kg,readback_kg\n0,380,200,580\n11,380,200,580\n')
+            self.assertEqual(ledger(file, 200, 10), 380.)
+            with self.assertRaises(ValueError):
+                ledger(file, 400, 10)
+            with self.assertRaises(ValueError):
+                ledger(file, 200, 15)
+            with self.assertRaisesRegex(ValueError, 'cannot mix'):
+                read_empty(root, 'e11')
+            file.rename(root/'e00.ballast.csv')
+            with self.assertRaisesRegex(ValueError, 'held-out'):
+                read_empty(root, 'e00', ballast_check=True)
+
+    def test_four_sustained_postures_are_disjoint(self):
+        for trial in PROGRAMS:
+            cmd = np.asarray(program(experiments()[trial][1]))
+            holds = stations(cmd)
+            self.assertEqual(len(np.unique(np.hstack(list(holds.values())))), 100)
+            self.assertEqual(holds['carry'][-1], len(cmd)-1)
+            for indices in holds.values():
+                np.testing.assert_allclose(cmd[indices, :2], 0., atol=1.e-7)
+                np.testing.assert_allclose(np.diff(cmd[indices], axis=0), 0., atol=1.e-7)
+        with self.assertRaises(ValueError):
+            stations(np.zeros((100, 4)))
+
     def test_hinge_backward_slope_and_invalidation(self):
         h = History()
         for k in range(19):
