@@ -51,7 +51,8 @@ namespace ShantuiYard
         ProfileScanner sensors;
         Simulation sim;
         Process worker;
-        StreamWriter csv, execution;
+        StreamWriter csv, execution, contactAudit;
+        bool returnV3Receipt;
         Reply last;
         string result="";
         const float Dt=.01f;
@@ -120,6 +121,12 @@ namespace ShantuiYard
                         throw new IOException("Choose a fresh YARD_OUTPUT for V3");
                     execution=new StreamWriter(new FileStream(Output+".exec.csv",FileMode.CreateNew,FileAccess.Write));
                     execution.WriteLine("tick,cycle,stage,accepted,speed_cmd,rate_cmd,lift_cmd,curl_cmd,speed,wheel_speed,lift,curl,gamma,split,left_n,right_n,curl_n,lip_x,lip_y,lip_z,hits,traffic_hits,emergency");
+                    bool pilot=Application.isBatchMode && Dual && Environment.GetEnvironmentVariable("YARD_V3_PILOT")=="1";
+                    returnV3Receipt=pilot && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("YARD_V3_NOMINAL"));
+                    if (pilot && Environment.GetEnvironmentVariable("YARD_V3_CONTACT")=="1") {
+                        contactAudit=new StreamWriter(new FileStream(Output+".contact.csv",FileMode.CreateNew,FileAccess.Write));
+                        contactAudit.WriteLine("tick,force_x,force_y,force_z,contact_n,separation_n,deformation_n,inner_kg,total_kg,penetration_valid,penetration_n");
+                    }
                 }
                 csv=new StreamWriter(Output+".csv"){ AutoFlush=true };
                 csv.WriteLine("tick,cycle,stage,x,y,yaw,gamma,speed,cmd,rate,lift,curl,lip_x,lip_y,lip_z,heel_y,left_n,right_n,slip,advance,estimate_kg,bucket_kg,scale_kg,raw_kg,inside_kg,free_m,delta_kg,delivered,solves,error_m,ref_x,ref_y,hits,split,carried_kg"+(Rig?Extra:"")+
@@ -131,6 +138,9 @@ namespace ShantuiYard
                 foreach(string k in new[]{"PYTHONPATH","PYTHONHOME","LD_LIBRARY_PATH","LD_PRELOAD","ROS_DISTRO","AMENT_PREFIX_PATH"})
                     p.EnvironmentVariables.Remove(k);
                 if(Rig) {
+                    // Physical assignment and shape are audit-only, even in a paired trial.
+                    p.EnvironmentVariables.Remove("YARD_V3_SCENE");
+                    p.EnvironmentVariables.Remove("YARD_V3_HEIGHT");
                     p.EnvironmentVariables["YARD_LOCALIZER"]=Rig.Backend;
                     p.EnvironmentVariables["YARD_OUTPUT"]=Output;
                 }
@@ -234,7 +244,15 @@ namespace ShantuiYard
                     scan=!Rig && last?.request_scan==true ? ProfileScanner.Ranges(Surface,Drive.Front,edge) : new[]{-1f,-1f,-1f,-1f,-1f}
                 };
                 // The old scene retains its direct feedback for regression. Indoor truth stays in the audit CSV.
-                worker.StandardInput.WriteLine(Rig ? Rig.Observe(this,m,Stage) : JsonUtility.ToJson(s));
+                var packet=Rig ? Rig.Observe(this,m,Stage) : JsonUtility.ToJson(s);
+                if (contactAudit!=null) AuditContact();
+                // A step reaches this point only if the preceding Drive call
+                // succeeded. Never return the native force measurements to ROS.
+                if (returnV3Receipt && last!=null) {
+                    var ack=FormattableString.Invariant($"{last.tick},{last.speed:R},{last.rate:R},{last.lift:R},{last.curl:R}");
+                    packet=packet.Substring(0,packet.Length-1)+",\"v3_ack\":["+ack+"]}";
+                }
+                worker.StandardInput.WriteLine(packet);
                 worker.StandardInput.Flush();
                 var c=JsonUtility.FromJson<Reply>(Read(Rig?4500:1000));
                 if(c==null || c.tick!=Tick || string.IsNullOrEmpty(c.stage) ||
@@ -281,7 +299,10 @@ namespace ShantuiYard
                 if (execution!=null) {
                     string targets=stop ? ",,," : FormattableString.Invariant($"{c.speed:R},{c.rate:R},{c.lift:R},{c.curl:R}");
                     execution.WriteLine(FormattableString.Invariant($"{Tick},{c.cycle},{c.stage},{(stop?0:1)},{targets},{m.Speed:R},{m.WheelSpeed:R},{m.Lift:R},{m.Curl:R},{m.Angle:R},{m.LiftSplit:R},{m.LeftN:R},{m.RightN:R},{m.CurlN:R},{edge.x:R},{edge.y:R},{edge.z:R},{Hits},{(Rig?Rig.TrafficHits:0)},{(EmergencyStop?1:0)}"));
-                    if (stop) execution.Dispose();
+                    if (stop) {
+                        execution.Dispose();
+                        contactAudit?.Dispose();
+                    }
                 }
                 Tick++;
             } catch(System.Exception e) {Fail(e);}
@@ -294,8 +315,23 @@ namespace ShantuiYard
             Drive?.Hold();
             csv?.Dispose();
             execution?.Dispose();
+            contactAudit?.Dispose();
             Debug.LogException(e);
         }
+        void AuditContact() {
+            var shovel=Shovel.Native;
+            var total=shovel.getContactForce();
+            var separation=shovel.getSeparationContactForce();
+            var deformation=shovel.getDeformationContactForce();
+            var f=total.ToHandedVector3();
+            float s=separation.ToHandedVector3().magnitude, d=deformation.ToHandedVector3().magnitude;
+            var penetration=new agx.Vec3();
+            var torque=new agx.Vec3();
+            bool valid=shovel.getPenetrationForce(ref penetration,ref torque);
+            float value=valid ? penetration.ToHandedVector3().magnitude : 0f;
+            contactAudit.WriteLine(FormattableString.Invariant($"{Tick},{f.x:R},{f.y:R},{f.z:R},{f.magnitude:R},{s:R},{d:R},{shovel.getInnerSoilMass():R},{shovel.getTotalSoilMass():R},{(valid?1:0)},{value:R}"));
+        }
+
         public void Frame() {
             if(!observer) return;
             if(!FollowCamera) {
@@ -360,6 +396,7 @@ namespace ShantuiYard
             if(Drive && Drive.Ready && Drive.Waist && Drive.Waist.Native!=null) Drive.Hold();
             csv?.Dispose();
             execution?.Dispose();
+            contactAudit?.Dispose();
             if(worker!=null) {
                 try {
                     if(!worker.HasExited) {

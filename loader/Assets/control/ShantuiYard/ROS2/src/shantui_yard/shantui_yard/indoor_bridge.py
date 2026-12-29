@@ -125,8 +125,19 @@ def main():
                 raise TimeoutError('ROS 2 sensor or control deadline')
 
     observations = None
+    shadow = None
     try:
         observations = ObservationLog.from_environment()
+        pilot = None
+        if os.getenv('YARD_V3_PILOT') == '1':
+            if not observations:
+                raise ValueError('Enable the paired V3 recorder first')
+            from .v3_pilot import Pilot
+            pilot = Pilot(ctrl, mode)
+            if os.getenv('YARD_V3_NOMINAL'):
+                from .v3_shadow import Shadow
+                shadow = Shadow(os.environ['YARD_OUTPUT'], os.environ['YARD_V3_NOMINAL'],
+                                os.getenv('YARD_V3_BC'))
         wait(lambda: rx.get_publisher_count() and fusion.state.get_subscription_count() and
              all(pub.get_subscription_count() for pub in tx.values()),5.)
         if advisor:
@@ -152,12 +163,20 @@ def main():
                     # Single-threaded executor: the controller cannot consume the
                     # published state or change the active leg until the next spin.
                     before = snapshot(m, stage, ctrl.mission, fusion)
+                    if pilot:
+                        pilot.capture(before, frames['imu'].angular_velocity.z)
+                    if shadow:
+                        shadow.capture(before, packet.get('v3_ack'))
                 wait(lambda: replies,.75)
                 cmd = replies.pop()
                 if cmd.tick != m.tick or replies:
                     raise RuntimeError('Mismatched command sequence')
                 if observations:
+                    if pilot and pilot.teacher == 'empty-motion-v1':
+                        before['request'] = ctrl.mission.request
                     observations.write(before, cmd)
+                    if shadow:
+                        shadow.feedback(cmd)
             except Exception as e:
                 cmd = YardCommand(tick=packet['tick'], stage='Fault', done=True, hold=True,
                                   reason=f'{type(e).__name__}: {e}', cycle=ctrl.mission.cycle,
@@ -184,6 +203,8 @@ def main():
         rclpy.shutdown()
         if log:
             log.close()
+        if shadow:
+            shadow.close()
 
 
 if __name__ == '__main__':

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Use a licensed, idle Unity project for "run". "audit" is Python-only.
+set -eo pipefail
+if [[ $# != 2 || ! "$1" =~ ^(run|audit|bc-run|bc-audit)$ ]]; then
+    echo "usage: bash $0 {run|audit|bc-run|bc-audit} OUTPUT_DIRECTORY" >&2
+    exit 2
+fi
+py="$(cd "$(dirname "$0")" && pwd)"
+out="$(realpath -m -- "$2")"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+python_cmd=/usr/bin/python3
+if [[ "$1" == bc-* ]]; then
+    if [[ "$1" == bc-run ]]; then
+        ulimit -c 0
+        bash "$py/../ROS2/build.sh"
+        "$python_cmd" "$py/v3_bc.py" "$out" "$out/bc"
+        "$python_cmd" "$py/v3_collect.py" "$out/bc_shadow" --prepare --shadow "$out/nominal.json" \
+            --bc "$out/bc/actor.npz" --trials p07a p08b p09b
+        "$python_cmd" "$py/v3_collect.py" "$out/verification" --prepare --shadow "$out/nominal.json" \
+            --bc "$out/bc/actor.npz" --trials p{15,16}{a,b}
+    fi
+    "$python_cmd" "$py/v3_check_bc.py" "$out" --shadows p07a p08b p09b --additional p{15,16}{a,b}
+    exit 0
+fi
+if [[ "$1" == run ]]; then
+    ulimit -c 0
+    mkdir -- "$out"
+    bash "$py/../ROS2/build.sh"
+    "$python_cmd" "$py/v3_collect.py" "$out" --prepare
+    "$python_cmd" "$py/v3_collect.py" "$out" --trials e{00..13} d{11,12}t{05,10}
+    "$python_cmd" "$py/v3_calibrate.py" "$out"
+    "$python_cmd" "$py/v3_collect.py" "$out" --trials p{01..10}{a,b}
+    "$python_cmd" "$py/v3_collect.py" "$out/shadow" --prepare --native --shadow "$out/nominal.json" \
+        --trials p{01,02}{a,b} p09b
+fi
+"$python_cmd" "$py/v3_validate.py" "$out" --shadows p{01,02}{a,b} p09b
+"$python_cmd" "$py/v3_findings.py" "$out"
+"$python_cmd" "$py/v3_fields.py" "$out"

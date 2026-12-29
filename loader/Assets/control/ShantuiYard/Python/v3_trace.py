@@ -35,7 +35,7 @@ def fingerprint(path):
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
-def read_pairs(observations, executions):
+def read_pairs(observations, executions, *, empty=False):
     data, actions, valid, stages, events = [], [], [], [], []
     peak = np.zeros(4)
     terminal = False
@@ -65,10 +65,14 @@ def read_pairs(observations, executions):
         stages.append(item['stage_pre'])
         terminal = cmd['done'] or cmd['hold']
         if terminal:
-            check(cmd['success'] and cmd['done'] and cmd['hold'] and cmd['stage'] == 'Complete'
+            finished = ((not cmd['success'] and cmd['stage'] == 'EmptyComplete' and cmd['delivered'] == 0)
+                        if empty else (cmd['success'] and cmd['stage'] == 'Complete'))
+            check(finished and cmd['done'] and cmd['hold']
                   and row['accepted'] == '0' and all(row[k+'_cmd'] == '' for k in ACT),
                   f'Incomplete or mislabelled terminal at {i}')
             continue
+        if empty:
+            check(cmd['stage'] == 'EmptyMotion' and not cmd['delivered'], f'Unexpected pickup at {i}')
         check(row['accepted'] == '1', f'Unacknowledged command at {i}')
         sent = [float(row[k+'_cmd']) for k in ACT]
         error = np.abs(np.array(sent) - [cmd[k] for k in ACT])
@@ -78,13 +82,13 @@ def read_pairs(observations, executions):
         peak = np.maximum(peak, error)
         actions.append(sent)
         events.append(item['stage_pre'] != cmd['stage'] or item['cycle_pre'] != cmd['cycle']
-                      or cmd['waiting'])
+                      or cmd['waiting'] or bool(cmd.get('reason')))
     check(terminal and len(actions) >= SAMPLES, 'Missing terminal or short trace')
     return (np.array(data), np.array(actions), np.array(valid), np.array(stages),
             np.array(events), peak)
 
 
-def windows(states, sent, valid, stages, events):
+def windows(states, sent, valid, stages, events, *, direction=None):
     """Keep exact five-tick targets as well as the approximate 50 ms ramp."""
     idx = np.arange(0, len(sent)-SAMPLES+1, SAMPLES)
     ticks = idx[:, None] + np.arange(SAMPLES)
@@ -105,6 +109,23 @@ def windows(states, sent, valid, stages, events):
     lo, hi = np.array(LIMITS).T
     fit = np.clip(fit, np.maximum(lo-previous, -DELTA*SAMPLES),
                   np.minimum(hi-previous, DELTA*SAMPLES))
+    constrained = np.zeros(len(idx), dtype=bool)
+    if direction is not None:
+        check(len(direction) == len(states) and np.isin(direction, [-1, 0, 1]).all(),
+              'Unknown direction permission')
+        gear = np.asarray(direction)[idx]
+        # Fitting a straight line to a deceleration followed by a stop may
+        # cross zero despite every physical command having the right sign.
+        # The constrained optimum is then zero. Actual reversals inside a
+        # window cannot be represented by this ramp; mask their speed label.
+        speed = exact[:, :, 0]
+        violation = np.where(gear != 0, (speed*gear[:, None]).min(axis=1) < -1.e-6,
+                             abs(speed).max(axis=1) > 1.e-6)
+        mask[:, 0] &= ~violation & (previous[:, 0]*gear >= -1.e-6)
+        end = previous[:, 0]+fit[:, 0]
+        constrained = mask[:, 0] & ((end*gear < 0.) | ((gear == 0) & (abs(end) > 1.e-8)))
+        fit[constrained, 0] = -previous[constrained, 0]
+        mask[:, 0] &= abs(fit[:, 0]) <= DELTA[0]*SAMPLES+2.e-6
     ramp = previous[:, None, :] + tau * fit[:, None, :]
     # Stroke lead checks use the pre-command measurement at the same tick.
     actual = states[ticks][:, :, [OBS.index('lift'), OBS.index('curl')]]
@@ -112,12 +133,15 @@ def windows(states, sent, valid, stages, events):
     mask[:, 2:] &= (lead <= [.009, .014]).all(axis=1)
     target = fit.copy()
     target[:, :2] += previous[:, :2]
-    return dict(tick=idx, observation=states[idx], next_observation=states[idx+SAMPLES],
-                observation_fields=np.array(OBS), previous_command=previous,
-                control_fields=np.array(['speed_mps', 'rate_radps', 'delta_lift_m', 'delta_curl_m']),
-                target=target, endpoint_target=endpoint, mask=mask, sent_100hz=exact,
-                ramp_rmse=np.sqrt(np.mean((ramp-exact)**2, axis=1)),
-                ramp_max_error=np.max(np.abs(ramp-exact), axis=1))
+    result = dict(tick=idx, observation=states[idx], next_observation=states[idx+SAMPLES],
+                  observation_fields=np.array(OBS), previous_command=previous,
+                  control_fields=np.array(['speed_mps', 'rate_radps', 'delta_lift_m', 'delta_curl_m']),
+                  target=target, endpoint_target=endpoint, mask=mask, sent_100hz=exact,
+                  ramp_rmse=np.sqrt(np.mean((ramp-exact)**2, axis=1)),
+                  ramp_max_error=np.max(np.abs(ramp-exact), axis=1))
+    if direction is not None:
+        result['stop_projection'] = constrained
+    return result
 
 
 def process(prefix, baseline=None):

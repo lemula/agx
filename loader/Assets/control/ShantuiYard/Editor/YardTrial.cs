@@ -75,6 +75,7 @@ namespace ShantuiYard.Editor
             }
             else if(!File.Exists(Scene)||Environment.GetEnvironmentVariable("YARD_BUILD")=="1") Build();
             else EditorSceneManager.OpenScene(Scene);
+            V3Fixture.Configure();
             SessionState.SetBool(Active,true);
             Application.runInBackground=true;
             EditorApplication.isPlaying=true;
@@ -188,6 +189,7 @@ namespace ShantuiYard.Editor
                 EditorApplication.CallbackFunction run=null;
                 run=()=>{
                     try {
+                        if (steps == 0) V3Fixture.Verify(job);
                         for(int i=0;i<40&&!job.Done;i++) {
                             sim.DoStep();
                             steps++;
@@ -240,7 +242,7 @@ namespace ShantuiYard.Editor
                                 return;
                             }
                         }
-                        EditorApplication.Exit(job.Success || job.ParkedFull ? 0 : 1);
+                        EditorApplication.Exit(job.Success || job.ParkedFull || V3Fixture.EmptyEnd(job) ? 0 : 1);
                     } catch(System.Exception e) {
                         Debug.LogException(e);
                         EditorApplication.update-=run;
