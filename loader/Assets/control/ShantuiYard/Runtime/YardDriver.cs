@@ -51,7 +51,7 @@ namespace ShantuiYard
         ProfileScanner sensors;
         Simulation sim;
         Process worker;
-        StreamWriter csv, execution, contactAudit;
+        StreamWriter csv, execution, contactAudit, driveAudit;
         bool returnV3Receipt;
         Reply last;
         string result="";
@@ -123,6 +123,10 @@ namespace ShantuiYard
                     execution.WriteLine("tick,cycle,stage,accepted,speed_cmd,rate_cmd,lift_cmd,curl_cmd,speed,wheel_speed,lift,curl,gamma,split,left_n,right_n,curl_n,lip_x,lip_y,lip_z,hits,traffic_hits,emergency");
                     bool pilot=Application.isBatchMode && Dual && Environment.GetEnvironmentVariable("YARD_V3_PILOT")=="1";
                     returnV3Receipt=pilot && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("YARD_V3_NOMINAL"));
+                    if (returnV3Receipt && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("YARD_V3_TRAVEL"))) {
+                        driveAudit=new StreamWriter(new FileStream(Output+".drive.csv",FileMode.CreateNew,FileAccess.Write));
+                        driveAudit.WriteLine("tick,velocity,rate,previous,desired,target,steer_limits,left_limits,right_limits,curl_limits");
+                    }
                     if (pilot && Environment.GetEnvironmentVariable("YARD_V3_CONTACT")=="1") {
                         contactAudit=new StreamWriter(new FileStream(Output+".contact.csv",FileMode.CreateNew,FileAccess.Write));
                         contactAudit.WriteLine("tick,force_x,force_y,force_z,contact_n,separation_n,deformation_n,inner_kg,total_kg,penetration_valid,penetration_n");
@@ -147,6 +151,18 @@ namespace ShantuiYard
                          Environment.GetEnvironmentVariable("YARD_V3_EMPTY") != "short" ||
                          !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("YARD_V3_BALLAST_KG"))))
                         throw new InvalidOperationException("V3 short leg requires the isolated empty test");
+                    if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("YARD_V3_TRAVEL")) ||
+                        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("YARD_V3_RL"))) {
+                        string scene=Environment.GetEnvironmentVariable("YARD_V3_SCENE");
+                        string course=Environment.GetEnvironmentVariable("YARD_V3_TRAVEL");
+                        bool haul=course=="haul" || course=="circuit";
+                        if (!Application.isEditor || !Application.isBatchMode || !returnV3Receipt ||
+                            Rig.CrossTraffic || panel.Agent!="off" ||
+                            !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("YARD_V3_BALLAST_KG")) ||
+                            (haul ? scene!="standard" && scene!="cross" :
+                             scene!="empty" || Environment.GetEnvironmentVariable("YARD_V3_EMPTY")!="travel"))
+                            throw new InvalidOperationException("V3 travel requires the isolated batch fixture");
+                    }
                     p.EnvironmentVariables.Remove("YARD_V3_SCENE");
                     p.EnvironmentVariables.Remove("YARD_V3_HEIGHT");
                     p.EnvironmentVariables.Remove("YARD_V3_BALLAST_KG");
@@ -313,6 +329,10 @@ namespace ShantuiYard
                         contactAudit?.Dispose();
                     }
                 }
+                if (driveAudit!=null) {
+                    if (stop) driveAudit.Dispose();
+                    else driveAudit.WriteLine(FormattableString.Invariant($"{Tick},{Drive.WheelTarget:R},{Drive.AppliedRate:R},{Drive.PreviousTarget:R},{Drive.BoundedTarget:R},{Drive.AngleTarget:R},{Drive.Steering.LastLimits},{Drive.LeftLift.LastLimits},{Drive.RightLift.LastLimits},{Drive.Bucket.LastLimits}"));
+                }
                 Tick++;
             } catch(System.Exception e) {Fail(e);}
         }
@@ -325,6 +345,7 @@ namespace ShantuiYard
             csv?.Dispose();
             execution?.Dispose();
             contactAudit?.Dispose();
+            driveAudit?.Dispose();
             Debug.LogException(e);
         }
         void AuditContact() {
@@ -406,6 +427,7 @@ namespace ShantuiYard
             csv?.Dispose();
             execution?.Dispose();
             contactAudit?.Dispose();
+            driveAudit?.Dispose();
             if(worker!=null) {
                 try {
                     if(!worker.HasExited) {

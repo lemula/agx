@@ -35,12 +35,23 @@ def fingerprint(path):
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
-def read_pairs(observations, executions, *, empty=False, short=False):
-    check(not (short and empty), 'Separate calibration and short-test records')
+def read_pairs(observations, executions, *, empty=False, short=False, travel=False, rejected_fault=None):
+    check(sum((short, empty, travel)) <= 1, 'Separate calibration, short and travel records')
     data, actions, valid, stages, events = [], [], [], [], []
     peak = np.zeros(4)
     terminal = False
     for i, (line, row) in enumerate(zip_longest(observations, executions)):
+        # A fusion exception can stop the bridge before it logs a final
+        # observation. Only the travel failure auditor may consume this
+        # rejected, actionless tick. Never insert a state or a target.
+        if travel and rejected_fault is not None and not terminal and line is None and row:
+            check(int(row['tick']) == i and row['stage'] == 'Fault' and row['accepted'] == '0'
+                  and all(row[k+'_cmd'] == '' for k in ACT)
+                  and not any(int(row[k]) for k in ('hits', 'traffic_hits', 'emergency')),
+                  'Unverified rejected terminal')
+            rejected_fault(row)
+            terminal = True
+            continue
         check(not terminal and line and row, f'Unpaired tick or data after terminal at {i}')
         item = json.loads(line)
         obs, cmd = item['obs'], item['cmd']
@@ -73,6 +84,12 @@ def read_pairs(observations, executions, *, empty=False, short=False):
                 # the ordinary dispatch or empty identification datasets.
                 finished = (not cmd['success'] and not cmd['delivered'] and
                             cmd['stage'] in ('EmptyComplete', 'Fault'))
+            if travel:
+                finished = ((cmd['stage'] == 'Complete' and cmd['success'] and cmd['delivered'] == 1)
+                            or (cmd['stage'] == 'EmptyComplete' and not cmd['success']
+                                and not cmd['delivered'])
+                            or (cmd['stage'] == 'Fault' and not cmd['success']
+                                and cmd['delivered'] in (0, 1)))
             check(finished and cmd['done'] and cmd['hold']
                   and row['accepted'] == '0' and all(row[k+'_cmd'] == '' for k in ACT),
                   f'Incomplete or mislabelled terminal at {i}')

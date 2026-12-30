@@ -67,7 +67,7 @@ class Actor:
         w = self.params[key+'.weight'+suffix]
         return np.einsum('ij,j->i', w, x)+self.params[key+'.bias'+suffix]
 
-    def step(self, x):
+    def scores(self, x):
         x = np.asarray(x, dtype=np.float32)
         if x.shape != (160,) or not np.isfinite(x).all() or abs(x).max() > 5.:
             raise ValueError('Expected one normalized policy observation')
@@ -84,7 +84,11 @@ class Actor:
         h = np.concatenate((self.hidden, x[64:76], slope))
         z = silu(self.linear('head.0', h))
         z = silu(self.linear('head.2', z))
-        y = self.linear('head.4', z)*STEP
+        return self.linear('head.4', z)
+
+    def step(self, x):
+        x = np.asarray(x, dtype=np.float32)
+        y = self.scores(x)*STEP
         # Anchor the two absolute commands to the last actual setpoint.
         # The implement channels already represent relative displacements.
         y[:2] += np.arctanh(np.clip(x[122:124]*x[126], -.99999, .99999))

@@ -19,7 +19,21 @@ class Pilot:
         self.teacher = 'common-admittance-v1'
         empty = os.getenv('YARD_V3_EMPTY')
         self.short = None
-        if os.getenv('YARD_V3_SHORT') or empty == 'short':
+        self.travel = None
+        if os.getenv('YARD_V3_TRAVEL') or os.getenv('YARD_V3_RL') or empty == 'travel':
+            from .v3_travel import COURSES, MODES, TravelMotion
+            course, writer = os.getenv('YARD_V3_TRAVEL'), os.getenv('YARD_V3_WRITER')
+            if (course not in COURSES or writer not in MODES or len(mission.steps) != 1 or
+                    os.getenv('YARD_TRAFFIC') != '0' or not os.getenv('YARD_V3_NOMINAL') or
+                    not os.getenv('YARD_V3_RL') or os.getenv('YARD_V3_SHORT') or os.getenv('YARD_V3_BC')
+                    or os.getenv('YARD_V3_BALLAST_KG') or
+                    (os.getenv('YARD_V3_SAMPLE') and writer != 'policy') or
+                    (bool(empty) if COURSES[course].loaded else
+                     (empty != 'travel' or os.getenv('YARD_SPAWN') != '-10,-12.8,0'))):
+                raise ValueError('Travel requires a single approved isolated simulation')
+            self.travel = controller.mission = TravelMotion(mission, course, writer)
+            self.teacher = 'isolated-travel-v1'
+        elif os.getenv('YARD_V3_SHORT') or empty == 'short':
             from .v3_short import CASES, ShortMotion
             case = os.environ.get('YARD_V3_SHORT')
             if (empty != 'short' or case not in CASES or
@@ -56,3 +70,5 @@ class Pilot:
             path['geometry'] = dict(arc=leg.s.tolist(), poses=leg.states.tolist())
         path['revision'] = self.revision
         path['stop_at_end'] = stage not in ('EnterBay', 'EnterDock')
+        if self.travel and self.travel.mode != 'lpv' and self.travel.active(stage):
+            path['stop_at_end'] = True

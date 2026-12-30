@@ -185,7 +185,8 @@ class Observation:
 
 class Encoder:
     """No global state. One instance per independently reset physical trajectory."""
-    def __init__(self, model):
+    def __init__(self, model, *, travel=False):
+        self.travel = travel
         self.model = model
         self.history = History()
         self.cycle = self.stage = None
@@ -237,6 +238,14 @@ class Encoder:
             guide = band(m, stage, sup, self.work) if usable else None
         preview, task = path_vector(m, guide)
         lift_goal, curl_goal = posture(stage, m, active) if mech else (0., 0.)
+        if self.travel and mech and stage in ('ToBay', 'ReturnPark', 'ExitBay', 'EnterDock'):
+            # Subsets of the terminal admissible sets for the stop-to-stop
+            # travel experiment. Fixed for the entire directed leg. No ramp,
+            # position-dependent pre-lift command, or teacher axis targets.
+            lift = .270 if stage == 'EnterDock' else .070
+            curl = .112 if stage == 'ExitBay' else .095
+            lift_goal = interval(m['lift'], lift-.0005, lift+.0005)
+            curl_goal = interval(m['curl'], curl-.0005, curl+.0005)
         rim = min(m['lip_height'], m['heel_height']) - RIM if mech else 0.
         weight_valid = self.work.weigh_tick is not None and not self.work.discharged and usable
         verified = (usable and receiver and sup['hopper_verified'] and abs(m['speed']) <= .04

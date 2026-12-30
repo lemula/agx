@@ -10,19 +10,28 @@ from .v3_dynamics import Nominal
 
 
 class Shadow:
-    def __init__(self, prefix, nominal, bc_path=None):
+    def __init__(self, prefix, nominal, bc_path=None, *, travel=None, sample=None):
         self.path = Path(prefix+'.shadow.npz')
         if self.path.exists():
             raise FileExistsError(self.path)
-        self.encoder = Encoder(Nominal.load(nominal))
+        if (travel and bc_path) or (sample and not travel):
+            raise ValueError('Ambiguous shadow actor')
+        self.travel = bool(travel)
+        self.encoder = Encoder(Nominal.load(nominal), travel=self.travel)
         self.digest = sha256(Path(nominal).read_bytes()).hexdigest()
         self.ticks, self.obs, self.elapsed_ms = [], [], []
         self.corrected = False
         self.actor = None
-        if bc_path:
+        if bc_path or travel:
             from .v3_bc_actor import Actor
-            self.actor = Actor(bc_path, self.digest)
-            self.bc_digest = sha256(Path(bc_path).read_bytes()).hexdigest()
+            if travel:
+                from .v3_rl_actor import TravelActor
+                self.seed = int(sample) if sample else None
+                self.actor = TravelActor(travel, self.digest, self.seed)
+                self.mu, self.z, self.logp = [], [], []
+            else:
+                self.actor = Actor(bc_path, self.digest)
+            self.bc_digest = sha256(Path(bc_path or travel).read_bytes()).hexdigest()
             self.cycle = None
             self.proposals, self.reset, self.inference_ms = [], [], []
 
@@ -42,6 +51,10 @@ class Shadow:
                     self.actor.reset()
                     self.cycle = before['cycle_pre']
                 self.proposals.append(self.actor.step(result.actor))
+                if self.travel:
+                    self.mu.append(self.actor.mu)
+                    self.z.append(self.actor.z)
+                    self.logp.append(self.actor.logp)
                 self.reset.append(reset)
                 self.inference_ms.append((perf_counter_ns()-infer)/1.e6)
         self.elapsed_ms.append((perf_counter_ns()-started)/1.e6)
@@ -52,7 +65,11 @@ class Shadow:
 
     def close(self):
         extra = {}
-        if self.actor is not None:
+        if self.travel:
+            extra.update(action=self.proposals, reset=self.reset, actor_sha256=self.bc_digest,
+                         inference_ms=self.inference_ms, mu=self.mu, z=self.z, logp=self.logp,
+                         sample=-1 if self.seed is None else self.seed)
+        elif self.actor is not None:
             extra.update(bc=self.proposals, reset=self.reset, bc_sha256=self.bc_digest,
                          inference_ms=self.inference_ms)
         with self.path.open('xb') as f:

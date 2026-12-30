@@ -66,7 +66,7 @@ def distance(rows):
     return sum(hypot(b['x']-a['x'], b['y']-a['y']) for a, b in zip(rows, rows[1:]))
 
 
-def audit_transit(rows, first, *, prefilled=False):
+def audit_transit(rows, first, *, prefilled=False, transit_evidence=None):
     require(set(ROUTE_FIELDS).issubset(rows[0]), 'Missing start and parking metadata')
     route = tuple(rows[0][k] for k in ROUTE_FIELDS)
     require(all(tuple(r[k] for k in ROUTE_FIELDS) == route for r in rows),
@@ -95,8 +95,13 @@ def audit_transit(rows, first, *, prefilled=False):
         if leg:
             require(rms(lateral_errors(leg)) <= .15,
                     f"{leg[0]['stage']}: transit lateral RMSE exceeds 15 cm")
-            require(leg[-1]['solves'] > leg[0]['solves'] or distance(leg) < .10,
-                    f"{leg[0]['stage']}: missing LPV-MPC solves")
+            stage = leg[0]['stage']
+            if transit_evidence is None:
+                require(leg[-1]['solves'] > leg[0]['solves'] or distance(leg) < .10,
+                        f"{stage}: missing LPV-MPC solves")
+            else:
+                require(not prefilled and stage in TRANSIT and len({r['solves'] for r in leg}) == 1
+                        and transit_evidence(stage, leg), f'Invalid policy evidence in {stage}')
     require((home and (prefilled or distance(home) > 1.)) or
             (not entry and error(rows[0], PARK)[0] <= .15), 'Missing drive to parking')
     end = rows[-1]
@@ -239,7 +244,7 @@ def audit_review(rows):
                 for r in rows), 'Motion or unsafe posture during Review')
 
 
-def audit_cycle(rows, number, step, count, legacy, terminal='Complete'):
+def audit_cycle(rows, number, step, count, legacy, terminal='Complete', *, policy_evidence=None):
     source, hopper = step['source'], step['hopper']
     require(rows, 'Missing cycle')
     expected = (['Start'] if number > 1 else []) + PHASES
@@ -281,7 +286,14 @@ def audit_cycle(rows, number, step, count, legacy, terminal='Complete'):
 
     for stage in TRAVEL[:4 if number < count else 2]:
         leg = part[stage]
-        require(leg[-1]['solves']-leg[0]['solves'] > 1, f'Missing LPV-MPC solves in {stage}')
+        if policy_evidence is None:
+            require(leg[-1]['solves']-leg[0]['solves'] > 1, f'Missing LPV-MPC solves in {stage}')
+        else:
+            # V3 isolated single-bucket validation supplies a per-tick replay
+            # proof. Never relax the solve check for ordinary dispatches.
+            require(count == number == 1 and stage in ('ExitBay', 'EnterDock') and
+                    len({r['solves'] for r in leg}) == 1 and
+                    policy_evidence(stage, leg), f'Invalid policy evidence in {stage}')
         if stage in ('ExitBay','ExitDock'):
             require(abs(leg[-1]['speed']) < .025, f'Unstable reversal in {stage}')
     cross_track = rms(lateral_errors(rows))
@@ -369,11 +381,14 @@ def ordered_steps(approved, order):
     return [queues[s].popleft() for s in order]
 
 
-def audit(trace, plan, *, legacy=False, source_order=None):
+def audit(trace, plan, *, legacy=False, source_order=None, policy_evidence=None, transit_evidence=None):
     approved = load_plan(plan)
     rows = read_trace(trace)
     steps = approved['steps'] if source_order is None else ordered_steps(approved, source_order)
     requested = len(steps)
+    if transit_evidence is not None:
+        require(requested == 1 and not legacy and policy_evidence is not None,
+                'Transit policy requires single-bucket replay evidence')
     if legacy:
         require(requested == 4 and not set(ROUTE_FIELDS).intersection(rows[0]),
                 'Legacy mode is only for the original four-load traces')
@@ -392,7 +407,8 @@ def audit(trace, plan, *, legacy=False, source_order=None):
         report = dict(cycle=n, source=step['source'], hopper=step['hopper'],
                       material=step['material'], lane_x=step['lane_x'], passed=False)
         try:
-            report.update(audit_cycle(cycle, n, step, started, legacy, terminal))
+            report.update(audit_cycle(cycle, n, step, started, legacy, terminal,
+                                      policy_evidence=policy_evidence))
             report['passed'] = True
         except ValueError as exc:
             report['error'] = str(exc)
@@ -422,7 +438,8 @@ def audit(trace, plan, *, legacy=False, source_order=None):
             require(abs(end['speed']) < .025 and abs(end['x']-6.45) < .10 and
                     abs(end['lift']-.070) < .002 and abs(end['curl']-.095) < .002, 'Not parked')
         else:
-            result['transit'] = audit_transit(rows, steps[0], prefilled=count == 0)
+            result['transit'] = audit_transit(rows, steps[0], prefilled=count == 0,
+                                              transit_evidence=transit_evidence)
         result['sensors'] = {s: stream(rows, s+'_tick', limit) for s, limit in
                              [('scan', 15), ('cloud', 15), ('image', 55)]}
         pos = [hypot(r['est_x']-r['x'], r['est_y']-r['y']) for r in rows]

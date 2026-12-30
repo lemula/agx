@@ -137,7 +137,8 @@ def main():
             if os.getenv('YARD_V3_NOMINAL'):
                 from .v3_shadow import Shadow
                 shadow = Shadow(os.environ['YARD_OUTPUT'], os.environ['YARD_V3_NOMINAL'],
-                                os.getenv('YARD_V3_BC'))
+                                os.getenv('YARD_V3_BC'), travel=os.getenv('YARD_V3_RL'),
+                                sample=os.getenv('YARD_V3_SAMPLE'))
         wait(lambda: rx.get_publisher_count() and fusion.state.get_subscription_count() and
              all(pub.get_subscription_count() for pub in tx.values()),5.)
         if advisor:
@@ -170,6 +171,8 @@ def main():
                         state, proposal = shadow.capture(before, ack)
                         if pilot.short:
                             pilot.short.observe(m.tick, ack, state, proposal)
+                        if pilot.travel:
+                            pilot.travel.observe(m.tick, ack, state, proposal)
                 wait(lambda: replies,.75)
                 cmd = replies.pop()
                 if cmd.tick != m.tick or replies:
@@ -179,11 +182,15 @@ def main():
                         before['request'] = ctrl.mission.request
                     if pilot and pilot.short:
                         before['short'] = pilot.short.log
+                    if pilot and pilot.travel:
+                        before['travel'] = pilot.travel.log
                     observations.write(before, cmd)
                     if shadow:
                         shadow.feedback(cmd)
                         if pilot.short:
                             shadow.corrected |= pilot.short.log.get('changed', False)
+                        if pilot.travel:
+                            shadow.corrected |= pilot.travel.log.get('changed', False)
             except Exception as e:
                 cmd = YardCommand(tick=packet['tick'], stage='Fault', done=True, hold=True,
                                   reason=f'{type(e).__name__}: {e}', cycle=ctrl.mission.cycle,

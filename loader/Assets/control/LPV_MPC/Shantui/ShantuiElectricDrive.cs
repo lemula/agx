@@ -15,6 +15,8 @@ namespace LoaderLpv
         public float MaxForce => 2*Mathf.PI*Efficiency*Torque/Lead;
         public float Position => Joint.GetCurrentAngle();
         public float Force => Motor.GetCurrentForce();
+        // Read-only diagnostics. Bit 0: travel range, 1: motor speed, 2: end stop.
+        public int LastLimits { get; private set; }
         TargetSpeedController Motor => Joint.GetController<TargetSpeedController>();
 
         public ScrewAxis(Constraint joint,float low,float high,float lead,float rpm,float torque,float watts)
@@ -47,7 +49,11 @@ namespace LoaderLpv
         {
             float x=Position;
             float v=Mathf.Clamp(16*(Mathf.Clamp(target,Min,Max)-x)+feedForward,-MaxSpeed,MaxSpeed);
-            if ((x<=Min && v<0)||(x>=Max && v>0)) v=0;
+            LastLimits=(target<Min || target>Max ? 1 : 0) | (Mathf.Abs(v)>=MaxSpeed ? 2 : 0);
+            if ((x<=Min && v<0)||(x>=Max && v>0)) {
+                LastLimits|=4;
+                v=0;
+            }
             float limit=Mathf.Min(MaxForce,Efficiency*Watts/Mathf.Max(.001f,Mathf.Max(Mathf.Abs(v),Mathf.Abs(Joint.GetCurrentSpeed()))));
             Motor.ForceRange=new RangeReal(-limit,limit);
             Motor.Speed=Mathf.Abs(v)<.0001f ? 0 : v;
@@ -70,6 +76,13 @@ namespace LoaderLpv
         public float Lift => (LeftLift.Position+RightLift.Position)*.5f;
         public bool Ready {get; private set;}
         float velocity, requestedAngle;
+        // Only the simulator audit reads these. No change to Drive inputs,
+        // motor gains, joint limits, or the controller's observations.
+        public float AppliedRate { get; private set; }
+        public float PreviousTarget { get; private set; }
+        public float BoundedTarget { get; private set; }
+        public float AngleTarget => requestedAngle;
+        public float WheelTarget => velocity;
         RigidBody rearBody;
 
         void Awake() => CollisionGroupsManager.Instance.SetEnablePair(Group,Group,false);
@@ -106,6 +119,9 @@ namespace LoaderLpv
             float slope=(Length(g+.001f)-Length(g-.001f))/.002f;
             // Integrate the requested articulation, limit windup under tyre scrub.
             float desired=Mathf.Clamp(requestedAngle,g-.03f,g+.03f);
+            AppliedRate=w;
+            PreviousTarget=requestedAngle;
+            BoundedTarget=desired;
             Steering.Move(Steering.Position,slope*(w+18f*(desired-g)));
             requestedAngle=Mathf.Clamp(desired+w*dt,-.4f,.4f);
             float split=LeftLift.Position-RightLift.Position;
