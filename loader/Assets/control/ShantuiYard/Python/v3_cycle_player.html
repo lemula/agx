@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>山推装载机 · V3 单斗闭环复核</title>
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#f3f4f0,#111c22);--panel:light-dark(#fff,#1b2a31);--ink:light-dark(#182f38,#f1f6f6);--soft:light-dark(#566a72,#b3c8cc);--line:light-dark(#d9e2df,#3c4d54);--tint:light-dark(#f3f7f6,#23353c);--teal:light-dark(#00756d,#5bdbca);--amber:light-dark(#aa5804,#ffbb64);--red:light-dark(#b23134,#ff9182);--route:light-dark(#506ab7,#a4bcff);--yellow:light-dark(#eeae34,#fbc05a)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1440px;margin:auto;padding:clamp(10px,2.8vw,36px)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(22px,2.3vw,29px);letter-spacing:.03em;line-height:1.3}
+h2{font-size:16px;font-weight:600}
+small,.tiny,.note{font-size:12px;color:var(--soft)}
+header,.row,.title,.playback,.top{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.top,.title{justify-content:space-between}
+header{margin-bottom:18px}
+.kicker{color:var(--teal);font-weight:650;font-size:11px;letter-spacing:.17em;margin-bottom:6px}
+button,select{font:inherit;color:inherit;min-height:38px;max-width:100%;border:1px solid var(--line);background:var(--panel);padding:5px 10px;border-radius:8px;cursor:pointer}
+button:hover,select:hover{border-color:var(--teal)}
+button[aria-pressed=true]{background:var(--tint);color:var(--teal);border-color:var(--teal)}
+button:disabled{opacity:.45;cursor:default}
+label{display:grid;gap:3px;min-width:0}
+label span{font-size:12px;color:var(--soft)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.title{padding:14px 18px 10px}
+.top{padding:13px 18px;gap:8px 16px}
+#verdict{font-weight:650}
+.good{color:var(--teal)}.bad{color:var(--red)}
+#modes{min-width:0}
+#modes label{flex:1 1 auto}
+.columns{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:14px;margin:14px 0}
+figure{margin:0;display:grid;align-content:start;min-width:0}
+canvas{display:block;width:100%;box-sizing:border-box}
+#map{height:398px}
+#graph{height:476px;cursor:crosshair;touch-action:pan-y}
+.key{display:inline-flex;align-items:center;gap:6px;color:var(--soft);font-size:12px}
+.key:before{content:"";border-top:3px solid var(--teal);width:16px}
+.key.ref:before{border-top:2px dashed var(--route)}
+.key.aim:before{border-top:2px dashed var(--amber)}
+.under{padding:10px 18px 13px}
+.values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:9px 18px;border-top:1px solid var(--line)}
+.values strong{display:block;font-size:17px;font-weight:550}
+.playback{padding:14px 18px;gap:10px 13px}
+input[type=range]{min-width:80px;flex:1 1 190px;margin:0;accent-color:var(--teal);cursor:pointer}
+#clock{min-width:127px;text-align:center}
+#toggle{background:var(--teal);color:var(--panel);border-color:var(--teal);font-weight:600;min-width:70px}
+#phase{font-weight:600;color:var(--teal)}
+#situation{display:flex;gap:8px 16px;align-items:baseline;flex-wrap:wrap}
+#message:empty{display:none}
+#message{margin-top:8px;font-size:13px}
+#totals{display:flex;flex-wrap:wrap;gap:6px 22px}
+#totals b{font-weight:600}
+.note{margin-top:12px;overflow-wrap:anywhere}
+.detail{margin-top:14px}
+.detail [hidden]{display:none}
+.detail .values{grid-template-columns:repeat(auto-fit,minmax(136px,1fr));padding-top:14px}
+.detail .under{margin-top:0}
+#fast{height:184px;touch-action:pan-y;cursor:crosshair}
+#probeTime{min-width:126px}
+#focusValue{font-size:14px;color:var(--teal);font-weight:600}
+#jumpDetail{color:var(--teal);text-underline-offset:3px}
+code{font-size:12px;font-weight:500}
+@media(max-width:880px){.columns{grid-template-columns:1fr}#map{height:clamp(280px,68vw,410px)}#graph{height:450px}}
+@media(max-width:500px){.top,.title,.under,.values,.playback{padding-left:12px;padding-right:12px}.values strong{font-size:14px}.values small{font-size:11px}#graph{height:474px}#totals{gap:3px 12px}#clock{min-width:122px}.playback{gap:8px}.playback input{order:7;flex-basis:100%}}
+@media(pointer:coarse){input,select,button{min-height:44px;font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="kicker">SHANTUI / AGX &nbsp; · &nbsp; V3 &nbsp; / &nbsp; 仿真验证</div><h1>单斗作业闭环复核</h1></div>
+ <div id="modes" class="row">
+  <label><span>工况 · 物料与堆高系数</span><select id="case"></select></label>
+  <label><span>控制方案</span><select id="method"></select></label>
+ </div>
+</header>
+<div class="panel top">
+ <div id="situation"><span id="verdict" role="status"></span><span id="assignment"></span></div>
+ <div id="totals"><span>实收 <b id="mass"></b></span><span>带载举升峰差 <b id="peak"></b></span><span>试次用时 <b id="duration"></b></span><a id="jumpDetail" href="#detail">查看 100 Hz 峰值</a></div>
+</div>
+<p id="message" role="alert" class="bad"></p>
+<div class="columns">
+ <figure class="panel">
+  <div class="title"><h2>场内轨迹</h2><div class="row"><span class="key ref">参考路径</span><span class="key">后轴实迹</span></div></div>
+  <canvas id="map" aria-label="山推装载机后轴与铲斗在场地坐标系中的位置"></canvas>
+  <div class="values">
+   <div><small>当前工序</small><strong id="phase"></strong></div>
+   <div><small>斗内质量</small><strong id="bucket"></strong></div>
+   <div><small>料仓秤读数</small><strong id="receiver"></strong></div>
+   <div><small>目标进尺</small><strong id="target"></strong></div>
+   <div><small>观测峰值进尺</small><strong id="penetration"></strong></div>
+   <div><small>原生侵入力</small><strong id="force"></strong></div>
+  </div>
+ </figure>
+ <figure class="panel">
+  <div class="title"><h2>底盘和工作装置</h2><div class="row"><span class="key">实测</span><span class="key aim">执行指令</span></div></div>
+  <canvas id="graph" aria-label="底盘车速、铰接角速度指令、两路电缸行程和料仓秤时序"></canvas>
+  <figcaption class="note under">上图为抽样回放，车速与行程对齐本拍指令。带载姿态验收请看下方 100 Hz 峰值窗。</figcaption>
+ </figure>
+</div>
+<div class="panel playback">
+ <button id="toggle" type="button">播放</button>
+ <output id="clock"></output><input id="slider" type="range" step="1" min="0" max="1" value="0" aria-label="作业时刻">
+ <select id="speed" aria-label="回放倍速"><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select>
+ <select id="step" aria-label="跳转工序"></select>
+ <button type="button" id="zoom" aria-pressed="false">放大接触段</button>
+</div>
+<figure class="panel detail" id="detail">
+ <div class="title"><h2>带载峰值复核 · 100 Hz</h2>
+  <div class="row"><button id="liftPeak" type="button" aria-pressed="true">举升</button>
+   <button id="curlPeak" type="button" aria-pressed="false">翻斗</button></div>
+ </div>
+ <p class="note under" id="noWindow" hidden>本斗没有可测的低位运输窗，峰差保留为空。</p>
+ <div id="focusData" hidden>
+  <div class="row under"><span id="focusValue"></span><span class="key">实测偏差</span><span class="key aim">前一拍指令偏差</span></div>
+  <canvas id="fast" aria-label="指定带载峰值前后各半秒，行程和前一拍指令相对运输目标的偏差，单位毫米"></canvas>
+  <div class="playback"><output id="probeTime"></output>
+   <input id="probe" type="range" step="1" value="0" min="0" max="1" aria-label="100 Hz 峰值窗口时刻">
+   <button type="button" id="toPeak">回到峰值</button>
+  </div>
+  <div class="values" aria-live="polite">
+   <div><small>实测偏差</small><strong id="actualError"></strong></div>
+   <div><small>前拍指令偏差</small><strong id="commandError"></strong></div>
+   <div><small>实测减前拍指令</small><strong id="lagError"></strong></div>
+   <div><small>实测车速</small><strong id="velocity"></strong></div>
+   <div><small>左举升缸</small><strong id="leftForce"></strong></div>
+   <div><small>右举升缸</small><strong id="rightForce"></strong></div>
+   <div><small>翻斗缸</small><strong id="curlForce"></strong></div>
+  </div>
+  <figcaption class="note under">独立查看峰值前后各 0.50 秒。竖虚线为低位运输窗内的验收峰值，正负号表示偏离方向。邻近工序只作时序参照，每拍 10 毫秒。</figcaption>
+ </div>
+</figure>
+<p class="note" id="foot"></p>
+</main>
+<script type="application/json" id="signals">__V3_DATA__</script>
+<script>
+"use strict";
+const element=id=>document.getElementById(id);
+const input=JSON.parse(element("signals").textContent);
+const nameOf={Prepare:"准备",ToBay:"空载驶入",Start:"入口检查",Lower:"摆斗放低",Scan:"扫描",Approach:"接近料堆",
+ Probe:"试探接触",Cut:"切入",Fill:"铲装",Breakout:"退斗准备",Reverse:"离堆",Weigh:"称重",Weighed:"已称重",
+ Seal:"收斗",ExitBay:"带载倒车",EnterDock:"带载进仓",Raise:"举升就位",Dock:"靠仓",Tip:"翻卸",
+ RollBack:"回收铲斗",BackClear:"离仓",LowerClear:"降斗退出",Verify:"卸料核验",ReturnPark:"空载返场",
+ Parking:"停车核验",Complete:"完成",Fault:"中止",ExitDock:"离仓"};
+const mat={sand:"干砂",rock:"碎石",dirt:"土料",wet:"湿砂",lime:"松散石灰石"};
+const fmt=(v,d,u)=>v===null||v===undefined?"—":Number(v).toFixed(d)+u;
+const time=t=>fmt(t*.01,2," s");
+const put=(id,value)=>element(id).textContent=value;
+const add=(box,label,key)=>box.add(new Option(label,key));
+const slot=element("case"),method=element("method"),stage=element("step"),slider=element("slider");
+let e=null,frame=0,tick=0,lo=0,hi=1,zoom=false,playing=false,stamp=0,request=0,scene,plot;
+// Canvas takes resolved RGB values. Resolve CSS light-dark() in the document.
+const paint=document.createElement("span");
+paint.hidden=true;
+document.body.append(paint);
+let pigments={};
+function color(k){
+ if(!pigments[k]){
+  paint.style.color="var(--"+k+")";
+  pigments[k]=getComputedStyle(paint).color;
+ }
+ return pigments[k];
+}
+function surface(id){
+ const node=element(id),w=node.clientWidth,h=node.clientHeight,r=Math.min(devicePixelRatio||1,2.5);
+ node.width=Math.round(w*r);node.height=Math.round(h*r);
+ const c=node.getContext("2d");c.scale(r,r);c.lineJoin="round";c.lineCap="round";
+ return {node,c,w,h,r};
+}
+function label(c,txt,x,y,col,size=12,align="left",weight=400){
+ c.fillStyle=color(col);c.font=weight+" "+size+"px system-ui, sans-serif";
+ c.textBaseline="middle";c.textAlign=align;c.fillText(txt,x,y);
+}
+function stroke(c,pts,col,width=1,dashes=[]){
+ c.strokeStyle=color(col);c.lineWidth=width;c.setLineDash(dashes);c.beginPath();
+ let seen=false;
+ for(const p of pts){
+  if(!p){seen=false;continue;}
+  if(seen)c.lineTo(p[0],p[1]);else c.moveTo(p[0],p[1]);seen=true;
+ }
+ c.stroke();c.setLineDash([]);
+}
+function dot(c,x,y,r,col){c.fillStyle=color(col);c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+function cache(scene){
+ const cp=document.createElement("canvas");cp.width=scene.node.width;cp.height=scene.node.height;
+ cp.getContext("2d").drawImage(scene.node,0,0);scene.base=cp;
+}
+function reset(scene){
+ scene.c.clearRect(0,0,scene.w,scene.h);scene.c.drawImage(scene.base,0,0,scene.w,scene.h);
+}
+function makeMap(){
+ scene=surface("map");
+ const {c,w,h}=scene, unit=Math.min((w-40)/38,(h-25)/32),cx=w/2+unit,cy=h/2-7.5*unit;
+ const pt=scene.pt=(x,y)=>[cx+x*unit,cy-y*unit];
+ scene.unit=unit;
+ c.fillStyle=color("tint");c.fillRect(0,0,w,h);
+ for(let k=-20;k<=15;k+=5)stroke(c,[pt(k,-23),pt(k,8)],"line",.7);
+ for(let k=-20;k<=5;k+=5)stroke(c,[pt(-20,k),pt(18,k)],"line",.7);
+ const rock=e.spec.program==="R";
+ for(const [x,st,selected] of [[-12.3,"S01",rock],[0,"S02",!rock]]){
+  const [u,v]=pt(x,4.45);c.save();c.globalAlpha=selected ? .19:.08;c.fillStyle=color(selected?"amber":"soft");
+  c.beginPath();c.ellipse(u,v,3.8*unit,2.2*unit,0,0,Math.PI*2);c.fill();c.restore();
+  label(c,st,u,v,selected?"amber":"soft",12,"center",600);
+ }
+ for(const [z,id,selected] of [[-7.8,"H03",!rock],[-12.8,"H04",rock]]){
+  const [u,v]=pt(14.5,z);c.save();c.globalAlpha=selected ? .20:.09;
+  c.fillStyle=color(selected?"teal":"soft");c.fillRect(u-2.1*unit,v-1.6*unit,4.2*unit,3.2*unit);c.restore();
+  label(c,id,u,v,selected?"teal":"soft",12,"center",600);
+ }
+ const [p,q]=pt(-10,-12.8);dot(c,p,q,4,"soft");label(c,"停车位",p+7,q+17,"soft",11);
+ for(const path of e.path)stroke(c,path[1].map(v=>pt(...v)),"route",1.6,[5,5]);
+ label(c,"场地坐标 · m",14,17,"soft",11);
+ stroke(c,[[15,h-20],[15,h-15],[15+unit*5,h-15],[15+unit*5,h-20]],"soft",1.3);
+ label(c,"5 m",15+unit*2.5,h-29,"soft",11,"center");
+ cache(scene);
+}
+function drawMap(v){
+ reset(scene);
+ const {c,w,h,pt,unit}=scene;
+ stroke(c,e.frames.slice(0,frame+1).map(a=>pt(a[2],a[3])),"teal",2.6);
+ const rear=pt(v[2],v[3]),hinge=pt(v[2]+1.48*Math.cos(v[4]),v[3]+1.48*Math.sin(v[4]));
+ const lip=pt(v[6],v[7]),front=Math.atan2(hinge[1]-lip[1],lip[0]-hinge[0]);
+ function box(o,angle,x,y,a,b,col){
+  c.save();c.translate(o[0],o[1]);c.rotate(-angle);c.fillStyle=color(col);
+  c.fillRect(x*unit,y*unit,a*unit,b*unit);c.restore();
+ }
+ box(rear,v[4],-1.35,-.86,2.83,1.72,"ink");box(rear,v[4],-1.26,-.76,2.63,1.52,"yellow");
+ box(rear,v[4],-.5,-.65,1.1,1.3,"ink");
+ box(hinge,front,0,-.68,1.95,1.36,"yellow");
+ for(const side of [-1,1]){
+  box(rear,v[4],-.54,side-0.25,1.08,.50,"ink");
+  box(hinge,front,1.,side-0.25,1.08,.50,"ink");
+ }
+ stroke(c,[hinge,lip],"amber",Math.max(2,unit*.36));
+ box(lip,front,-.68,-1.42,.68,2.84,"ink");
+ dot(c,hinge[0],hinge[1],Math.max(2,unit*.21),"ink");dot(c,...rear,2.6,"teal");
+ label(c,"X "+v[2].toFixed(2)+"    Z "+v[3].toFixed(2)+"    铰接 "+(v[5]*180/Math.PI).toFixed(1)+"°",w-12,h-16,"ink",11,"right");
+}
+const curves=[
+ ["车速","m/s",8,17,-1.5,1.5,1,2],
+ ["铰接角速度指令","rad/s",null,9,-.3,.3,1,3],
+ ["举升行程","mm",10,18,-65,425,1000,1],
+ ["翻斗行程","mm",11,19,-154,125,1000,1],
+ ["料仓秤值","kg",13,null,-35,1300,1,0]];
+function makePlot(){
+ plot=surface("graph");
+ const {c,w,h}=plot,L=plot.L=15,R=plot.R=w-16,dy=plot.dy=(h-33)/5;
+ const x=plot.x=k=>L+(R-L)*(k-lo)/(hi-lo);
+ const budget=w<400?4:6;
+ plot.rows=[];
+ for(let j=0;j<curves.length;j++){
+  const [title,u,a,b,low,high,scale]=curves[j], top=dy*j, bottom=top+dy-6;
+  let mx=high,mn=low;
+  for(const r of e.frames){
+   for(const ix of [a,b]){
+    if(ix===null||r[ix]===null)continue;
+    const y=r[ix]*scale;
+    mx=Math.max(mx,y);mn=Math.min(mn,y);
+   }
+  }
+  const y=k=>bottom-(bottom-top-27)*(k-mn)/(mx-mn);
+  plot.rows.push(y);
+  label(c,title+" · "+u,L,top+13,"ink",12,"left",550);
+  c.fillStyle=color("tint");c.fillRect(L,top+26,R-L,bottom-top-26);
+  if(e.touch!==null&&e.touch>=lo&&e.touch<=hi){
+   stroke(c,[[x(e.touch),top+26],[x(e.touch),bottom]],"soft",.9,[2,3]);
+  }
+  if(mn<0&&mx>0)stroke(c,[[L,y(0)],[R,y(0)]],"line");
+  c.save();c.beginPath();c.rect(L,top+24,R-L,dy-25);c.clip();
+  for(const [ix,col,dash] of [[a,"teal",[]],[b,"amber",[4,3]]]){
+   if(ix===null)continue;
+   stroke(c,e.frames.map(r=>r[ix]===null?null:[x(r[0]),y(r[ix]*scale)]),col,ix===a?2:1.45,dash);
+  }
+  c.restore();
+ }
+ for(let j=0;j<=budget;j++){
+  const t=lo+(hi-lo)*j/budget;
+  label(c,(t/100).toFixed(zoom?1:0)+"s",x(t),h-15,"soft",11,j===0?"left":j===budget?"right":"center");
+ }
+ cache(plot);
+}
+function drawPlot(v){
+ reset(plot);
+ const {c,x,dy,R}=plot;
+ for(let j=0;j<curves.length;j++){
+  const [,u,a,b,,,scale,d]=curves[j];
+  let text="";
+  if(a!==null)text=fmt(v[a]===null?null:v[a]*scale,d,"");
+  if(b!==null)text+=(a===null?"":" / ")+fmt(v[b]===null?null:v[b]*scale,d,"");
+  label(c,text,R,dy*j+13,"ink",12,"right",500);
+  stroke(c,[[x(tick),dy*j+26],[x(tick),dy*(j+1)-6]],"ink",1);
+  const idx=a===null?b:a;
+  if(v[idx]!==null)dot(c,x(tick),plot.rows[j](v[idx]*scale),3.5,a===null?"amber":"teal");
+ }
+}
+function status(v){
+ put("phase",nameOf[v[1]]||v[1]);
+ put("bucket",fmt(v[12],1," kg"));put("receiver",fmt(v[13],1," kg"));
+ put("target",fmt(v[14],3," m"));put("penetration",fmt(v[15],3," m"));
+ put("force",fmt(v[16],2," kN"));
+ put("clock",time(v[0])+" / "+time(e.duration));
+ let pos=0;
+ while(pos+1<e.phases.length&&e.phases[pos+1][0]<=tick)pos++;
+ stage.selectedIndex=pos;
+}
+function setTime(k){
+ if(!e)return;
+ tick=Math.max(lo,Math.min(hi,k));
+ let a=0,b=e.frames.length;
+ while(b-a>1){
+  const m=(a+b)>>1;
+  if(e.frames[m][0]<=tick)a=m;else b=m;
+ }
+ frame=a;
+ const v=e.frames[frame];slider.value=Math.round(tick);
+ drawMap(v);drawPlot(v);status(v);
+}
+function stop(){playing=false;put("toggle","播放")}
+let probeAxis="lift",view=null;
+const probe=element("probe");
+function writePeak(k){
+ const z=e.stroke[probeAxis],a=z.samples;
+ k=Math.max(z.start,Math.min(z.start+a.length-1,Math.round(k)));
+ probe.value=k;
+ const point=a[k-z.start],{c,x,y,h}=view;
+ reset(view);
+ stroke(c,[[x(k),14],[x(k),h-30]],"ink",1.05);
+ dot(c,x(k),y(point[1]),3.4,"amber");
+ dot(c,x(k),y(point[0]),3.8,"teal");
+ put("probeTime",time(k)+" · 第 "+k+" 拍");
+ put("actualError",fmt(point[0],5," mm"));put("commandError",fmt(point[1],5," mm"));
+ put("lagError",fmt(point[0]-point[1],5," mm"));put("velocity",fmt(point[2],3," m/s"));
+ for(const [id,i] of [["leftForce",3],["rightForce",4],["curlForce",5]])put(id,fmt(point[i]/1000,3," kN"));
+}
+function drawPeak(axis,at=null){
+ probeAxis=axis;view=null;
+ const z=e.stroke[axis];
+ for(const a of ["lift","curl"]){
+  const button=element(a+"Peak");
+  button.disabled=!e.stroke[a];
+  button.setAttribute("aria-pressed",String(a===axis&&!!z));
+ }
+ element("focusData").hidden=!z;element("noWindow").hidden=!!z;
+ if(!z)return;
+ const a=z.samples,last=z.start+a.length-1;
+ const peak=a[z.tick-z.start][0];
+ put("focusValue",(axis==="lift"?"举升":"翻斗")+"目标 "+z.target_mm+" mm · "+time(z.tick)+" 峰差 "+fmt(peak,5," mm"));
+ probe.min=z.start;probe.max=last;
+ view=surface("fast");
+ const {w,h,c}=view,L=view.L=76,R=view.R=w-19;
+ const toPixel=view.x=k=>L+(R-L)*(k-z.start)/Math.max(1,last-z.start);
+ const high=Math.max(.0001,...a.map(v=>Math.max(v[0],v[1])));
+ const low=Math.min(-.0001,...a.map(v=>Math.min(v[0],v[1])));
+ const space=.09*(high-low),from=low-space,to=high+space;
+ const y=view.y=v=>h-30-(v-from)*(h-44)/(to-from);
+ const places=high-low<.01?5:high-low<.5?3:2;
+ for(let j=0;j<5;j++){
+  const v=from+(to-from)*j/4;
+  stroke(c,[[L,y(v)],[R,y(v)]],"line",.75);
+  label(c,v.toFixed(places),L-7,y(v),"soft",11,"right");
+ }
+ stroke(c,[[L,y(0)],[R,y(0)]],"soft",.8,[3,4]);
+ const n=w<510?2:5;
+ for(let j=0;j<=n;j++){
+  const k=z.start+Math.round((last-z.start)*j/n);
+  label(c,time(k),toPixel(k),h-12,"soft",11,j===0?"left":j===n?"right":"center");
+ }
+ stroke(c,[[toPixel(z.tick),14],[toPixel(z.tick),h-30]],"route",1.6,[4,3]);
+ for(const j of [0,1])stroke(c,a.map((p,i)=>[toPixel(z.start+i),y(p[j])]),j?"amber":"teal",j?1.75:2,j?[5,3]:[]);
+ cache(view);writePeak(at===null?z.tick:at);
+}
+for(const a of ["lift","curl"])element(a+"Peak").addEventListener("click",()=>{if(e)drawPeak(a)});
+element("toPeak").addEventListener("click",()=>{if(view)writePeak(e.stroke[probeAxis].tick)});
+probe.addEventListener("input",()=>{if(view)writePeak(+probe.value)});
+function scrubPeak(ev){
+ if(!view)return;
+ const delta=ev.clientX-element("fast").getBoundingClientRect().left-view.L;
+ writePeak(Number(probe.min)+delta/(view.R-view.L)*(probe.max-probe.min));
+}
+element("fast").addEventListener("pointerdown",ev=>{element("fast").setPointerCapture(ev.pointerId);scrubPeak(ev)});
+element("fast").addEventListener("pointermove",ev=>{if(ev.buttons===1)scrubPeak(ev)});
+function run(t){
+ if(!playing)return;
+ const dt=Math.min(180,t-stamp);stamp=t;
+ setTime(tick+.1*dt*Number(element("speed").value));
+ if(tick>=hi)stop();else requestAnimationFrame(run);
+}
+function range(enlarge,k){
+ if(!e)return;
+ stop();zoom=!!enlarge&&Number.isFinite(e.touch);
+ lo=zoom?Math.max(0,e.touch-180):0;
+ hi=zoom?Math.min(e.duration,e.touch+475):e.duration;
+ slider.min=lo;slider.max=hi;
+ element("zoom").setAttribute("aria-pressed",String(zoom));put("zoom",zoom?"显示全程":"放大接触段");
+ makeMap();makePlot();setTime(k);
+}
+async function show(){
+ stop();
+ const current=++request,cell=input.trials[slot.value][method.value];
+ const bytes=Uint8Array.from(atob(cell),ch=>ch.charCodeAt(0));
+ const gzip=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+ const data=JSON.parse(await new Response(gzip).text());
+ if(current!==request)return;
+ e=data;
+ stage.replaceChildren();
+ for(const p of e.phases)add(stage,(nameOf[p[1]]||p[1])+" · "+time(p[0]),String(p[0]));
+ element("verdict").className=e.passed?"good":"bad";
+ put("verdict",e.passed?"整斗通过":"整斗未通过");
+ put("assignment",(e.spec.program==="S"?"S02 → H03":"S01 → H04")+" · "+mat[e.spec.medium]+" · "+e.name);
+ put("duration",time(e.duration));put("mass",fmt(e.kg,2," kg"));put("peak",fmt(e.peak_lift_mm,3," mm"));
+ put("message",e.passed?"":e.reason);
+ element("zoom").disabled=!Number.isFinite(e.touch);
+ put("foot",input.info+"　"+(e.actor?"策略 "+e.actor.slice(0,12):"工程通用导纳与 LPV")+"。全程曲线每 0.2 秒抽样并补充工序切换点，峰值窗单独读取 100 Hz 执行记录。位置示意以实测后轴和斗刃为准，虚线为行驶段参考。目标仅在接触有效期显示，缺测保留为空。");
+ const t=Number.isFinite(e.touch)?e.touch+184:Math.floor(e.duration*.5);
+ range(false,Math.min(e.duration,t));drawPeak("lift");document.documentElement.dataset.ready="true";
+}
+function selectCase(){
+ const previous=method.value;
+ method.replaceChildren();
+ for(const k of Object.keys(input.trials[slot.value]))add(method,input.labels[k]||k,k);
+ if(input.trials[slot.value][previous])method.value=previous;
+ update();
+}
+function update(){
+ document.documentElement.dataset.ready="false";
+ show().catch(err=>put("message","回放读取失败，请使用支持本地解压的浏览器。"+String(err)));
+}
+for(const [key,txt] of Object.entries(input.cases))add(slot,txt,key);
+slot.addEventListener("change",selectCase);
+method.addEventListener("change",update);
+stage.addEventListener("change",()=>range(false,Number(stage.value)));
+slider.addEventListener("input",()=>{stop();setTime(Number(slider.value))});
+element("toggle").addEventListener("click",()=>{
+ if(!e)return;
+ if(playing){stop();return}
+ if(tick>=hi)setTime(lo);
+ playing=true;stamp=performance.now();put("toggle","暂停");requestAnimationFrame(run);
+});
+element("zoom").addEventListener("click",()=>{if(e)range(!zoom,zoom?tick:e.touch+155)});
+function scrub(ev){
+ if(!e)return;
+ stop();
+ const x=ev.clientX-element("graph").getBoundingClientRect().left;
+ setTime(lo+(x-plot.L)/(plot.R-plot.L)*(hi-lo));
+}
+element("graph").addEventListener("pointerdown",ev=>{element("graph").setPointerCapture(ev.pointerId);scrub(ev)});
+element("graph").addEventListener("pointermove",ev=>{if(ev.buttons===1)scrub(ev)});
+function resize(){if(e){pigments={};makeMap();makePlot();setTime(tick);drawPeak(probeAxis,+probe.value)}}
+window.addEventListener("resize",resize);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",resize);
+selectCase();
+</script>
+</body>
+</html>

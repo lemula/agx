@@ -64,6 +64,7 @@ namespace ShantuiYard.Editor
 
         public static void Run() {
             if(!Application.isBatchMode) throw new InvalidOperationException("Batch only");
+            V3CycleMaterial.CheckRequest();
             if(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("YARD_DISPATCH_PLAN"))) {
                 if(!File.Exists(DualYardBuilder.Scene)||Environment.GetEnvironmentVariable("YARD_BUILD")=="1")
                     DualYardBuilder.Build();
@@ -76,6 +77,7 @@ namespace ShantuiYard.Editor
             else if(!File.Exists(Scene)||Environment.GetEnvironmentVariable("YARD_BUILD")=="1") Build();
             else EditorSceneManager.OpenScene(Scene);
             V3Fixture.Configure();
+            V3CycleMaterial.Configure();
             SessionState.SetBool(Active,true);
             Application.runInBackground=true;
             EditorApplication.isPlaying=true;
@@ -185,14 +187,20 @@ namespace ShantuiYard.Editor
                 bool probe=Environment.GetEnvironmentVariable("YARD_PROBE")=="1";
                 int tips=0;
                 bool capturedDetour=false;
+                V3CycleMaterial medium=null;
                 string previous=null;
                 EditorApplication.CallbackFunction run=null;
                 run=()=>{
                     try {
-                        if (steps == 0) V3Fixture.Verify(job);
+                        if (steps == 0) {
+                            medium=V3CycleMaterial.Restore();
+                            if (medium==null) V3Fixture.Verify(job);
+                            else medium.Verify(job);
+                        }
                         for(int i=0;i<40&&!job.Done;i++) {
                             sim.DoStep();
                             steps++;
+                            medium?.BeforeApproach(job);
                             if(video && job.Stage=="Verify") video=false;
                             if(video && steps%5==0 && !job.Done)
                                 Capture(job,"frame_"+(steps/5).ToString("D5"),true);
